@@ -104,39 +104,41 @@
         <a-select :value="canvasSizeLabel" style="width: 180px" show-search
           @change="(value: any) => handleCanvasSizeChange(value)">
           <a-select-opt-group label="常用标签尺寸">
-            <a-select-option value="label-40x30">标签 40×30mm (常用商品标签)</a-select-option>
-            <a-select-option value="label-50x30">标签 50×30mm (价格标签)</a-select-option>
-            <a-select-option value="label-60x40">标签 60×40mm (物流标签)</a-select-option>
-            <a-select-option value="label-70x50">标签 70×50mm (大型标签)</a-select-option>
-            <a-select-option value="label-100x50">标签 100×50mm (快递标签)</a-select-option>
-            <a-select-option value="label-100x100">标签 100×100mm (正方形标签)</a-select-option>
+            <a-select-option value="label-40x30" title="标签 40×30mm - 适用于常用商品标签">标签 40×30mm (常用商品标签)</a-select-option>
+            <a-select-option value="label-50x30" title="标签 50×30mm - 适用于价格标签">标签 50×30mm (价格标签)</a-select-option>
+            <a-select-option value="label-60x40" title="标签 60×40mm - 适用于物流标签">标签 60×40mm (物流标签)</a-select-option>
+            <a-select-option value="label-70x50" title="标签 70×50mm - 适用于大型标签">标签 70×50mm (大型标签)</a-select-option>
+            <a-select-option value="label-100x50" title="标签 100×50mm - 适用于快递标签">标签 100×50mm (快递标签)</a-select-option>
+            <a-select-option value="label-100x100" title="标签 100×100mm - 适用于正方形标签">标签 100×100mm (正方形标签)</a-select-option>
           </a-select-opt-group>
           <a-select-opt-group label="热敏纸尺寸">
-            <a-select-option value="thermal-40x30">热敏纸 40×30mm</a-select-option>
-            <a-select-option value="thermal-50x30">热敏纸 50×30mm</a-select-option>
-            <a-select-option value="thermal-60x40">热敏纸 60×40mm</a-select-option>
-            <a-select-option value="thermal-80x50">热敏纸 80×50mm</a-select-option>
-            <a-select-option value="thermal-100x70">热敏纸 100×70mm</a-select-option>
+            <a-select-option value="thermal-40x30" title="热敏纸 40×30mm - 小型热敏打印">热敏纸 40×30mm</a-select-option>
+            <a-select-option value="thermal-50x30" title="热敏纸 50×30mm - 中型热敏打印">热敏纸 50×30mm</a-select-option>
+            <a-select-option value="thermal-60x40" title="热敏纸 60×40mm - 标准热敏打印">热敏纸 60×40mm</a-select-option>
+            <a-select-option value="thermal-80x50" title="热敏纸 80×50mm - 大型热敏打印">热敏纸 80×50mm</a-select-option>
+            <a-select-option value="thermal-100x70" title="热敏纸 100×70mm - 超大热敏打印">热敏纸 100×70mm</a-select-option>
           </a-select-opt-group>
           <a-select-opt-group label="票据尺寸">
-            <a-select-option value="receipt-58">小票 58mm (宽度)</a-select-option>
-            <a-select-option value="receipt-80">小票 80mm (宽度)</a-select-option>
-            <a-select-option value="ticket-100x50">门票 100×50mm</a-select-option>
-            <a-select-option value="ticket-120x60">门票 120×60mm</a-select-option>
+            <a-select-option value="receipt-58" title="小票 58mm宽度 - 标准收银小票">小票 58mm (宽度)</a-select-option>
+            <a-select-option value="receipt-80" title="小票 80mm宽度 - 宽幅收银小票">小票 80mm (宽度)</a-select-option>
+            <a-select-option value="ticket-100x50" title="门票 100×50mm - 标准门票尺寸">门票 100×50mm</a-select-option>
+            <a-select-option value="ticket-120x60" title="门票 120×60mm - 大型门票尺寸">门票 120×60mm</a-select-option>
           </a-select-opt-group>
           <a-select-opt-group label="条码标签">
-            <a-select-option value="barcode-40x20">条码标签 40×20mm</a-select-option>
-            <a-select-option value="barcode-50x25">条码标签 50×25mm</a-select-option>
-            <a-select-option value="barcode-60x30">条码标签 60×30mm</a-select-option>
-            <a-select-option value="barcode-80x40">条码标签 80×40mm</a-select-option>
+            <a-select-option value="barcode-40x20" title="条码标签 40×20mm - 小型条码标签">条码标签 40×20mm</a-select-option>
+            <a-select-option value="barcode-50x25" title="条码标签 50×25mm - 中型条码标签">条码标签 50×25mm</a-select-option>
+            <a-select-option value="barcode-60x30" title="条码标签 60×30mm - 标准条码标签">条码标签 60×30mm</a-select-option>
+            <a-select-option value="barcode-80x40" title="条码标签 80×40mm - 大型条码标签">条码标签 80×40mm</a-select-option>
           </a-select-opt-group>
           <a-select-opt-group label="标准纸张">
-            <a-select-option value="A4">A4 (210×297mm)</a-select-option>
-            <a-select-option value="A5">A5 (148×210mm)</a-select-option>
-            <a-select-option value="A6">A6 (105×148mm)</a-select-option>
+            <a-select-option value="A4" title="A4纸张 210×297mm - 标准办公纸张">A4 (210×297mm)</a-select-option>
+            <a-select-option value="A5" title="A5纸张 148×210mm - A4的一半">A5 (148×210mm)</a-select-option>
+            <a-select-option value="A6" title="A6纸张 105×148mm - 明信片尺寸">A6 (105×148mm)</a-select-option>
           </a-select-opt-group>
           <a-select-opt-group label="其他">
-            <a-select-option value="custom">自定义尺寸</a-select-option>
+            <a-select-option value="custom" :title="`自定义尺寸 ${canvasConfig.width}×${canvasConfig.height}mm`">
+              {{ customSizeLabel }}
+            </a-select-option>
           </a-select-opt-group>
         </a-select>
       </a-space>
@@ -268,6 +270,62 @@
     <!-- 模板对话框 -->
     <TemplateDialog v-model="showTemplateDialog" />
     
+    <!-- 自定义尺寸配置弹窗 -->
+    <a-modal
+      v-model:open="showCustomSizeDialog"
+      title="自定义画布尺寸"
+      width="400px"
+      ok-text="确定"
+      cancel-text="取消"
+      @ok="confirmCustomSize"
+      @cancel="cancelCustomSize"
+    >
+      <div class="custom-size-form">
+        <a-form layout="vertical">
+          <a-alert
+            message="请输入画布尺寸，范围：10-1000mm"
+            type="info"
+            style="margin-bottom: 16px"
+          />
+          
+          <a-row :gutter="16">
+            <a-col :span="12">
+              <a-form-item label="宽度 (mm)">
+                <a-input-number
+                  v-model:value="customSizeForm.width"
+                  :min="10"
+                  :max="1000"
+                  :step="1"
+                  style="width: 100%"
+                  placeholder="请输入宽度"
+                />
+              </a-form-item>
+            </a-col>
+            <a-col :span="12">
+              <a-form-item label="高度 (mm)">
+                <a-input-number
+                  v-model:value="customSizeForm.height"
+                  :min="10"
+                  :max="1000"
+                  :step="1"
+                  style="width: 100%"
+                  placeholder="请输入高度"
+                />
+              </a-form-item>
+            </a-col>
+          </a-row>
+          
+          <div class="size-preview">
+            <div class="preview-label">预览尺寸：</div>
+            <div class="preview-size">{{ customSizeForm.width }} × {{ customSizeForm.height }} mm</div>
+            <div class="preview-ratio">
+              比例：{{ customSizeForm.width && customSizeForm.height ? (customSizeForm.width / customSizeForm.height).toFixed(2) : '--' }}:1
+            </div>
+          </div>
+        </a-form>
+      </div>
+    </a-modal>
+
     <!-- 配置 Schema 对话框 -->
     <a-modal
       v-model:open="showSchemaDialog"
@@ -421,6 +479,11 @@ const showTemplateDialog = ref(false)
 const showSchemaDialog = ref(false)
 const schemaActiveTab = ref('current')
 const schemaFullscreen = ref(false)
+const showCustomSizeDialog = ref(false)
+const customSizeForm = ref({
+  width: 60,
+  height: 40
+})
 const previewMode = ref(false)
 
 // 缩放比例（与 store 同步）
@@ -563,11 +626,61 @@ const canvasSizeLabel = computed(() => {
   return 'custom'
 })
 
+// 自定义尺寸的显示标签
+const customSizeLabel = computed(() => {
+  const width = canvasConfig.value.width
+  const height = canvasConfig.value.height
+  return `自定义尺寸 (${width}×${height}mm)`
+})
+
+// 打开自定义尺寸配置弹窗
+const openCustomSizeDialog = () => {
+  // 使用当前画布尺寸作为初始值
+  customSizeForm.value = {
+    width: canvasConfig.value.width,
+    height: canvasConfig.value.height
+  }
+  showCustomSizeDialog.value = true
+}
+
+// 确认自定义尺寸设置
+const confirmCustomSize = () => {
+  const { width, height } = customSizeForm.value
+  
+  // 验证输入值
+  if (width < 10 || width > 1000 || height < 10 || height > 1000) {
+    message.error('尺寸范围应在 10-1000mm 之间')
+    return
+  }
+  
+  // 更新画布配置
+  designStore.updateCanvasConfig({
+    width,
+    height
+  })
+  
+  // 关闭弹窗
+  showCustomSizeDialog.value = false
+  
+  // 自动调整缩放
+  setTimeout(() => {
+    fitToWindow()
+  }, 100)
+  
+  message.success(`画布尺寸已设置为 ${width}×${height}mm`)
+}
+
+// 取消自定义尺寸设置
+const cancelCustomSize = () => {
+  showCustomSizeDialog.value = false
+}
+
 // 处理画布尺寸变化
 const handleCanvasSizeChange = (value: any) => {
   const sizeValue = String(value || '')
   if (sizeValue === 'custom') {
-    // 自定义尺寸：保持当前尺寸，用户可以在属性面板中修改
+    // 自定义尺寸：打开配置弹窗
+    openCustomSizeDialog()
     return
   }
 
@@ -1154,6 +1267,34 @@ const currentConfigText = computed(() => {
 .fullscreen-btn {
   &:hover {
     background: @background-color-light;
+  }
+}
+
+// 自定义尺寸弹窗样式
+.custom-size-form {
+  .size-preview {
+    padding: 12px;
+    background: @background-color-light;
+    border-radius: 6px;
+    border: 1px solid @border-color;
+    
+    .preview-label {
+      font-size: 12px;
+      color: @text-color-secondary;
+      margin-bottom: 4px;
+    }
+    
+    .preview-size {
+      font-size: 16px;
+      font-weight: 500;
+      color: @primary-color;
+      margin-bottom: 4px;
+    }
+    
+    .preview-ratio {
+      font-size: 12px;
+      color: @text-color-secondary;
+    }
   }
 }
 
