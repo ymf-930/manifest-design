@@ -278,7 +278,8 @@ const generateTableData = (rows: number, cols: number) => {
   for (let i = 0; i < rows; i++) {
     const row: Record<string, string> = {}
     for (let j = 0; j < cols; j++) {
-      row[`col${j}`] = `单元格${i}-${j}`
+      // 使用动态变量格式：${table_行号_列号}
+      row[`col${j}`] = `\${table_${i}_${j}}`
     }
     data.push(row)
   }
@@ -295,7 +296,8 @@ const handleRowsChange = () => {
     for (let i = currentData.length; i < newRows; i++) {
       const row: Record<string, string> = {}
       for (let j = 0; j < props.component.cols; j++) {
-        row[`col${j}`] = `单元格${i}-${j}`
+        // 使用动态变量格式：${table_行号_列号}
+        row[`col${j}`] = `\${table_${i}_${j}}`
       }
       currentData.push(row)
     }
@@ -319,7 +321,8 @@ const handleColsChange = () => {
     if (newCols > currentCols) {
       // 添加列
       for (let j = currentCols; j < newCols; j++) {
-        row[`col${j}`] = `单元格${rowIndex}-${j}`
+        // 使用动态变量格式：${table_行号_列号}
+        row[`col${j}`] = `\${table_${rowIndex}_${j}}`
       }
     } else if (newCols < currentCols) {
       // 删除列
@@ -335,8 +338,10 @@ const handleColsChange = () => {
 // 添加行（弹窗内）
 const addRow = () => {
   const row: Record<string, string> = {}
+  const rowIndex = editTableData.value.length
   for (let j = 0; j < props.component.cols; j++) {
-    row[`col${j}`] = `单元格${editTableData.value.length}-${j}`
+    // 使用动态变量格式：${table_行号_列号}
+    row[`col${j}`] = `\${table_${rowIndex}_${j}}`
   }
   editTableData.value.push(row)
   props.component.rows++
@@ -347,13 +352,31 @@ const deleteRow = (index: number) => {
   if (props.component.rows > 1) {
     editTableData.value.splice(index, 1)
     props.component.rows--
+    
+    // 重新编号所有行的变量
+    reindexTableVariables()
   }
+}
+
+// 重新编号表格变量
+const reindexTableVariables = () => {
+  editTableData.value.forEach((row: any, rowIndex: number) => {
+    for (let colIndex = 0; colIndex < props.component.cols; colIndex++) {
+      const colKey = `col${colIndex}`
+      if (row[colKey] && row[colKey].startsWith('${table_')) {
+        // 更新为新的行号
+        row[colKey] = `\${table_${rowIndex}_${colIndex}}`
+      }
+    }
+  })
 }
 
 // 添加列（弹窗内）
 const addColumn = () => {
+  const colIndex = props.component.cols
   editTableData.value.forEach((row: any, rowIndex: number) => {
-    row[`col${props.component.cols}`] = `单元格${rowIndex}-${props.component.cols}`
+    // 使用动态变量格式：${table_行号_列号}
+    row[`col${colIndex}`] = `\${table_${rowIndex}_${colIndex}}`
   })
   props.component.cols++
 }

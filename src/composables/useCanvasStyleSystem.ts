@@ -52,7 +52,7 @@ export function useCanvasStyleSystem() {
           defaultHeight: 4
         },
         shape: {
-          strokeWidth: 0.1,
+          strokeWidth: 0.2,
           defaultWidth: 8,
           defaultHeight: 5
         }
@@ -86,7 +86,7 @@ export function useCanvasStyleSystem() {
           defaultHeight: 5
         },
         shape: {
-          strokeWidth: 0.15,
+          strokeWidth: 0.25,
           defaultWidth: 12,
           defaultHeight: 8
         }
@@ -120,7 +120,7 @@ export function useCanvasStyleSystem() {
           defaultHeight: 6
         },
         shape: {
-          strokeWidth: 0.2,
+          strokeWidth: 0.3,
           defaultWidth: 15,
           defaultHeight: 10
         }
@@ -154,7 +154,7 @@ export function useCanvasStyleSystem() {
           defaultHeight: 8
         },
         shape: {
-          strokeWidth: 0.25,
+          strokeWidth: 0.4,
           defaultWidth: 20,
           defaultHeight: 12
         }
@@ -188,7 +188,7 @@ export function useCanvasStyleSystem() {
           defaultHeight: 10
         },
         shape: {
-          strokeWidth: 0.3,
+          strokeWidth: 0.5,
           defaultWidth: 25,
           defaultHeight: 15
         }
@@ -205,7 +205,7 @@ export function useCanvasStyleSystem() {
 
     const baseProps: Record<string, any> = {
       text: {
-        content: '标签文本',
+        content: '${text}',
         fontSize: config.text.fontSize,
         fontFamily: 'Microsoft YaHei, Arial',
         fontWeight: 'normal',
@@ -214,7 +214,7 @@ export function useCanvasStyleSystem() {
         lineHeight: config.text.lineHeight
       },
       input: {
-        content: '',
+        content: '${input}',
         placeholder: '请输入内容',
         showLabel: true,
         label: '标签',
@@ -236,7 +236,7 @@ export function useCanvasStyleSystem() {
         showUnderline: true
       },
       image: {
-        src: '',
+        src: '${image}',
         fit: 'contain'
       },
       barcode: {
@@ -246,7 +246,7 @@ export function useCanvasStyleSystem() {
         fontSize: config.barcode.fontSize
       },
       qrcode: {
-        content: '${productName}',
+        content: '${qrcode}',
         errorCorrectionLevel: 'M'
       },
       table: {
@@ -346,7 +346,8 @@ export function useCanvasStyleSystem() {
     for (let i = 0; i < rows; i++) {
       const row: Record<string, string> = {}
       for (let j = 0; j < cols; j++) {
-        row[`col${j}`] = `单元格${i}-${j}`
+        // 使用动态变量格式：${table_行号_列号}
+        row[`col${j}`] = `\${table_${i}_${j}}`
       }
       data.push(row)
     }

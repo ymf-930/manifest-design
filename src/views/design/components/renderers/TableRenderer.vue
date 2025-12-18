@@ -7,7 +7,7 @@
           :key="colKey"
           :style="cellStyle"
         >
-          {{ value }}
+          {{ parseVariableText(value) }}
         </td>
       </tr>
     </table>
@@ -16,12 +16,14 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useVariables } from '@/composables/useVariables'
 
 interface Props {
   component: any
 }
 
 const props = defineProps<Props>()
+const { parseVariableText } = useVariables()
 
 const tableData = computed(() => {
   if (props.component.tableData && props.component.tableData.length > 0) {

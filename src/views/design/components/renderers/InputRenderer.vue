@@ -14,19 +14,27 @@
       class="input-field"
       :style="inputStyle"
     >
-      {{ component.placeholder || component.content || '输入内容' }}
+      {{ displayContent }}
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useVariables } from '@/composables/useVariables'
 
 interface Props {
   component: any
 }
 
 const props = defineProps<Props>()
+const { parseVariableText } = useVariables()
+
+// 处理输入框内容
+const displayContent = computed(() => {
+  const content = props.component.content || ''
+  return parseVariableText(content) || props.component.placeholder || '输入内容'
+})
 
 // 容器样式类
 const containerClass = computed(() => {

@@ -4,38 +4,71 @@
     <div class="preview-toolbar">
       <div class="toolbar-left">
         <h3>预览模式</h3>
-        <span class="canvas-info">{{ canvasConfig.width }} × {{ canvasConfig.height }} mm</span>
       </div>
       
       <div class="toolbar-center">
-        <!-- 缩放控制 -->
-        <a-space>
-          <a-button @click="zoomOut" :disabled="zoom <= 0.1">
-            <template #icon><ZoomOutOutlined /></template>
-          </a-button>
+        <a-space size="large">
+          <!-- 画布信息 -->
+          <a-space>
+            <span class="toolbar-label">画布尺寸：</span>
+            <span class="canvas-info">{{ canvasConfig.width }} × {{ canvasConfig.height }} mm</span>
+            <span class="toolbar-label">尺寸等级：</span>
+            <a-tag :color="getSizeLevelColor(canvasSizeLevel)" size="small">
+              {{ getSizeLevelName(canvasSizeLevel) }}
+            </a-tag>
+          </a-space>
           
-          <a-select v-model:value="zoom" style="width: 80px" size="small">
-            <a-select-option :value="0.25">25%</a-select-option>
-            <a-select-option :value="0.5">50%</a-select-option>
-            <a-select-option :value="0.75">75%</a-select-option>
-            <a-select-option :value="1">100%</a-select-option>
-            <a-select-option :value="1.5">150%</a-select-option>
-            <a-select-option :value="2">200%</a-select-option>
-          </a-select>
-          
-          <a-button @click="zoomIn" :disabled="zoom >= 2">
-            <template #icon><ZoomInOutlined /></template>
-          </a-button>
-          
-          <a-button @click="fitToScreen">
-            <template #icon><ExpandOutlined /></template>
-            适应屏幕
-          </a-button>
+          <!-- 缩放控制 -->
+          <a-space>
+            <a-tooltip title="缩放比例 (Ctrl+滚轮缩放)">
+              <span class="toolbar-label">缩放比例：</span>
+            </a-tooltip>
+            <a-button @click="zoomOut" :disabled="zoom <= 0.25">
+              <template #icon><ZoomOutOutlined /></template>
+            </a-button>
+            
+            <a-select :value="zoomSelectValue" style="width: 100px" @change="handleZoomChange">
+              <a-select-option :value="0.25">25%</a-select-option>
+              <a-select-option :value="0.5">50%</a-select-option>
+              <sea-select-option :value="0.75">75%</sea-select-option>
+              <a-lect-option :value="1">100%</a-lect-option>ion>
+              <a-select-oponn :value="1.5">150%</a-select-oponn>
+              <a-select-option :value="2">200%</a-select-option>
+              <a-select-option :value="3">300%</a-select-option>
+              <a-select-option :value="4">400%</a-select-option>
+              <a-select-option :value="5">500%</a-select-option>
+              <a-select-option :value="8">800%</a-select-option>
+            </a-select>
+            
+            <a-button @click="zoomIn" :disabled="zoom >= 8">
+              <template #icon><ZoomInOutlined /></template>
+            </a-button>
+            
+            <a-tooltip title="实际尺寸 (Ctrl + 1)">
+              <a-button @click="actualSize">
+                <template #icon><OneToOneOutlined /></template>
+                实际尺寸
+              </a-button>
+            </a-tooltip>
+            
+            <a-tooltip title="适应屏幕 (Ctrl + 0)">
+              <a-button @click="fitToScreen">
+                <template #icon><ExpandOutlined /></template>
+                适应屏幕
+              </a-button>
+            </a-tooltip>
+          </a-space>
         </a-space>
       </div>
       
       <div class="toolbar-right">
         <a-space>
+          <!-- 打印按钮 -->
+          <a-button @click="printPreview" type="primary">
+            <template #icon><PrinterOutlined /></template>
+            打印
+          </a-button>
+          
           <!-- 导出选项 -->
           <a-dropdown>
             <template #overlay>
@@ -43,15 +76,12 @@
                 <a-menu-item key="image">
                   <PictureOutlined /> 导出图片
                 </a-menu-item>
-                <a-menu-item key="pdf">
-                  <FilePdfOutlined /> 导出PDF
-                </a-menu-item>
-                <a-menu-item key="print">
-                  <PrinterOutlined /> 打印
+                <a-menu-item key="json">
+                  <FileTextOutlined /> 导出JSON
                 </a-menu-item>
               </a-menu>
             </template>
-            <a-button type="primary">
+            <a-button>
               <ExportOutlined /> 导出
               <DownOutlined />
             </a-button>
@@ -67,7 +97,7 @@
     </div>
 
     <!-- 预览内容区域 -->
-    <div class="preview-content" ref="previewContainer">
+    <div class="preview-content" ref="previewContainer" @wheel="handleWheel">
       <div class="preview-canvas-wrapper" :style="canvasWrapperStyle">
         <div class="preview-canvas" :style="canvasStyle">
           <!-- 组件渲染 -->
@@ -92,14 +122,16 @@
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import type { MenuInfo } from 'ant-design-vue/es/menu/src/interface'
+import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
 import { 
   ZoomInOutlined, 
   ZoomOutOutlined, 
   ExpandOutlined,
+  OneToOneOutlined,
   ExportOutlined,
   DownOutlined,
   PictureOutlined,
-  FilePdfOutlined,
+  FileTextOutlined,
   PrinterOutlined,
   CloseOutlined
 } from '@ant-design/icons-vue'
@@ -116,7 +148,11 @@ import CircleRenderer from '@/views/design/components/renderers/CircleRenderer.v
 
 const route = useRoute()
 const previewContainer = ref<HTMLElement>()
-const zoom = ref(1)
+const zoom = ref(1) // 初始缩放为100%（真实尺寸）
+
+// 使用画布样式系统（用于计算尺寸等级）
+// 注意：这里不能直接使用 useCanvasStyleSystem，因为它依赖 designStore
+// 我们需要手动计算尺寸等级
 
 // 从 URL 参数获取预览数据
 const previewData = computed(() => {
@@ -131,6 +167,67 @@ const previewData = computed(() => {
 
 const components = computed(() => previewData.value?.components || [])
 const canvasConfig = computed(() => previewData.value?.canvasConfig || { width: 60, height: 40 })
+
+// 计算画布尺寸等级
+const canvasSizeLevel = computed(() => {
+  const { width, height } = canvasConfig.value
+  const area = width * height
+
+  // 根据画布面积划分尺寸等级
+  if (area <= 1500) return 'xs'      // 超小 (如 40×30mm = 1200)
+  if (area <= 3000) return 'sm'      // 小 (如 60×40mm = 2400)
+  if (area <= 6000) return 'md'      // 中 (如 80×60mm = 4800)
+  if (area <= 12000) return 'lg'     // 大 (如 120×80mm = 9600)
+  return 'xl'                        // 超大 (如 A4等)
+})
+
+// 获取尺寸等级名称
+const getSizeLevelName = (level: string) => {
+  const names = {
+    xs: '超小',
+    sm: '小',
+    md: '中',
+    lg: '大',
+    xl: '超大'
+  }
+  return names[level as keyof typeof names] || '未知'
+}
+
+// 获取尺寸等级颜色
+const getSizeLevelColor = (level: string) => {
+  const colors = {
+    xs: 'red',
+    sm: 'orange', 
+    md: 'blue',
+    lg: 'green',
+    xl: 'purple'
+  }
+  return colors[level as keyof typeof colors] || 'default'
+}
+
+// 缩放比例处理
+const zoomPresets = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 8]
+const zoomSelectValue = computed(() => {
+  const current = zoom.value
+  let nearest = zoomPresets[0]
+  let minDiff = Math.abs(current - nearest)
+  for (const v of zoomPresets) {
+    const diff = Math.abs(current - v)
+    if (diff < minDiff) {
+      minDiff = diff
+      nearest = v
+    }
+  }
+  return nearest
+})
+
+// 处理缩放变化
+const handleZoomChange = (value: any) => {
+  const zoomValue = typeof value === 'string' ? parseFloat(value) : value
+  if (typeof zoomValue === 'number' && !isNaN(zoomValue)) {
+    zoom.value = zoomValue
+  }
+}
 
 const visibleComponents = computed(() => 
   components.value.filter((c: any) => c.visible !== false)
@@ -182,11 +279,16 @@ const getComponentStyle = (component: any) => ({
 
 // 缩放控制
 const zoomIn = () => {
-  zoom.value = Math.min(zoom.value * 1.2, 2)
+  zoom.value = Math.min(zoom.value * 1.2, 8)
 }
 
 const zoomOut = () => {
-  zoom.value = Math.max(zoom.value / 1.2, 0.1)
+  zoom.value = Math.max(zoom.value / 1.2, 0.25)
+}
+
+// 实际尺寸（100%）
+const actualSize = () => {
+  zoom.value = 1
 }
 
 const fitToScreen = () => {
@@ -202,7 +304,7 @@ const fitToScreen = () => {
   const scaleX = containerWidth / canvasWidth
   const scaleY = containerHeight / canvasHeight
   
-  zoom.value = Math.min(scaleX, scaleY, 2)
+  zoom.value = Math.min(scaleX, scaleY, 8)
 }
 
 // 导出功能
@@ -212,11 +314,8 @@ const handleExport = async (info: MenuInfo) => {
     case 'image':
       await exportAsImage()
       break
-    case 'pdf':
-      await exportAsPDF()
-      break
-    case 'print':
-      printPreview()
+    case 'json':
+      exportAsJSON()
       break
   }
 }
@@ -244,12 +343,27 @@ const exportAsImage = async () => {
   }
 }
 
-const exportAsPDF = async () => {
+const exportAsJSON = () => {
   try {
-    // 这里可以集成 jsPDF 或其他 PDF 库
-    console.log('PDF 导出功能待实现')
+    const data = {
+      // 添加元数据，便于识别
+      _type: 'design-config',
+      _version: '1.0',
+      _exportTime: new Date().toISOString(),
+      // 核心配置数据
+      components: components.value,
+      canvasConfig: canvasConfig.value,
+    }
+
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `preview-config_${Date.now()}.json`
+    a.click()
+    URL.revokeObjectURL(url)
   } catch (error) {
-    console.error('导出PDF失败:', error)
+    console.error('导出JSON失败:', error)
   }
 }
 
@@ -259,6 +373,33 @@ const printPreview = () => {
 
 const closePreview = () => {
   window.close()
+}
+
+// 处理滚轮缩放
+const handleWheel = (event: WheelEvent) => {
+  // 检查是否按住 Ctrl 键（Mac 上是 Command 键）
+  if (event.ctrlKey || event.metaKey) {
+    event.preventDefault()
+    
+    const delta = event.deltaY
+    const currentZoom = zoom.value
+    
+    // 计算新的缩放比例
+    let newZoom = currentZoom
+    if (delta < 0) {
+      // 向上滚动，放大
+      newZoom = Math.min(currentZoom * 1.1, 8) // 最大8倍
+    } else {
+      // 向下滚动，缩小
+      newZoom = Math.max(currentZoom * 0.9, 0.25) // 最小0.25倍
+    }
+    
+    // 四舍五入到两位小数
+    newZoom = Math.round(newZoom * 100) / 100
+    
+    // 更新缩放比例
+    zoom.value = newZoom
+  }
 }
 
 // 键盘快捷键
@@ -271,15 +412,22 @@ const handleKeydown = (event: KeyboardEvent) => {
   } else if (event.key === '-') {
     event.preventDefault()
     zoomOut()
+  } else if (event.key === '1' && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault()
+    actualSize()
+  } else if (event.key === '0' && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault()
+    fitToScreen()
   }
 }
 
 onMounted(() => {
   document.addEventListener('keydown', handleKeydown)
   
-  // 初始适应屏幕
+  // 初始缩放设置为100%（真实尺寸）
+  // 不自动适应屏幕，让用户看到真实尺寸
   nextTick(() => {
-    fitToScreen()
+    zoom.value = 1 // 确保初始为100%
   })
 })
 </script>
@@ -305,7 +453,6 @@ onMounted(() => {
   .toolbar-left {
     display: flex;
     align-items: center;
-    gap: 16px;
     
     h3 {
       margin: 0;
@@ -313,6 +460,13 @@ onMounted(() => {
       font-weight: 600;
       color: #262626;
     }
+  }
+  
+  .toolbar-center {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
     
     .canvas-info {
       font-size: 12px;
@@ -322,12 +476,6 @@ onMounted(() => {
       border-radius: 4px;
       font-family: 'Courier New', monospace;
     }
-  }
-  
-  .toolbar-center {
-    flex: 1;
-    display: flex;
-    justify-content: center;
   }
   
   .toolbar-right {

@@ -13,10 +13,17 @@ export function useVariables() {
   
   // 变量列表
   const variables = ref<Variable[]>([
+    // 基础组件变量
+    { name: 'text', value: '标签文本', type: 'text', description: '文本内容' },
+    { name: 'input', value: '输入内容', type: 'text', description: '输入框内容' },
+    { name: 'image', value: '图片', type: 'text', description: '图片路径' },
+    { name: 'barcode', value: '1234567890', type: 'text', description: '条形码内容' },
+    { name: 'qrcode', value: 'https://example.com', type: 'text', description: '二维码内容' },
+    
+    // 业务变量
     { name: 'productName', value: '商品名称', type: 'text', description: '商品名称' },
     { name: 'price', value: '99.99', type: 'number', description: '商品价格' },
-    { name: 'date', value: new Date().toLocaleDateString(), type: 'date', description: '当前日期' },
-    { name: 'barcode', value: '1234567890', type: 'text', description: '商品条码' }
+    { name: 'date', value: new Date().toLocaleDateString(), type: 'date', description: '当前日期' }
   ])
 
   // 变量映射
@@ -53,14 +60,41 @@ export function useVariables() {
   const parseVariableText = (text: string): string => {
     if (!text) return text
     
-    return text.replace(/\$\{(\w+)\}/g, (match, varName) => {
-      return variableMap.value[varName] || match
+    return text.replace(/\$\{([^}]+)\}/g, (match, varName) => {
+      // 处理表格变量格式：table_行号_列号
+      if (varName.startsWith('table_')) {
+        const parts = varName.split('_')
+        if (parts.length === 3) {
+          const row = parseInt(parts[1])
+          const col = parseInt(parts[2])
+          return `单元格${row}-${col}`
+        }
+      }
+      
+      // 处理普通变量
+      if (variableMap.value[varName]) {
+        return variableMap.value[varName]
+      }
+      
+      // 如果变量未找到，返回友好的默认值而不是原始变量格式
+      const defaultValues: Record<string, string> = {
+        'text': '标签文本',
+        'input': '输入内容', 
+        'image': '图片',
+        'barcode': '条形码',
+        'qrcode': '二维码',
+        'productName': '商品名称',
+        'price': '价格',
+        'date': '日期'
+      }
+      
+      return defaultValues[varName] || `变量:${varName}`
     })
   }
 
   // 检查文本是否包含变量
   const hasVariables = (text: string): boolean => {
-    return /\$\{\w+\}/.test(text)
+    return /\$\{[^}]+\}/.test(text)
   }
 
   // 获取文本中的变量名

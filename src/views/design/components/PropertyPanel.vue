@@ -83,6 +83,12 @@
                 >
                   显示标尺
                 </a-checkbox>
+                <a-checkbox 
+                  v-model:checked="canvasConfig.showGuides"
+                  @change="updateCanvasConfig"
+                >
+                  显示参考线
+                </a-checkbox>
               </a-space>
             </a-form-item>
 

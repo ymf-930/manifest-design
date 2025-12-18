@@ -101,6 +101,7 @@ export interface CanvasConfig {
   zoom: number
   showGrid: boolean
   showRuler: boolean
+  showGuides: boolean
 }
 
 // 历史记录

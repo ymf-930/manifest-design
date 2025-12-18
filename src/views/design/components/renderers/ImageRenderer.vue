@@ -1,14 +1,14 @@
 <template>
   <div class="image-renderer">
     <img 
-      v-if="component.src"
-      :src="component.src"
+      v-if="actualImageSrc"
+      :src="actualImageSrc"
       :style="imageStyle"
       @error="handleError"
     />
     <div v-else class="placeholder" :style="placeholderStyle">
       <PictureOutlined :style="iconStyle" />
-      <span :style="textStyle">图片</span>
+      <span :style="textStyle">{{ placeholderText }}</span>
     </div>
   </div>
 </template>
@@ -16,12 +16,44 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { PictureOutlined } from '@ant-design/icons-vue'
+import { useVariables } from '@/composables/useVariables'
 
 interface Props {
   component: any
 }
 
 const props = defineProps<Props>()
+const { parseVariableText, hasVariables } = useVariables()
+
+// 处理图片源
+const actualImageSrc = computed(() => {
+  const src = props.component.src || ''
+  
+  // 如果是变量格式，不显示图片
+  if (hasVariables(src)) {
+    return ''
+  }
+  
+  // 如果是有效的图片URL或base64，显示图片
+  if (src && (src.startsWith('http') || src.startsWith('data:image') || src.startsWith('/'))) {
+    return src
+  }
+  
+  return ''
+})
+
+// 占位符文本
+const placeholderText = computed(() => {
+  const src = props.component.src || ''
+  
+  // 如果是变量格式，显示解析后的文本
+  if (hasVariables(src)) {
+    const parsed = parseVariableText(src)
+    return parsed || '图片'
+  }
+  
+  return '图片'
+})
 
 const imageStyle = computed(() => ({
   width: '100%',

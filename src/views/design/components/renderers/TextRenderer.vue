@@ -1,7 +1,6 @@
 <template>
   <div 
     class="text-renderer"
-    :class="{ 'has-variables': containsVariables }"
     :style="textStyle"
   >
     {{ displayText }}
@@ -17,16 +16,19 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-const { parseVariableText, hasVariables } = useVariables()
+const { parseVariableText } = useVariables()
 
 // 解析后的文本内容
 const displayText = computed(() => {
-  return parseVariableText(props.component.content || '')
-})
-
-// 检查是否包含变量
-const containsVariables = computed(() => {
-  return hasVariables(props.component.content || '')
+  const content = props.component.content || ''
+  const parsed = parseVariableText(content)
+  
+  // 如果解析后为空，返回默认文本
+  if (!parsed && content) {
+    return '文本内容'
+  }
+  
+  return parsed || '文本内容'
 })
 
 const textStyle = computed(() => ({
@@ -48,22 +50,5 @@ const textStyle = computed(() => ({
 <style lang="less" scoped>
 .text-renderer {
   user-select: none;
-  
-  &.has-variables {
-    position: relative;
-    
-    &::after {
-      content: '${...}';
-      position: absolute;
-      top: 2px;
-      right: 2px;
-      font-size: 10px;
-      color: @primary-color;
-      background: rgba(24, 144, 255, 0.1);
-      padding: 2px 4px;
-      border-radius: 2px;
-      pointer-events: none;
-    }
-  }
 }
 </style>

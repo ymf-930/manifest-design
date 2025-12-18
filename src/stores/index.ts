@@ -63,7 +63,8 @@ export const useDesignStore = defineStore('design', () => {
     unit: 'mm',
     zoom: 1,
     showGrid: true,
-    showRuler: true
+    showRuler: true,
+    showGuides: true
   })
 
   // 计算智能缩放比例
@@ -273,7 +274,12 @@ export const useDesignStore = defineStore('design', () => {
   // 加载模板
   const loadTemplate = (template: Template) => {
     components.value = template.components || []
-    canvasConfig.value = { ...canvasConfig.value, ...template.canvasConfig }
+    // 确保 showGuides 有默认值，防止旧模板覆盖
+    const templateCanvasConfig = {
+      ...template.canvasConfig,
+      showGuides: template.canvasConfig?.showGuides ?? true
+    }
+    canvasConfig.value = { ...canvasConfig.value, ...templateCanvasConfig }
     selectedComponent.value = null
     selectedComponents.value = []
     history.value = []

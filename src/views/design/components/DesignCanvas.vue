@@ -68,7 +68,7 @@
             </template>
             
             <!-- 竖线组件：上下两端的控制点 -->
-            <template v-if="component.type === 'vertical-line'">
+            <template v-else-if="component.type === 'vertical-line'">
               <div 
                 class="handle handle-line-top" 
                 :style="{ width: `${handleSize}px`, height: `${handleSize}px` }"
@@ -138,6 +138,7 @@
         
         <!-- 吸附参考线 -->
         <div 
+          v-if="canvasConfig.showGuides"
           v-for="(guide, index) in guideLineStyles"
           :key="`guide-${index}`"
           class="snap-guide"
@@ -202,8 +203,20 @@
     
     <!-- 底部状态栏 -->
     <div class="canvas-status-bar">
-      <div class="canvas-size-info">
-        {{ canvasConfig.width }} × {{ canvasConfig.height }} mm
+      <div class="status-left">
+        <a-button 
+          type="text" 
+          size="small" 
+          class="shortcuts-btn"
+          @click="handleShowShortcuts"
+          title="查看快捷键 (F1)"
+        >
+          <QuestionCircleOutlined />
+          快捷键
+        </a-button>
+        <div class="canvas-size-info">
+          {{ canvasConfig.width }} × {{ canvasConfig.height }} mm
+        </div>
       </div>
       <div class="zoom-control">
         <a-slider 
@@ -218,17 +231,113 @@
         <span class="zoom-value">{{ Math.round(zoom * 100) }}%</span>
       </div>
     </div>
+
+    <!-- 快捷键帮助模态框 -->
+    <a-modal
+      v-model:open="showShortcutsModal"
+      title="快捷键参考"
+      :footer="null"
+      width="600px"
+      @cancel="handleCloseShortcuts"
+    >
+      <div class="shortcuts-content">
+        <div class="shortcuts-section">
+          <h4>基本操作</h4>
+          <div class="shortcut-item">
+            <span class="shortcut-key">Ctrl + Z</span>
+            <span class="shortcut-desc">撤销</span>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-key">Ctrl + Y</span>
+            <span class="shortcut-desc">重做</span>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-key">Ctrl + C</span>
+            <span class="shortcut-desc">复制</span>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-key">Ctrl + V</span>
+            <span class="shortcut-desc">粘贴</span>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-key">Delete</span>
+            <span class="shortcut-desc">删除选中组件</span>
+          </div>
+        </div>
+
+        <div class="shortcuts-section">
+          <h4>选择操作</h4>
+          <div class="shortcut-item">
+            <span class="shortcut-key">Ctrl + A</span>
+            <span class="shortcut-desc">全选</span>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-key">Ctrl + 点击</span>
+            <span class="shortcut-desc">多选组件</span>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-key">拖拽框选</span>
+            <span class="shortcut-desc">框选多个组件</span>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-key">Esc</span>
+            <span class="shortcut-desc">取消选择</span>
+          </div>
+        </div>
+
+        <div class="shortcuts-section">
+          <h4>视图操作</h4>
+          <div class="shortcut-item">
+            <span class="shortcut-key">Ctrl + 滚轮</span>
+            <span class="shortcut-desc">缩放画布</span>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-key">Ctrl + 0</span>
+            <span class="shortcut-desc">适合窗口</span>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-key">Ctrl + 1</span>
+            <span class="shortcut-desc">实际尺寸</span>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-key">F1</span>
+            <span class="shortcut-desc">显示快捷键帮助</span>
+          </div>
+        </div>
+
+        <div class="shortcuts-section">
+          <h4>组件操作</h4>
+          <div class="shortcut-item">
+            <span class="shortcut-key">方向键</span>
+            <span class="shortcut-desc">微调组件位置</span>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-key">Shift + 方向键</span>
+            <span class="shortcut-desc">快速移动组件</span>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-key">Ctrl + D</span>
+            <span class="shortcut-desc">复制组件</span>
+          </div>
+          <div class="shortcut-item">
+            <span class="shortcut-key">Ctrl + G</span>
+            <span class="shortcut-desc">组合组件</span>
+          </div>
+        </div>
+      </div>
+    </a-modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { useDesignStore } from '@/stores'
 import { useDragDrop } from '@/composables/useDragDrop'
 import { useComponentInteraction } from '@/composables/useComponentInteraction'
 import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useMultiSelect } from '@/composables/useMultiSelect'
+import { QuestionCircleOutlined } from '@ant-design/icons-vue'
 import CanvasRuler from './CanvasRuler.vue'
 import TextRenderer from './renderers/TextRenderer.vue'
 import InputRenderer from './renderers/InputRenderer.vue'
@@ -293,6 +402,19 @@ const zoom = computed(() => canvasConfig.value.zoom || 1)
 
 // 开发环境检查
 const isDevelopment = import.meta.env.DEV
+
+// 快捷键查看功能
+const showShortcutsModal = ref(false)
+
+// 显示快捷键帮助
+const handleShowShortcuts = () => {
+  showShortcutsModal.value = true
+}
+
+// 关闭快捷键帮助
+const handleCloseShortcuts = () => {
+  showShortcutsModal.value = false
+}
 
 // 画布样式系统
 const { canvasSizeLevel } = useCanvasStyleSystem()
@@ -826,6 +948,24 @@ const handleWheel = (event: WheelEvent) => {
     designStore.updateCanvasConfig({ zoom: newZoom })
   }
 }
+
+// 处理键盘事件
+const handleKeyDown = (event: KeyboardEvent) => {
+  // F1 键显示快捷键帮助
+  if (event.key === 'F1') {
+    event.preventDefault()
+    handleShowShortcuts()
+  }
+}
+
+// 组件挂载时添加键盘事件监听
+onMounted(() => {
+  document.addEventListener('keydown', handleKeyDown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', handleKeyDown)
+})
 </script>
 
 <style lang="less" scoped>
@@ -890,16 +1030,45 @@ const handleWheel = (event: WheelEvent) => {
   padding: 0 16px;
   flex-shrink: 0;
   
-  .canvas-size-info {
-    font-size: 12px;
-    font-family: 'Courier New', monospace;
-    color: #666;
+  .status-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    
+    .shortcuts-btn {
+      font-size: 12px;
+      color: #666;
+      padding: 4px 8px;
+      height: 24px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      
+      &:hover {
+        background-color: #f5f5f5;
+        color: @primary-color;
+      }
+      
+      :deep(.anticon) {
+        margin-right: 4px;
+      }
+    }
+    
+    .canvas-size-info {
+      font-size: 12px;
+      font-family: 'Courier New', monospace;
+      color: #666;
+      display: flex;
+      align-items: center;
+    }
   }
   
   .zoom-control {
     display: flex;
     align-items: center;
     gap: 12px;
+    flex-shrink: 0;
     
     .zoom-value {
       font-size: 12px;
@@ -907,6 +1076,9 @@ const handleWheel = (event: WheelEvent) => {
       color: #666;
       min-width: 40px;
       text-align: right;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
     }
     
     :deep(.ant-slider) {
@@ -927,6 +1099,57 @@ const handleWheel = (event: WheelEvent) => {
           border-color: @primary-color;
           box-shadow: 0 0 0 5px rgba(24, 144, 255, 0.2);
         }
+      }
+    }
+  }
+}
+
+// 快捷键帮助模态框样式
+.shortcuts-content {
+  .shortcuts-section {
+    margin-bottom: 24px;
+    
+    &:last-child {
+      margin-bottom: 0;
+    }
+    
+    h4 {
+      margin: 0 0 12px 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: #262626;
+      border-bottom: 1px solid #f0f0f0;
+      padding-bottom: 8px;
+    }
+    
+    .shortcut-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid #fafafa;
+      
+      &:last-child {
+        border-bottom: none;
+      }
+      
+      .shortcut-key {
+        font-family: 'Courier New', monospace;
+        font-size: 12px;
+        background: #f5f5f5;
+        padding: 2px 8px;
+        border-radius: 4px;
+        border: 1px solid #d9d9d9;
+        color: #595959;
+        min-width: 120px;
+        text-align: center;
+      }
+      
+      .shortcut-desc {
+        font-size: 13px;
+        color: #595959;
+        flex: 1;
+        text-align: right;
       }
     }
   }
