@@ -20,14 +20,14 @@ export function useMultiSelect() {
     const height = Math.abs(selectionEnd.value.y - selectionStart.value.y)
     
     return {
-      position: 'absolute',
+      position: 'absolute' as const,
       left: `${left}px`,
       top: `${top}px`,
       width: `${width}px`,
       height: `${height}px`,
       border: '1px dashed #1890ff',
       backgroundColor: 'rgba(24, 144, 255, 0.1)',
-      pointerEvents: 'none',
+      pointerEvents: 'none' as const,
       zIndex: 1000
     }
   })

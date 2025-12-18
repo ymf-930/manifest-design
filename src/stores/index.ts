@@ -66,6 +66,26 @@ export const useDesignStore = defineStore('design', () => {
     showRuler: true
   })
 
+  // 计算智能缩放比例
+  const calculateOptimalZoom = (containerWidth: number, containerHeight: number) => {
+    const canvasWidthPx = canvasConfig.value.width * 3.779527559 // mm to px
+    const canvasHeightPx = canvasConfig.value.height * 3.779527559
+    
+    // 预留边距（考虑标尺和边距）
+    const rulerOffset = canvasConfig.value.showRuler ? 20 : 0
+    const margin = 80 // 左右上下各40px边距
+    const availableWidth = containerWidth - rulerOffset - margin
+    const availableHeight = containerHeight - rulerOffset - margin
+    
+    // 计算缩放比例
+    const scaleX = availableWidth / canvasWidthPx
+    const scaleY = availableHeight / canvasHeightPx
+    
+    // 取较小值，确保完全显示，但不小于 150%，不大于 800%
+    const optimalZoom = Math.min(scaleX, scaleY)
+    return Math.max(1.5, Math.min(8, optimalZoom))
+  }
+
   // 预览模式
   const previewMode = ref(false)
 
@@ -311,6 +331,7 @@ export const useDesignStore = defineStore('design', () => {
     finishComponentUpdate,
     clearComponents,
     updateCanvasConfig,
+    calculateOptimalZoom,
     undo,
     redo,
     clearCanvas,

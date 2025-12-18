@@ -28,7 +28,7 @@
         @click="selectComponent(component)"
       >
         <div class="layer-info">
-          <div class="layer-icon">
+          <div class="layer-icon" :class="{ 'vertical-line-icon': component.type === 'vertical-line' }">
             <component :is="getComponentIcon(component.type)" />
           </div>
           <div class="layer-name">{{ component.name }}</div>
@@ -87,7 +87,7 @@ import {
   BarcodeOutlined,
   QrcodeOutlined,
   TableOutlined,
-  LineOutlined,
+  MinusOutlined,
   BorderOutlined,
   RadiusSettingOutlined
 } from '@ant-design/icons-vue'
@@ -105,7 +105,8 @@ const iconMap: Record<string, any> = {
   barcode: BarcodeOutlined,
   qrcode: QrcodeOutlined,
   table: TableOutlined,
-  line: LineOutlined,
+  'horizontal-line': MinusOutlined,
+  'vertical-line': MinusOutlined,
   rectangle: BorderOutlined,
   circle: RadiusSettingOutlined
 }
@@ -210,6 +211,12 @@ const unlockAll = () => {
       .layer-icon {
         margin-right: 8px;
         color: @text-color-secondary;
+        
+        // 竖线图标：通过旋转横线图标得到
+        &.vertical-line-icon {
+          transform: rotate(90deg);
+          display: inline-block;
+        }
       }
       
       .layer-name {

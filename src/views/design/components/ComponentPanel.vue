@@ -12,7 +12,7 @@
             @dragend="handleDragEnd"
             @click="addComponent(component)"
           >
-            <div class="component-icon">
+            <div class="component-icon" :class="{ 'vertical-line-icon': component.type === 'vertical-line' }">
               <component :is="component.icon" />
             </div>
             <div class="component-name">{{ component.name }}</div>
@@ -65,7 +65,8 @@ const activeKeys = ref(['basic', 'advanced'])
 const basicComponents = [
   { type: 'text', name: '文本', icon: FontSizeOutlined },
   { type: 'image', name: '图片', icon: PictureOutlined },
-  { type: 'line', name: '线条', icon: LineOutlined },
+  { type: 'horizontal-line', name: '横线', icon: LineOutlined },
+  { type: 'vertical-line', name: '竖线', icon: LineOutlined },
   { type: 'rectangle', name: '矩形', icon: BorderOutlined },
   { type: 'circle', name: '圆形', icon: RadiusSettingOutlined }
 ]
@@ -90,12 +91,17 @@ const handleDragEnd = () => {
 // 添加组件到画布（点击方式）
 const addComponent = (componentType: any) => {
   const defaultSize = getDefaultSize(componentType.type)
+  const canvasConfig = designStore.canvasConfig
+  
+  // 计算智能添加位置
+  const position = calculateSmartPosition(defaultSize, canvasConfig)
+  
   const newComponent = {
     id: `${componentType.type}_${Date.now()}`,
     type: componentType.type,
     name: componentType.name,
-    x: 50,
-    y: 50,
+    x: position.x,
+    y: position.y,
     width: defaultSize.width,
     height: defaultSize.height,
     rotation: 0,
@@ -111,12 +117,55 @@ const addComponent = (componentType: any) => {
   designStore.selectComponent(newComponent)
 }
 
+// 计算智能添加位置
+const calculateSmartPosition = (componentSize: { width: number; height: number }, canvasConfig: any) => {
+  const canvasWidth = canvasConfig.width
+  const canvasHeight = canvasConfig.height
+  const existingComponents = designStore.components
+  
+  // 如果组件尺寸超过画布，调整到画布内
+  const adjustedWidth = Math.min(componentSize.width, canvasWidth - 2)
+  const adjustedHeight = Math.min(componentSize.height, canvasHeight - 2)
+  
+  // 尝试在画布中心附近找到合适位置
+  const centerX = Math.max(1, (canvasWidth - adjustedWidth) / 2)
+  const centerY = Math.max(1, (canvasHeight - adjustedHeight) / 2)
+  
+  // 检查中心位置是否被占用
+  let x = centerX
+  let y = centerY
+  let offset = 0
+  
+  // 如果中心位置被占用，尝试偏移位置
+  while (offset < 20) { // 最多尝试20次
+    const isOccupied = existingComponents.some(comp => {
+      return (
+        x < comp.x + comp.width &&
+        x + adjustedWidth > comp.x &&
+        y < comp.y + comp.height &&
+        y + adjustedHeight > comp.y
+      )
+    })
+    
+    if (!isOccupied) {
+      break
+    }
+    
+    // 尝试不同的偏移位置
+    offset += 2
+    x = Math.max(1, Math.min(centerX + offset, canvasWidth - adjustedWidth - 1))
+    y = Math.max(1, Math.min(centerY + offset, canvasHeight - adjustedHeight - 1))
+  }
+  
+  return { x, y }
+}
+
 // 获取组件默认属性
 const getDefaultProps = (type: string) => {
   const defaults: Record<string, any> = {
     text: {
       content: '标签文本',
-      fontSize: 12,
+      fontSize: 8,
       fontFamily: 'Microsoft YaHei, Arial',
       fontWeight: 'normal',
       color: '#000000',
@@ -142,7 +191,12 @@ const getDefaultProps = (type: string) => {
       borderColor: '#000000',
       tableData: generateTableData(3, 3)
     },
-    line: {
+    'horizontal-line': {
+      strokeWidth: 0.5,
+      strokeColor: '#000000',
+      strokeStyle: 'solid'
+    },
+    'vertical-line': {
       strokeWidth: 0.5,
       strokeColor: '#000000',
       strokeStyle: 'solid'
@@ -162,20 +216,26 @@ const getDefaultProps = (type: string) => {
   return defaults[type] || {}
 }
 
-// 获取组件默认尺寸（单位：mm）
+// 获取组件默认尺寸（单位：mm）- 针对小标签优化
 const getDefaultSize = (type: string) => {
-  const sizes: Record<string, { width: number; height: number }> = {
-    text: { width: 60, height: 8 },        // 文本：适合单行文字
-    image: { width: 40, height: 30 },      // 图片：4:3 比例，适合商品图片
-    barcode: { width: 40, height: 12 },    // 条形码：标准条码尺寸
-    qrcode: { width: 20, height: 20 },     // 二维码：正方形，适合扫码
-    table: { width: 90, height: 60 },      // 表格：3×3尺寸
-    line: { width: 50, height: 5 },        // 线条：适中粗细，便于选择和编辑
-    rectangle: { width: 40, height: 20 },  // 矩形：2:1 比例
-    circle: { width: 20, height: 20 }      // 圆形：小圆点
+  const canvasConfig = designStore.canvasConfig
+  const canvasWidth = canvasConfig.width
+  const canvasHeight = canvasConfig.height
+  
+  // 基础尺寸（适合小标签，进一步缩小）
+  const baseSizes: Record<string, { width: number; height: number }> = {
+    text: { width: Math.min(20, canvasWidth * 0.4), height: 4 },        // 文本：更小的文字框
+    image: { width: Math.min(12, canvasWidth * 0.25), height: Math.min(9, canvasHeight * 0.25) },      // 图片：更小尺寸
+    barcode: { width: Math.min(18, canvasWidth * 0.35), height: 6 },    // 条形码：更紧凑
+    qrcode: { width: Math.min(8, canvasWidth * 0.2), height: Math.min(8, canvasHeight * 0.2) },     // 二维码：更小
+    table: { width: Math.min(25, canvasWidth * 0.5), height: Math.min(15, canvasHeight * 0.4) },      // 表格：更紧凑
+    'horizontal-line': { width: Math.min(15, canvasWidth * 0.3), height: 0.3 },  // 横线：更细更短
+    'vertical-line': { width: 0.3, height: Math.min(15, canvasHeight * 0.3) },  // 竖线：更细更短
+    rectangle: { width: Math.min(15, canvasWidth * 0.3), height: Math.min(8, canvasHeight * 0.25) },  // 矩形：更小
+    circle: { width: Math.min(6, canvasWidth * 0.15), height: Math.min(6, canvasHeight * 0.15) }      // 圆形：更小
   }
   
-  return sizes[type] || { width: 40, height: 20 }
+  return baseSizes[type] || { width: Math.min(20, canvasWidth * 0.4), height: Math.min(10, canvasHeight * 0.3) }
 }
 
 // 生成表格数据
@@ -221,6 +281,12 @@ const generateTableData = (rows: number, cols: number) => {
       font-size: 24px;
       color: @text-color-secondary;
       margin-bottom: 4px;
+      
+      // 竖线图标：通过旋转横线图标得到
+      &.vertical-line-icon {
+        transform: rotate(90deg);
+        display: inline-block;
+      }
     }
     
     .component-name {

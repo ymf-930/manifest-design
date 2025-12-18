@@ -17,10 +17,18 @@ const props = defineProps<Props>()
 const canvasRef = ref<HTMLCanvasElement>()
 const { parseVariableText } = useVariables()
 
-const canvasStyle = computed(() => ({
-  width: '100%',
-  height: '100%'
-}))
+const canvasStyle = computed(() => {
+  // 计算显示尺寸（不使用高分辨率缩放）
+  const componentSize = Math.min(props.component.width, props.component.height)
+  const displaySize = componentSize * 3.78 // 1mm ≈ 3.78px
+  
+  return {
+    width: `${displaySize}px`,
+    height: `${displaySize}px`,
+    maxWidth: '100%',
+    maxHeight: '100%'
+  }
+})
 
 const generateQRCode = async () => {
   if (!canvasRef.value) return
@@ -29,10 +37,11 @@ const generateQRCode = async () => {
     // 解析变量
     const content = parseVariableText(props.component.content || 'https://example.com')
     
-    // 计算实际像素尺寸（1mm ≈ 3.78px），确保最小尺寸
-    const minPixelSize = 21 // 二维码最小21x21像素
+    // 计算实际像素尺寸（1mm ≈ 3.78px），使用2倍分辨率提高清晰度
+    const scale = 2
+    const minPixelSize = 42 // 二维码最小42x42像素（2倍分辨率）
     const componentSize = Math.min(props.component.width, props.component.height)
-    const pixelSize = Math.max(minPixelSize, componentSize * 3.78)
+    const pixelSize = Math.max(minPixelSize, componentSize * 3.78 * scale)
     
     // 清除 canvas
     const ctx = canvasRef.value.getContext('2d')

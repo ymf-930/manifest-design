@@ -7,55 +7,71 @@
         <!-- 文件操作组 -->
         <a-tooltip title="新建模板">
           <a-button @click="newTemplate">
-            <template #icon><FileAddOutlined /></template>
+            <template #icon>
+              <FileAddOutlined />
+            </template>
           </a-button>
         </a-tooltip>
         <a-tooltip title="打开模板">
           <a-button @click="openTemplate">
-            <template #icon><FolderOpenOutlined /></template>
+            <template #icon>
+              <FolderOpenOutlined />
+            </template>
           </a-button>
         </a-tooltip>
         <a-tooltip title="保存模板">
           <a-button @click="saveTemplate">
-            <template #icon><SaveOutlined /></template>
+            <template #icon>
+              <SaveOutlined />
+            </template>
           </a-button>
         </a-tooltip>
-        
+
         <a-divider type="vertical" />
-        
+
         <!-- 编辑操作组 -->
         <a-tooltip title="撤销 (Ctrl+Z)">
           <a-button @click="undo" :disabled="!canUndo">
-            <template #icon><UndoOutlined /></template>
+            <template #icon>
+              <UndoOutlined />
+            </template>
           </a-button>
         </a-tooltip>
         <a-tooltip title="重做 (Ctrl+Y)">
           <a-button @click="redo" :disabled="!canRedo">
-            <template #icon><RedoOutlined /></template>
+            <template #icon>
+              <RedoOutlined />
+            </template>
           </a-button>
         </a-tooltip>
-        
+
         <a-divider type="vertical" />
-        
+
         <!-- 剪贴板操作组 -->
         <a-tooltip title="复制 (Ctrl+C)">
           <a-button @click="copy" :disabled="!selectedComponent">
-            <template #icon><CopyOutlined /></template>
+            <template #icon>
+              <CopyOutlined />
+            </template>
           </a-button>
         </a-tooltip>
         <a-tooltip title="粘贴 (Ctrl+V)">
           <a-button @click="paste" :disabled="!clipboard">
-            <template #icon><SnippetsOutlined /></template>
+            <template #icon>
+              <SnippetsOutlined />
+            </template>
           </a-button>
         </a-tooltip>
         <a-tooltip title="删除 (Delete)">
           <a-button @click="deleteSelected" :disabled="!selectedComponent" danger>
-            <template #icon><DeleteOutlined /></template>
+            <template #icon>
+              <DeleteOutlined />
+            </template>
           </a-button>
         </a-tooltip>
-        
+
         <a-divider type="vertical" />
-        
+
         <!-- 对齐工具组 -->
         <a-button-group>
           <a-tooltip title="左对齐">
@@ -74,44 +90,85 @@
             </a-button>
           </a-tooltip>
         </a-button-group>
+
+        <a-divider type="vertical" />
+
+        <span class="toolbar-label">画布尺寸：</span>
+        <a-select :value="canvasSizeLabel" style="width: 180px" show-search
+          @change="(value: any) => handleCanvasSizeChange(value)">
+          <a-select-opt-group label="常用标签尺寸">
+            <a-select-option value="label-40x30">标签 40×30mm (常用商品标签)</a-select-option>
+            <a-select-option value="label-50x30">标签 50×30mm (价格标签)</a-select-option>
+            <a-select-option value="label-60x40">标签 60×40mm (物流标签)</a-select-option>
+            <a-select-option value="label-70x50">标签 70×50mm (大型标签)</a-select-option>
+            <a-select-option value="label-100x50">标签 100×50mm (快递标签)</a-select-option>
+            <a-select-option value="label-100x100">标签 100×100mm (正方形标签)</a-select-option>
+          </a-select-opt-group>
+          <a-select-opt-group label="热敏纸尺寸">
+            <a-select-option value="thermal-40x30">热敏纸 40×30mm</a-select-option>
+            <a-select-option value="thermal-50x30">热敏纸 50×30mm</a-select-option>
+            <a-select-option value="thermal-60x40">热敏纸 60×40mm</a-select-option>
+            <a-select-option value="thermal-80x50">热敏纸 80×50mm</a-select-option>
+            <a-select-option value="thermal-100x70">热敏纸 100×70mm</a-select-option>
+          </a-select-opt-group>
+          <a-select-opt-group label="票据尺寸">
+            <a-select-option value="receipt-58">小票 58mm (宽度)</a-select-option>
+            <a-select-option value="receipt-80">小票 80mm (宽度)</a-select-option>
+            <a-select-option value="ticket-100x50">门票 100×50mm</a-select-option>
+            <a-select-option value="ticket-120x60">门票 120×60mm</a-select-option>
+          </a-select-opt-group>
+          <a-select-opt-group label="条码标签">
+            <a-select-option value="barcode-40x20">条码标签 40×20mm</a-select-option>
+            <a-select-option value="barcode-50x25">条码标签 50×25mm</a-select-option>
+            <a-select-option value="barcode-60x30">条码标签 60×30mm</a-select-option>
+            <a-select-option value="barcode-80x40">条码标签 80×40mm</a-select-option>
+          </a-select-opt-group>
+          <a-select-opt-group label="标准纸张">
+            <a-select-option value="A4">A4 (210×297mm)</a-select-option>
+            <a-select-option value="A5">A5 (148×210mm)</a-select-option>
+            <a-select-option value="A6">A6 (105×148mm)</a-select-option>
+          </a-select-opt-group>
+          <a-select-opt-group label="其他">
+            <a-select-option value="custom">自定义尺寸</a-select-option>
+          </a-select-opt-group>
+        </a-select>
       </a-space>
-      
+
+      <!-- 中间：缩放比例 -->
+      <div class="toolbar-center">
+        <a-tooltip title="缩放比例 (Ctrl+滚轮缩放)">
+          <span>
+            <span class="toolbar-label">缩放比例：</span>
+            <a-select :value="zoomSelectValue" style="width: 100px" @change="(value: any) => handleZoomChange(value)">
+              <a-select-option :value="0.25">25%</a-select-option>
+              <a-select-option :value="0.5">50%</a-select-option>
+              <a-select-option :value="0.75">75%</a-select-option>
+              <a-select-option :value="1">100%</a-select-option>
+              <a-select-option :value="1.5">150%</a-select-option>
+              <a-select-option :value="2">200%</a-select-option>
+              <a-select-option :value="3">300%</a-select-option>
+              <a-select-option :value="4">400%</a-select-option>
+              <a-select-option :value="5">500%</a-select-option>
+              <a-select-option :value="8">800%</a-select-option>
+            </a-select>
+          </span>
+        </a-tooltip>
+      </div>
+
       <!-- 右侧：视图和导出操作 -->
       <a-space>
         <!-- 视图控制组 -->
-        <a-tooltip title="在新标签页中预览设计">
-          <a-button @click="openPreview" type="primary">
-            <template #icon><EyeOutlined /></template>
-            预览
-          </a-button>
-        </a-tooltip>
-        
-        <a-tooltip title="缩放比例 (Ctrl+滚轮缩放)">
-          <a-select 
-            v-model:value="zoom" 
-            style="width: 90px" 
-            size="small"
-            @change="handleZoomChange"
-          >
-            <a-select-option :value="0.25">25%</a-select-option>
-            <a-select-option :value="0.5">50%</a-select-option>
-            <a-select-option :value="0.75">75%</a-select-option>
-            <a-select-option :value="1">100%</a-select-option>
-            <a-select-option :value="1.25">125%</a-select-option>
-            <a-select-option :value="1.5">150%</a-select-option>
-            <a-select-option :value="2">200%</a-select-option>
-            <a-select-option :value="3">300%</a-select-option>
-            <a-select-option :value="4">400%</a-select-option>
-            <a-select-option :value="5">500%</a-select-option>
-          </a-select>
-        </a-tooltip>
-        
-        <a-divider type="vertical" />
-        
+        <a-button @click="openPreview" type="primary">
+          <template #icon>
+            <EyeOutlined />
+          </template>
+          预览
+        </a-button>
+
         <!-- 导出操作组 -->
         <a-dropdown placement="bottomRight">
           <template #overlay>
-            <a-menu @click="handleExport">
+            <a-menu @click="(info: any) => handleExport({ key: String(info.key) })">
               <a-menu-item key="json">
                 <FileTextOutlined /> 导出JSON
               </a-menu-item>
@@ -151,6 +208,31 @@
       <!-- 中间画布区域 -->
       <div class="canvas-area">
         <DesignCanvas />
+
+        <!-- 画布右下角悬浮按钮 -->
+        <div class="canvas-floating-controls">
+          <a-tooltip title="清空画布" placement="left">
+            <a-button danger class="floating-btn" @click="clearCanvas">
+              <template #icon>
+                <ClearOutlined />
+              </template>
+            </a-button>
+          </a-tooltip>
+          <a-tooltip title="适合窗口 (Ctrl + 0)" placement="left">
+            <a-button @click="fitToWindow" type="default" class="floating-btn">
+              <template #icon>
+                <ExpandOutlined />
+              </template>
+            </a-button>
+          </a-tooltip>
+          <a-tooltip title="实际尺寸 (Ctrl + 1)" placement="left">
+            <a-button @click="actualSize" type="default" class="floating-btn">
+              <template #icon>
+                <OneToOneOutlined />
+              </template>
+            </a-button>
+          </a-tooltip>
+        </div>
       </div>
 
       <!-- 右侧属性面板 -->
@@ -165,14 +247,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { Modal } from 'ant-design-vue'
 import { useDesignStore } from '@/stores'
 import { useKeyboard } from '@/composables/useKeyboard'
-import { 
-  UndoOutlined, 
-  RedoOutlined, 
-  CopyOutlined, 
-  SnippetsOutlined, 
+import {
+  UndoOutlined,
+  RedoOutlined,
+  CopyOutlined,
+  SnippetsOutlined,
   DeleteOutlined,
   AlignLeftOutlined,
   AlignCenterOutlined,
@@ -185,7 +268,12 @@ import {
   FileTextOutlined,
   PictureOutlined,
   PrinterOutlined,
-  EyeOutlined
+  EyeOutlined,
+  ZoomInOutlined,
+  ZoomOutOutlined,
+  ExpandOutlined,
+  OneToOneOutlined,
+  ClearOutlined
 } from '@ant-design/icons-vue'
 import ComponentPanel from './components/ComponentPanel.vue'
 import LayerPanel from './components/LayerPanel.vue'
@@ -202,10 +290,7 @@ const showTemplateDialog = ref(false)
 const previewMode = ref(false)
 
 // 缩放比例（与 store 同步）
-const zoom = computed({
-  get: () => designStore.canvasConfig.zoom || 1,
-  set: (value) => designStore.updateCanvasConfig({ zoom: value })
-})
+const zoom = computed(() => designStore.canvasConfig.zoom || 1)
 
 // 检查剪贴板状态
 const checkClipboard = () => {
@@ -238,7 +323,7 @@ const redo = () => {
 const copy = () => {
   if (selectedComponent.value) {
     copyComponent()
-    clipboard.value = selectedComponent.value
+    clipboard.value = selectedComponent.value as any
   }
 }
 
@@ -279,6 +364,108 @@ const newTemplate = () => {
   designStore.clearCanvas()
 }
 
+// 清空画布
+const clearCanvas = () => {
+  Modal.confirm({
+    title: '确定要清空画布吗？',
+    content: '此操作将删除画布上的所有组件，且无法撤销。',
+    okText: '确定',
+    cancelText: '取消',
+    okType: 'danger',
+    onOk() {
+      designStore.clearCanvas()
+    }
+  })
+}
+
+// 画布尺寸预设配置（与 PropertyPanel 保持一致）
+const canvasSizePresets: Record<string, { width: number; height: number }> = {
+  // 常用标签尺寸
+  'label-40x30': { width: 40, height: 30 },
+  'label-50x30': { width: 50, height: 30 },
+  'label-60x40': { width: 60, height: 40 },
+  'label-70x50': { width: 70, height: 50 },
+  'label-100x50': { width: 100, height: 50 },
+  'label-100x100': { width: 100, height: 100 },
+
+  // 热敏纸尺寸
+  'thermal-40x30': { width: 40, height: 30 },
+  'thermal-50x30': { width: 50, height: 30 },
+  'thermal-60x40': { width: 60, height: 40 },
+  'thermal-80x50': { width: 80, height: 50 },
+  'thermal-100x70': { width: 100, height: 70 },
+
+  // 票据尺寸
+  'receipt-58': { width: 58, height: 100 },
+  'receipt-80': { width: 80, height: 100 },
+  'ticket-100x50': { width: 100, height: 50 },
+  'ticket-120x60': { width: 120, height: 60 },
+
+  // 条码标签
+  'barcode-40x20': { width: 40, height: 20 },
+  'barcode-50x25': { width: 50, height: 25 },
+  'barcode-60x30': { width: 60, height: 30 },
+  'barcode-80x40': { width: 80, height: 40 },
+
+  // 标准纸张
+  'A4': { width: 210, height: 297 },
+  'A5': { width: 148, height: 210 },
+  'A6': { width: 105, height: 148 }
+}
+
+// 计算当前画布尺寸标签
+const canvasSizeLabel = computed(() => {
+  const width = canvasConfig.value.width
+  const height = canvasConfig.value.height
+
+  // 查找匹配的预设尺寸
+  for (const [key, preset] of Object.entries(canvasSizePresets)) {
+    if (preset.width === width && preset.height === height) {
+      return key
+    }
+  }
+
+  // 如果没有匹配的预设，返回自定义
+  return 'custom'
+})
+
+// 处理画布尺寸变化
+const handleCanvasSizeChange = (value: any) => {
+  const sizeValue = String(value || '')
+  if (sizeValue === 'custom') {
+    // 自定义尺寸：保持当前尺寸，用户可以在属性面板中修改
+    return
+  }
+
+  const preset = canvasSizePresets[sizeValue]
+  if (preset) {
+    designStore.updateCanvasConfig({
+      width: preset.width,
+      height: preset.height
+    })
+    // 尺寸变化后自动调整缩放
+    setTimeout(() => {
+      fitToWindow()
+    }, 100)
+  }
+}
+
+// 缩放下拉框的回显值：根据当前 zoom 选择最近的预设值
+const zoomPresets = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 8]
+const zoomSelectValue = computed(() => {
+  const current = zoom.value
+  let nearest = zoomPresets[0]
+  let minDiff = Math.abs(current - nearest)
+  for (const v of zoomPresets) {
+    const diff = Math.abs(current - v)
+    if (diff < minDiff) {
+      minDiff = diff
+      nearest = v
+    }
+  }
+  return nearest
+})
+
 // 保存模板
 const saveTemplate = () => {
   showTemplateDialog.value = true
@@ -290,7 +477,8 @@ const openTemplate = () => {
 }
 
 // 处理导出
-const handleExport = ({ key }: { key: string }) => {
+const handleExport = (info: { key: string }) => {
+  const key = String(info.key)
   switch (key) {
     case 'json':
       exportAsJSON()
@@ -308,9 +496,9 @@ const handleExport = ({ key }: { key: string }) => {
 const exportAsJSON = () => {
   const data = {
     components: designStore.components,
-    canvasConfig: designStore.canvasConfig
+    canvasConfig: designStore.canvasConfig,
   }
-  
+
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -325,7 +513,7 @@ const exportAsImage = async () => {
   try {
     const html2canvas = (await import('html2canvas')).default
     const canvasElement = document.querySelector('.canvas') as HTMLElement
-    
+
     if (!canvasElement) {
       console.error('找不到画布元素')
       return
@@ -336,7 +524,7 @@ const exportAsImage = async () => {
       backgroundColor: '#ffffff',
       scale: 2, // 提高清晰度
       useCORS: true,
-      allowTaint: true
+      allowTaint: true,
     })
 
     // 下载图片
@@ -344,7 +532,7 @@ const exportAsImage = async () => {
     link.download = `template_${Date.now()}.png`
     link.href = canvas.toDataURL('image/png')
     link.click()
-    
+
     console.log('图片导出成功')
   } catch (error) {
     console.error('图片导出失败:', error)
@@ -361,15 +549,15 @@ const openPreview = () => {
   // 准备预览数据
   const previewData = {
     components: designStore.components,
-    canvasConfig: designStore.canvasConfig
+    canvasConfig: designStore.canvasConfig,
   }
-  
+
   // 将数据编码为 URL 参数
   const dataParam = encodeURIComponent(JSON.stringify(previewData))
-  
+
   // 构建预览页面 URL
   const previewUrl = `/preview-page?data=${dataParam}`
-  
+
   // 在新标签页中打开预览
   window.open(previewUrl, '_blank')
 }
@@ -380,15 +568,73 @@ const togglePreviewMode = () => {
   designStore.setPreviewMode(previewMode.value)
 }
 
-// 处理缩放变化
-const handleZoomChange = (value: number) => {
-  designStore.updateCanvasConfig({ zoom: value })
+// 处理缩放变化（来自下拉框）
+const handleZoomChange = (value: number | string) => {
+  const zoomValue = typeof value === 'string' ? parseFloat(value) : value
+  designStore.updateCanvasConfig({ zoom: zoomValue })
+}
+
+// 缩放控制方法
+const zoomIn = () => {
+  const currentZoom = zoom.value
+  const newZoom = currentZoom >= 1 ? currentZoom + 0.5 : currentZoom * 1.5
+  designStore.updateCanvasConfig({ zoom: Math.min(8, newZoom) })
+}
+
+const zoomOut = () => {
+  const currentZoom = zoom.value
+  const newZoom = currentZoom > 1 ? currentZoom - 0.5 : currentZoom / 1.5
+  designStore.updateCanvasConfig({ zoom: Math.max(0.25, newZoom) })
+}
+
+// 适合窗口
+const fitToWindow = () => {
+  const canvasArea = document.querySelector('.canvas-area') as HTMLElement
+  if (!canvasArea) return
+
+  const containerWidth = canvasArea.clientWidth
+  const containerHeight = canvasArea.clientHeight
+
+  const optimalZoom = designStore.calculateOptimalZoom(containerWidth, containerHeight)
+  designStore.updateCanvasConfig({ zoom: optimalZoom })
+}
+
+// 实际尺寸 (1:1)
+const actualSize = () => {
+  designStore.updateCanvasConfig({ zoom: 1 })
+}
+
+// 窗口尺寸变化处理（使用防抖）
+let resizeTimer: NodeJS.Timeout | null = null
+const handleWindowResize = () => {
+  if (resizeTimer) {
+    clearTimeout(resizeTimer)
+  }
+  resizeTimer = setTimeout(() => {
+    fitToWindow()
+  }, 200) // 200ms 防抖延迟
 }
 
 // 组件挂载时检查剪贴板并启动监听
 onMounted(() => {
   checkClipboard()
   startClipboardWatcher()
+
+  // 延迟执行适合窗口，确保 DOM 已渲染
+  setTimeout(() => {
+    fitToWindow()
+  }, 100)
+
+  // 监听窗口尺寸变化
+  window.addEventListener('resize', handleWindowResize)
+})
+
+// 组件卸载时移除监听
+onUnmounted(() => {
+  if (resizeTimer) {
+    clearTimeout(resizeTimer)
+  }
+  window.removeEventListener('resize', handleWindowResize)
 })
 </script>
 
@@ -408,6 +654,22 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  position: relative;
+
+  .toolbar-label {
+    font-size: 12px;
+    color: @text-color-secondary;
+    margin-right: 8px;
+    white-space: nowrap;
+  }
+}
+
+.toolbar-center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
 }
 
 .main-content {
@@ -420,24 +682,24 @@ onMounted(() => {
   width: 280px;
   background: white;
   border-right: 1px solid @border-color;
-  
+
   :deep(.ant-tabs-nav) {
     margin: 0;
-    
+
     .ant-tabs-nav-wrap {
       justify-content: center;
     }
-    
+
     .ant-tabs-tab {
       margin: 0 8px;
       padding: 12px 16px;
-      
+
       .ant-tabs-tab-btn {
         font-weight: 500;
       }
     }
   }
-  
+
   :deep(.ant-tabs-content-holder) {
     padding: 16px;
   }
@@ -448,6 +710,29 @@ onMounted(() => {
   background: @background-color-base;
   position: relative;
   overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.canvas-floating-controls {
+  position: absolute;
+  bottom: 60px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 100;
+
+  .floating-btn {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    transition: all 0.3s;
+
+    &:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      transform: translateY(-2px);
+    }
+  }
 }
 
 .right-panel {

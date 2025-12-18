@@ -354,7 +354,7 @@ onMounted(() => {
 
 .preview-canvas {
   background: #ffffff;
-  border-radius: 8px;
+  border-radius: 5px;
   overflow: hidden;
 }
 

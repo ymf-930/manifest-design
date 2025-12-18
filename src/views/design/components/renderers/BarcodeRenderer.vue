@@ -17,10 +17,18 @@ const props = defineProps<Props>()
 const canvasRef = ref<HTMLCanvasElement>()
 const { parseVariableText } = useVariables()
 
-const canvasStyle = computed(() => ({
-  width: '100%',
-  height: '100%'
-}))
+const canvasStyle = computed(() => {
+  // 计算显示尺寸（不使用高分辨率缩放）
+  const displayWidth = props.component.width * 3.78 // 1mm ≈ 3.78px
+  const displayHeight = props.component.height * 3.78
+  
+  return {
+    width: `${displayWidth}px`,
+    height: `${displayHeight}px`,
+    maxWidth: '100%',
+    maxHeight: '100%'
+  }
+})
 
 const generateBarcode = () => {
   if (!canvasRef.value) return
@@ -29,23 +37,24 @@ const generateBarcode = () => {
     // 解析变量
     const content = parseVariableText(props.component.content || '123456789')
     
-    // 计算实际像素尺寸（1mm ≈ 3.78px）
-    const pixelWidth = props.component.width * 3.78
-    const pixelHeight = props.component.height * 3.78
+    // 计算实际像素尺寸（1mm ≈ 3.78px），使用2倍分辨率提高清晰度
+    const scale = 2
+    const pixelWidth = props.component.width * 3.78 * scale
+    const pixelHeight = props.component.height * 3.78 * scale
     
-    // 设置 canvas 尺寸
+    // 设置 canvas 尺寸（高分辨率）
     canvasRef.value.width = pixelWidth
     canvasRef.value.height = pixelHeight
     
     // 计算条形码参数
-    const barHeight = Math.max(20, pixelHeight - 20) // 预留文字空间
-    const barWidth = Math.max(1, pixelWidth / 100) // 根据宽度调整条宽
+    const barHeight = Math.max(40, pixelHeight - 40) // 预留文字空间
+    const barWidth = Math.max(2, pixelWidth / 100) // 根据宽度调整条宽
     
     JsBarcode(canvasRef.value, content, {
       format: props.component.format || 'CODE128',
       displayValue: props.component.displayValue !== false,
-      fontSize: Math.max(8, Math.min(14, pixelHeight / 6)),
-      textMargin: 2,
+      fontSize: Math.max(16, Math.min(28, pixelHeight / 6)), // 调整字体大小适应高分辨率
+      textMargin: 4,
       margin: 0,
       width: barWidth,
       height: barHeight

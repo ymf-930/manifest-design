@@ -36,7 +36,7 @@
         />
       </a-form-item>
       
-      <a-form-item v-if="component.type === 'line'" label="线条样式">
+      <a-form-item v-if="component.type === 'horizontal-line' || component.type === 'vertical-line'" label="线条样式">
         <a-select v-model:value="component.strokeStyle" @change="handleUpdate">
           <a-select-option value="solid">实线</a-select-option>
           <a-select-option value="dashed">虚线</a-select-option>

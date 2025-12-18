@@ -24,8 +24,9 @@ const horizontalRuler = ref<HTMLCanvasElement>()
 const verticalRuler = ref<HTMLCanvasElement>()
 
 const rulerSize = 20 // 标尺宽度/高度
-const rulerWidth = ref(2000)
-const rulerHeight = ref(2000)
+// 标尺绘制区域加长，覆盖更大范围
+const rulerWidth = ref(10000)
+const rulerHeight = ref(10000)
 
 const canvasConfig = computed(() => designStore.canvasConfig)
 const zoom = computed(() => canvasConfig.value.zoom || 1)
@@ -51,8 +52,10 @@ const drawHorizontalRuler = () => {
   // 绘制刻度
   const pixelsPerMM = 3.779527559 * zoom.value
   const step = getStep(zoom.value)
+  // 在画布宽度基础上额外预留更长的刻度区域
+  const maxMM = canvasConfig.value.width + 300
   
-  for (let mm = 0; mm <= canvasConfig.value.width + 100; mm += step) {
+  for (let mm = 0; mm <= maxMM; mm += step) {
     const x = mm * pixelsPerMM
     if (x > rulerWidth.value) break
     
@@ -96,8 +99,10 @@ const drawVerticalRuler = () => {
   // 绘制刻度
   const pixelsPerMM = 3.779527559 * zoom.value
   const step = getStep(zoom.value)
+  // 在画布高度基础上额外预留更长的刻度区域
+  const maxMM = canvasConfig.value.height + 300
   
-  for (let mm = 0; mm <= canvasConfig.value.height + 100; mm += step) {
+  for (let mm = 0; mm <= maxMM; mm += step) {
     const y = mm * pixelsPerMM
     if (y > rulerHeight.value) break
     

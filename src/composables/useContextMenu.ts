@@ -1,4 +1,5 @@
 import { ref, nextTick } from 'vue'
+import { Modal } from 'ant-design-vue'
 import { useDesignStore } from '@/stores'
 
 export interface ContextMenuItem {
@@ -53,7 +54,7 @@ export function useContextMenu() {
       ]
     } else {
       // 组件右键菜单
-      return [
+      const menuItems: ContextMenuItem[] = [
         { key: 'copy', label: '复制', icon: 'CopyOutlined' },
         { key: 'paste', label: '粘贴', icon: 'SnippetsOutlined', disabled: !hasClipboard() },
         { key: 'duplicate', label: '复制组件', icon: 'CopyOutlined' },
@@ -63,9 +64,13 @@ export function useContextMenu() {
         { divider: true, key: 'divider2', label: '' },
         { key: 'lock', label: targetComponent.value.locked ? '解锁' : '锁定', icon: targetComponent.value.locked ? 'UnlockOutlined' : 'LockOutlined' },
         { key: 'hide', label: targetComponent.value.visible ? '隐藏' : '显示', icon: targetComponent.value.visible ? 'EyeInvisibleOutlined' : 'EyeOutlined' },
-        { divider: true, key: 'divider3', label: '' },
-        { key: 'delete', label: '删除', icon: 'DeleteOutlined', danger: true }
+        { divider: true, key: 'divider3', label: '' }
       ]
+      
+      
+      menuItems.push({ key: 'delete', label: '删除', icon: 'DeleteOutlined', danger: true })
+      
+      return menuItems
     }
   }
 
@@ -73,32 +78,35 @@ export function useContextMenu() {
   const handleMenuClick = (info: { key: string }) => {
     const key = info.key
     console.log('菜单点击:', key, targetComponent.value)
-    hideContextMenu()
     
+    // 先保存 targetComponent，因为 hideContextMenu 会清空它
+    const component = targetComponent.value
+    
+    // 先执行操作，再隐藏菜单
     switch (key) {
       case 'copy':
-        copyComponent()
+        copyComponent(component)
         break
       case 'paste':
         pasteComponent()
         break
       case 'duplicate':
-        duplicateComponent()
+        duplicateComponent(component)
         break
       case 'delete':
-        deleteComponent()
+        deleteComponent(component)
         break
       case 'lock':
-        toggleLock()
+        toggleLock(component)
         break
       case 'hide':
-        toggleVisibility()
+        toggleVisibility(component)
         break
       case 'bringToFront':
-        bringToFront()
+        bringToFront(component)
         break
       case 'sendToBack':
-        sendToBack()
+        sendToBack(component)
         break
       case 'selectAll':
         selectAllComponents()
@@ -107,6 +115,9 @@ export function useContextMenu() {
         clearCanvas()
         break
     }
+    
+    // 操作执行完成后再隐藏菜单
+    hideContextMenu()
   }
 
   // 检查是否有剪贴板内容
@@ -115,9 +126,10 @@ export function useContextMenu() {
   }
 
   // 复制组件
-  const copyComponent = () => {
-    if (targetComponent.value) {
-      localStorage.setItem('design-clipboard', JSON.stringify(targetComponent.value))
+  const copyComponent = (component?: any) => {
+    const comp = component || targetComponent.value
+    if (comp) {
+      localStorage.setItem('design-clipboard', JSON.stringify(comp))
     }
   }
 
@@ -142,13 +154,14 @@ export function useContextMenu() {
   }
 
   // 复制组件
-  const duplicateComponent = () => {
-    if (targetComponent.value) {
+  const duplicateComponent = (component?: any) => {
+    const comp = component || targetComponent.value
+    if (comp) {
       const newComponent = {
-        ...targetComponent.value,
-        id: `${targetComponent.value.type}_${Date.now()}`,
-        x: targetComponent.value.x + 10,
-        y: targetComponent.value.y + 10
+        ...comp,
+        id: `${comp.type}_${Date.now()}`,
+        x: comp.x + 10,
+        y: comp.y + 10
       }
       designStore.addComponent(newComponent)
       designStore.selectComponent(newComponent)
@@ -156,45 +169,55 @@ export function useContextMenu() {
   }
 
   // 删除组件
-  const deleteComponent = () => {
-    if (targetComponent.value) {
-      designStore.removeComponent(targetComponent.value.id)
+  const deleteComponent = (component?: any) => {
+    const comp = component || targetComponent.value
+    if (comp) {
+      console.log('执行删除组件:', comp.id)
+      designStore.removeComponent(comp.id)
+      // 删除后清除选中状态
+      designStore.selectComponent(null)
+    } else {
+      console.warn('删除组件失败: component 为空')
     }
   }
 
   // 切换锁定状态
-  const toggleLock = () => {
-    if (targetComponent.value) {
-      designStore.updateComponent(targetComponent.value.id, {
-        locked: !targetComponent.value.locked
+  const toggleLock = (component?: any) => {
+    const comp = component || targetComponent.value
+    if (comp) {
+      designStore.updateComponent(comp.id, {
+        locked: !comp.locked
       })
     }
   }
 
   // 切换可见性
-  const toggleVisibility = () => {
-    if (targetComponent.value) {
-      designStore.updateComponent(targetComponent.value.id, {
-        visible: !targetComponent.value.visible
+  const toggleVisibility = (component?: any) => {
+    const comp = component || targetComponent.value
+    if (comp) {
+      designStore.updateComponent(comp.id, {
+        visible: !comp.visible
       })
     }
   }
 
   // 置于顶层
-  const bringToFront = () => {
-    if (targetComponent.value) {
+  const bringToFront = (component?: any) => {
+    const comp = component || targetComponent.value
+    if (comp) {
       const maxZIndex = Math.max(...designStore.components.map(c => c.zIndex || 0))
-      designStore.updateComponent(targetComponent.value.id, {
+      designStore.updateComponent(comp.id, {
         zIndex: maxZIndex + 1
       })
     }
   }
 
   // 置于底层
-  const sendToBack = () => {
-    if (targetComponent.value) {
+  const sendToBack = (component?: any) => {
+    const comp = component || targetComponent.value
+    if (comp) {
       const minZIndex = Math.min(...designStore.components.map(c => c.zIndex || 0))
-      designStore.updateComponent(targetComponent.value.id, {
+      designStore.updateComponent(comp.id, {
         zIndex: Math.max(1, minZIndex - 1)
       })
     }
@@ -208,7 +231,16 @@ export function useContextMenu() {
 
   // 清空画布
   const clearCanvas = () => {
-    designStore.clearComponents()
+    Modal.confirm({
+      title: '确定要清空画布吗？',
+      content: '此操作将删除画布上的所有组件，且无法撤销。',
+      okText: '确定',
+      cancelText: '取消',
+      okType: 'danger',
+      onOk() {
+        designStore.clearComponents()
+      }
+    })
   }
 
   return {

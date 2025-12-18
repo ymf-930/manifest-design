@@ -92,6 +92,50 @@ export function useKeyboard() {
         designStore.selectComponent(null)
         break
 
+      // 缩放快捷键
+      case '=':
+      case '+':
+        if (isCtrl) {
+          preventDefault()
+          // 放大
+          const currentZoom = designStore.canvasConfig.zoom
+          const newZoom = currentZoom >= 1 ? currentZoom + 0.5 : currentZoom * 1.5
+          designStore.updateCanvasConfig({ zoom: Math.min(8, newZoom) })
+        }
+        break
+
+      case '-':
+        if (isCtrl) {
+          preventDefault()
+          // 缩小
+          const currentZoom = designStore.canvasConfig.zoom
+          const newZoom = currentZoom > 1 ? currentZoom - 0.5 : currentZoom / 1.5
+          designStore.updateCanvasConfig({ zoom: Math.max(0.25, newZoom) })
+        }
+        break
+
+      case '0':
+        if (isCtrl) {
+          preventDefault()
+          // 适合窗口
+          const canvasArea = document.querySelector('.canvas-area') as HTMLElement
+          if (canvasArea) {
+            const containerWidth = canvasArea.clientWidth
+            const containerHeight = canvasArea.clientHeight
+            const optimalZoom = designStore.calculateOptimalZoom(containerWidth, containerHeight)
+            designStore.updateCanvasConfig({ zoom: optimalZoom })
+          }
+        }
+        break
+
+      case '1':
+        if (isCtrl) {
+          preventDefault()
+          // 实际尺寸
+          designStore.updateCanvasConfig({ zoom: 1 })
+        }
+        break
+
       // 方向键移动
       case 'ArrowUp':
         if (designStore.selectedComponent) {

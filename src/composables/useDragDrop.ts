@@ -21,36 +21,75 @@ export function useDragDrop() {
   // 拖拽结束
   const endDrag = () => {
     isDragging.value = false
-    dragData.value = null
+    // 延迟清空 dragData，确保 drop 事件能够获取到数据
+    // dragend 事件可能在 drop 之前触发，所以延迟清空
+    setTimeout(() => {
+      dragData.value = null
+    }, 100)
   }
 
   // 处理放置
   const handleDrop = (event: DragEvent, canvasRect: DOMRect) => {
     event.preventDefault()
     
-    console.log('Drop event triggered, dragData:', dragData.value)
+    // 优先从 dataTransfer 获取数据，如果失败则使用 dragData ref
+    let componentType: any = null
     
-    if (!dragData.value) {
-      console.warn('No drag data available')
+    if (event.dataTransfer) {
+      try {
+        const dataText = event.dataTransfer.getData('text/plain')
+        if (dataText) {
+          componentType = JSON.parse(dataText)
+          console.log('Drop event triggered, data from dataTransfer:', componentType)
+        }
+      } catch (e) {
+        console.warn('Failed to parse dataTransfer data:', e)
+      }
+    }
+    
+    // 如果 dataTransfer 没有数据，尝试使用 dragData ref
+    if (!componentType && dragData.value) {
+      componentType = dragData.value
+      console.log('Drop event triggered, data from dragData ref:', componentType)
+    }
+    
+    if (!componentType) {
+      console.warn('No drag data available from both dataTransfer and dragData')
       return
     }
 
+    // 获取画布配置
+    const canvasConfig = designStore.canvasConfig
+    
     // 计算相对于画布的位置
-    const x = (event.clientX - canvasRect.left) * 0.264583 // px to mm
-    const y = (event.clientY - canvasRect.top) * 0.264583
+    // canvasRect 已经考虑了 transform scale，所以需要除以 zoom 来得到实际位置
+    const zoom = canvasConfig.zoom || 1
+    // 计算相对于 canvas 元素的位置（已经考虑了 transform）
+    const relativeX = (event.clientX - canvasRect.left) / zoom
+    const relativeY = (event.clientY - canvasRect.top) / zoom
+    // 转换为 mm（1mm = 3.779527559px，所以 1px = 0.264583mm）
+    const rawX = relativeX * 0.264583
+    const rawY = relativeY * 0.264583
 
-    console.log('Drop position:', { x, y })
+    console.log('Raw drop position:', { rawX, rawY })
 
     // 获取默认尺寸
-    const defaultSize = getDefaultSize(dragData.value.type)
+    const defaultSize = getDefaultSize(componentType.type)
+    
+    // 智能调整位置，确保组件在画布内
+    const position = adjustPositionToCanvas(
+      { x: rawX, y: rawY }, 
+      defaultSize, 
+      canvasConfig
+    )
     
     // 创建新组件
     const newComponent = {
-      id: `${dragData.value.type}_${Date.now()}`,
-      type: dragData.value.type,
-      name: dragData.value.name,
-      x: Math.max(0, x),
-      y: Math.max(0, y),
+      id: `${componentType.type}_${Date.now()}`,
+      type: componentType.type,
+      name: componentType.name,
+      x: position.x,
+      y: position.y,
       width: defaultSize.width,
       height: defaultSize.height,
       rotation: 0,
@@ -58,7 +97,7 @@ export function useDragDrop() {
       visible: true,
       locked: false,
       zIndex: designStore.components.length + 1,
-      ...getDefaultProps(dragData.value.type)
+      ...getDefaultProps(componentType.type)
     }
 
     console.log('Creating new component:', newComponent)
@@ -68,12 +107,43 @@ export function useDragDrop() {
     endDrag()
   }
 
+  // 调整位置确保组件在画布内
+  const adjustPositionToCanvas = (
+    position: { x: number; y: number },
+    componentSize: { width: number; height: number },
+    canvasConfig: any
+  ) => {
+    const canvasWidth = canvasConfig.width
+    const canvasHeight = canvasConfig.height
+    
+    // 确保组件完全在画布内，留1mm边距
+    const margin = 1
+    let x = Math.max(margin, position.x)
+    let y = Math.max(margin, position.y)
+    
+    // 如果组件尺寸超过画布，调整尺寸
+    const maxWidth = canvasWidth - 2 * margin
+    const maxHeight = canvasHeight - 2 * margin
+    
+    // 确保右边和底边不超出画布
+    x = Math.min(x, canvasWidth - componentSize.width - margin)
+    y = Math.min(y, canvasHeight - componentSize.height - margin)
+    
+    // 如果调整后位置仍然无效（组件太大），放在左上角
+    if (x < margin || y < margin) {
+      x = margin
+      y = margin
+    }
+    
+    return { x, y }
+  }
+
   // 获取组件默认属性
   const getDefaultProps = (type: string) => {
     const defaults: Record<string, any> = {
       text: {
         content: '标签文本',
-        fontSize: 12,
+        fontSize: 8,
         fontFamily: 'Microsoft YaHei, Arial',
         fontWeight: 'normal',
         color: '#000000',
@@ -99,7 +169,12 @@ export function useDragDrop() {
         borderColor: '#000000',
         tableData: generateTableData(3, 3)
       },
-      line: {
+      'horizontal-line': {
+        strokeWidth: 0.5,
+        strokeColor: '#000000',
+        strokeStyle: 'solid'
+      },
+      'vertical-line': {
         strokeWidth: 0.5,
         strokeColor: '#000000',
         strokeStyle: 'solid'
@@ -119,20 +194,55 @@ export function useDragDrop() {
     return defaults[type] || {}
   }
 
-  // 获取组件默认尺寸（单位：mm）
+  // 获取组件默认尺寸（单位：mm）- 针对小标签优化
   const getDefaultSize = (type: string) => {
-    const sizes: Record<string, { width: number; height: number }> = {
-      text: { width: 60, height: 8 },        // 文本：适合单行文字
-      image: { width: 40, height: 30 },      // 图片：4:3 比例，适合商品图片
-      barcode: { width: 40, height: 12 },    // 条形码：标准条码尺寸
-      qrcode: { width: 20, height: 20 },     // 二维码：正方形，适合扫码
-      table: { width: 90, height: 60 },      // 表格：3×3尺寸
-      line: { width: 50, height: 5 },        // 线条：适中粗细，便于选择和编辑
-      rectangle: { width: 40, height: 20 },  // 矩形：2:1 比例
-      circle: { width: 20, height: 20 }      // 圆形：小圆点
+    const canvasConfig = designStore.canvasConfig
+    const canvasWidth = canvasConfig.width
+    const canvasHeight = canvasConfig.height
+    
+    // 表格尺寸动态计算：根据画布大小智能调整
+    const getTableSize = () => {
+      // 预留边距（mm）
+      const margin = 4
+      
+      // 计算可用空间
+      const availableWidth = canvasWidth - margin * 2
+      const availableHeight = canvasHeight - margin * 2
+      
+      // 表格占画布的比例
+      const widthRatio = 0.7  // 宽度占70%
+      const heightRatio = 0.5 // 高度占50%
+      
+      // 计算表格尺寸
+      let tableWidth = availableWidth * widthRatio
+      let tableHeight = availableHeight * heightRatio
+      
+      // 设置最小和最大尺寸限制
+      const minWidth = 20
+      const minHeight = 12
+      const maxWidth = 150
+      const maxHeight = 100
+      
+      tableWidth = Math.max(minWidth, Math.min(maxWidth, tableWidth))
+      tableHeight = Math.max(minHeight, Math.min(maxHeight, tableHeight))
+      
+      return { width: tableWidth, height: tableHeight }
     }
     
-    return sizes[type] || { width: 40, height: 20 }
+    // 基础尺寸（适合小标签，进一步缩小）
+    const baseSizes: Record<string, { width: number; height: number }> = {
+      text: { width: Math.min(20, canvasWidth * 0.4), height: 4 },        // 文本：更小的文字框
+      image: { width: Math.min(12, canvasWidth * 0.25), height: Math.min(9, canvasHeight * 0.25) },      // 图片：更小尺寸
+      barcode: { width: Math.min(18, canvasWidth * 0.35), height: 6 },    // 条形码：更紧凑
+      qrcode: { width: Math.min(8, canvasWidth * 0.2), height: Math.min(8, canvasHeight * 0.2) },     // 二维码：更小
+      table: getTableSize(),      // 表格：根据画布尺寸动态计算
+      'horizontal-line': { width: Math.min(15, canvasWidth * 0.3), height: 0.3 },  // 横线：更细更短
+      'vertical-line': { width: 0.3, height: Math.min(15, canvasHeight * 0.3) },  // 竖线：更细更短
+      rectangle: { width: Math.min(15, canvasWidth * 0.3), height: Math.min(8, canvasHeight * 0.25) },  // 矩形：更小
+      circle: { width: Math.min(6, canvasWidth * 0.15), height: Math.min(6, canvasHeight * 0.15) }      // 圆形：更小
+    }
+    
+    return baseSizes[type] || { width: Math.min(20, canvasWidth * 0.4), height: Math.min(10, canvasHeight * 0.3) }
   }
 
   // 生成表格数据

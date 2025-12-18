@@ -54,13 +54,14 @@ export interface TableComponent extends BaseComponent {
 }
 
 export interface ShapeComponent extends BaseComponent {
-  type: 'line' | 'rectangle' | 'circle'
+  type: 'horizontal-line' | 'vertical-line' | 'rectangle' | 'circle'
   strokeWidth: number
   strokeColor: string
+  strokeStyle?: 'solid' | 'dashed' | 'dotted'
   fillColor?: string
 }
 
-export type ComponentType = 'text' | 'image' | 'barcode' | 'qrcode' | 'table' | 'line' | 'rectangle' | 'circle'
+export type ComponentType = 'text' | 'image' | 'barcode' | 'qrcode' | 'table' | 'horizontal-line' | 'vertical-line' | 'rectangle' | 'circle'
 
 export type Component = TextComponent | ImageComponent | BarcodeComponent | QrcodeComponent | TableComponent | ShapeComponent
 

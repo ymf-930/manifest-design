@@ -1,6 +1,6 @@
 <template>
   <div class="line-renderer">
-    <svg width="100%" height="100%">
+    <svg width="100%" height="100%" style="display: block;">
       <line
         x1="0"
         y1="50%"
@@ -9,6 +9,7 @@
         :stroke="component.strokeColor || '#000000'"
         :stroke-width="component.strokeWidth || 1"
         :stroke-dasharray="getDashArray()"
+        vector-effect="non-scaling-stroke"
       />
     </svg>
   </div>
@@ -38,5 +39,16 @@ const getDashArray = () => {
 .line-renderer {
   width: 100%;
   height: 100%;
+  position: relative;
+  
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: visible;
+  }
 }
 </style>

@@ -25,6 +25,7 @@
           v-for="component in visibleComponents"
           :key="component.id"
           :data-component-id="component.id"
+          :data-component-type="component.type"
           class="canvas-component"
           :class="{ 
             selected: selectedComponent?.id === component.id && !previewMode,
@@ -34,11 +35,11 @@
           :style="getComponentStyle(component)"
           @click.stop="!previewMode && selectComponent(component)"
           @mousedown="!previewMode && startDragComponent($event, component)"
+          @contextmenu.stop.prevent="!previewMode && handleComponentRightClick($event, component)"
         >
           <!-- 组件内容 -->
           <div 
             class="component-content"
-            @contextmenu.stop.prevent="!previewMode && handleComponentRightClick($event, component)"
           >
             <component 
               :is="getComponentRenderer(component.type)"
@@ -50,15 +51,82 @@
           <div 
             v-if="selectedComponent?.id === component.id && !component.locked && !previewMode"
             class="selection-handles"
+            :class="{ 
+              'line-handles': component.type === 'horizontal-line' || component.type === 'vertical-line'
+            }"
+            @contextmenu.stop.prevent="!previewMode && handleComponentRightClick($event, component)"
           >
-            <div class="handle handle-nw" @mousedown.stop="startResize($event, 'nw')"></div>
-            <div class="handle handle-ne" @mousedown.stop="startResize($event, 'ne')"></div>
-            <div class="handle handle-sw" @mousedown.stop="startResize($event, 'sw')"></div>
-            <div class="handle handle-se" @mousedown.stop="startResize($event, 'se')"></div>
-            <div class="handle handle-n" @mousedown.stop="startResize($event, 'n')"></div>
-            <div class="handle handle-s" @mousedown.stop="startResize($event, 's')"></div>
-            <div class="handle handle-w" @mousedown.stop="startResize($event, 'w')"></div>
-            <div class="handle handle-e" @mousedown.stop="startResize($event, 'e')"></div>
+            <!-- 横线组件：左右两端的控制点 -->
+            <template v-if="component.type === 'horizontal-line'">
+              <div 
+                class="handle handle-line-start" 
+                :style="{ width: `${handleSize}px`, height: `${handleSize}px` }"
+                @mousedown.stop="startResize($event, 'w')"
+              ></div>
+              <div 
+                class="handle handle-line-end" 
+                :style="{ width: `${handleSize}px`, height: `${handleSize}px` }"
+                @mousedown.stop="startResize($event, 'e')"
+              ></div>
+            </template>
+            
+            <!-- 竖线组件：上下两端的控制点 -->
+            <template v-if="component.type === 'vertical-line'">
+              <div 
+                class="handle handle-line-top" 
+                :style="{ width: `${handleSize}px`, height: `${handleSize}px` }"
+                @mousedown.stop="startResize($event, 'n')"
+              ></div>
+              <div 
+                class="handle handle-line-bottom" 
+                :style="{ width: `${handleSize}px`, height: `${handleSize}px` }"
+                @mousedown.stop="startResize($event, 's')"
+              ></div>
+            </template>
+            
+            <!-- 其他组件显示完整的8个控制点 -->
+            <template v-else>
+              <div 
+                class="handle handle-nw" 
+                :style="{ width: `${handleSize}px`, height: `${handleSize}px` }"
+                @mousedown.stop="startResize($event, 'nw')"
+              ></div>
+              <div 
+                class="handle handle-ne" 
+                :style="{ width: `${handleSize}px`, height: `${handleSize}px` }"
+                @mousedown.stop="startResize($event, 'ne')"
+              ></div>
+              <div 
+                class="handle handle-sw" 
+                :style="{ width: `${handleSize}px`, height: `${handleSize}px` }"
+                @mousedown.stop="startResize($event, 'sw')"
+              ></div>
+              <div 
+                class="handle handle-se" 
+                :style="{ width: `${handleSize}px`, height: `${handleSize}px` }"
+                @mousedown.stop="startResize($event, 'se')"
+              ></div>
+              <div 
+                class="handle handle-n" 
+                :style="{ width: `${handleSize}px`, height: `${handleSize}px` }"
+                @mousedown.stop="startResize($event, 'n')"
+              ></div>
+              <div 
+                class="handle handle-s" 
+                :style="{ width: `${handleSize}px`, height: `${handleSize}px` }"
+                @mousedown.stop="startResize($event, 's')"
+              ></div>
+              <div 
+                class="handle handle-w" 
+                :style="{ width: `${handleSize}px`, height: `${handleSize}px` }"
+                @mousedown.stop="startResize($event, 'w')"
+              ></div>
+              <div 
+                class="handle handle-e" 
+                :style="{ width: `${handleSize}px`, height: `${handleSize}px` }"
+                @mousedown.stop="startResize($event, 'e')"
+              ></div>
+            </template>
           </div>
         </div>
         
@@ -85,7 +153,7 @@
         }"
         @click.stop
       >
-        <a-menu @click="handleMenuClick">
+        <a-menu @click="(info: any) => handleMenuClick({ key: String(info.key) })">
           <template v-for="item in getMenuItems()" :key="item.key">
             <a-menu-divider v-if="item.divider" />
             <a-menu-item
@@ -136,7 +204,8 @@ import ImageRenderer from './renderers/ImageRenderer.vue'
 import BarcodeRenderer from './renderers/BarcodeRenderer.vue'
 import QrcodeRenderer from './renderers/QrcodeRenderer.vue'
 import TableRenderer from './renderers/TableRenderer.vue'
-import LineRenderer from './renderers/LineRenderer.vue'
+import HorizontalLineRenderer from './renderers/HorizontalLineRenderer.vue'
+import VerticalLineRenderer from './renderers/VerticalLineRenderer.vue'
 import RectangleRenderer from './renderers/RectangleRenderer.vue'
 import CircleRenderer from './renderers/CircleRenderer.vue'
 
@@ -176,6 +245,26 @@ const visibleComponents = computed(() =>
 )
 const zoom = computed(() => canvasConfig.value.zoom || 1)
 
+// 计算控制节点的动态尺寸
+const handleSize = computed(() => {
+  const baseSize = 6 // 基础尺寸 6px
+  const currentZoom = zoom.value
+  
+  // 根据缩放比例调整控制节点大小
+  // 缩放越大，控制节点相对越小；缩放越小，控制节点相对越大
+  let dynamicSize = baseSize / Math.sqrt(currentZoom)
+  
+  // 限制最小和最大尺寸
+  dynamicSize = Math.max(4, Math.min(12, dynamicSize))
+  
+  return dynamicSize
+})
+
+// 计算控制节点的偏移量
+const handleOffset = computed(() => {
+  return handleSize.value / 2 // 节点尺寸的一半，让节点边缘与组件边缘对齐
+})
+
 // 缩放百分比（用于滑块）
 const zoomPercent = ref(100)
 
@@ -185,8 +274,9 @@ watch(zoom, (newZoom) => {
 })
 
 // 处理滑块缩放
-const handleZoomSliderChange = (value: number) => {
-  const newZoom = value / 100
+const handleZoomSliderChange = (value: number | number[]) => {
+  const numValue = Array.isArray(value) ? value[0] : value
+  const newZoom = numValue / 100
   designStore.updateCanvasConfig({ zoom: newZoom })
 }
 
@@ -196,8 +286,8 @@ const canvasWrapperStyle = computed(() => {
   return {
     transform: `scale(${canvasConfig.value.zoom})`,
     transformOrigin: 'top left',
-    top: offset,
-    left: offset
+    marginTop: offset,
+    marginLeft: offset
   }
 })
 
@@ -205,7 +295,7 @@ const canvasStyle = computed(() => ({
   width: `${canvasConfig.value.width}mm`,
   height: `${canvasConfig.value.height}mm`,
   backgroundColor: '#ffffff',
-  position: 'relative',
+  position: 'relative' as const,
   border: '1px solid #ddd',
   boxShadow: '0 0 10px rgba(0,0,0,0.1)'
 }))
@@ -217,7 +307,8 @@ const rendererMap: Record<string, any> = {
   barcode: BarcodeRenderer,
   qrcode: QrcodeRenderer,
   table: TableRenderer,
-  line: LineRenderer,
+  'horizontal-line': HorizontalLineRenderer,
+  'vertical-line': VerticalLineRenderer,
   rectangle: RectangleRenderer,
   circle: CircleRenderer
 }
@@ -229,7 +320,7 @@ const getComponentRenderer = (type: string) => {
 
 // 获取组件样式
 const getComponentStyle = (component: any) => ({
-  position: 'absolute',
+  position: 'absolute' as const,
   left: `${component.x}mm`,
   top: `${component.y}mm`,
   width: `${component.width}mm`,
@@ -357,6 +448,7 @@ const handleWheel = (event: WheelEvent) => {
 
 <style lang="less" scoped>
 .canvas-wrapper-container {
+  width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -370,8 +462,10 @@ const handleWheel = (event: WheelEvent) => {
 }
 
 .canvas-wrapper {
-  position: absolute;
+  position: relative;
   transition: transform 0.2s ease;
+  display: inline-block;
+  margin: 40px;
 }
 
 .canvas {
@@ -450,8 +544,14 @@ const handleWheel = (event: WheelEvent) => {
   position: relative;
   
   &.selected {
-    outline: 2px solid @primary-color;
-    outline-offset: -1px;
+    // 使用 box-shadow 代替 outline，这样可以更好地控制
+    box-shadow: 0 0 0 1px @primary-color;
+    
+    // 线条组件不显示选中框
+    &[data-component-type="horizontal-line"],
+    &[data-component-type="vertical-line"] {
+      box-shadow: none;
+    }
   }
   
   &.locked {
@@ -470,38 +570,161 @@ const handleWheel = (event: WheelEvent) => {
     width: 100%;
     height: 100%;
     position: relative;
-    z-index: 1;
+    z-index: 2; // 确保内容在选择框背景之上
   }
   
 
   
   .selection-handles {
     position: absolute;
-    top: -3px;
-    left: -3px;
-    right: -3px;
-    bottom: -3px;
+    top: -0.5px;
+    left: -0.5px;
+    right: -0.5px;
+    bottom: -0.5px;
     pointer-events: none;
     z-index: 3;
     
+    // 线条组件的特殊样式 - 保持与线段对齐
+    &.line-handles {
+      // 保持默认定位
+      top: -0.5px;
+      left: -0.5px;
+      right: -0.5px;
+      bottom: -0.5px;
+    }
+    
     .handle {
       position: absolute;
-      width: 6px;
-      height: 6px;
       background: @primary-color;
       border: 1px solid white;
       border-radius: 50%;
       pointer-events: all;
       cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
       
-      &.handle-nw { top: 0; left: 0; cursor: nw-resize; }
-      &.handle-ne { top: 0; right: 0; cursor: ne-resize; }
-      &.handle-sw { bottom: 0; left: 0; cursor: sw-resize; }
-      &.handle-se { bottom: 0; right: 0; cursor: se-resize; }
-      &.handle-n { top: 0; left: 50%; transform: translateX(-50%); cursor: n-resize; }
-      &.handle-s { bottom: 0; left: 50%; transform: translateX(-50%); cursor: s-resize; }
-      &.handle-w { top: 50%; left: 0; transform: translateY(-50%); cursor: w-resize; }
-      &.handle-e { top: 50%; right: 0; transform: translateY(-50%); cursor: e-resize; }
+      // 四个角的控制节点 - 中心与边框顶点重合
+      &.handle-nw { 
+        top: 0; 
+        left: 0; 
+        cursor: nw-resize;
+        transform: translate(-50%, -50%);
+      }
+      &.handle-ne { 
+        top: 0; 
+        right: 0; 
+        cursor: ne-resize;
+        transform: translate(50%, -50%);
+      }
+      &.handle-sw { 
+        bottom: 0; 
+        left: 0; 
+        cursor: sw-resize;
+        transform: translate(-50%, 50%);
+      }
+      &.handle-se { 
+        bottom: 0; 
+        right: 0; 
+        cursor: se-resize;
+        transform: translate(50%, 50%);
+      }
+      
+      // 边中点的控制节点 - 中心与边框中点重合
+      &.handle-n { 
+        top: 0; 
+        left: 50%; 
+        cursor: n-resize;
+        transform: translate(-50%, -50%);
+      }
+      &.handle-s { 
+        bottom: 0; 
+        left: 50%; 
+        cursor: s-resize;
+        transform: translate(-50%, 50%);
+      }
+      &.handle-w { 
+        top: 50%; 
+        left: 0; 
+        cursor: w-resize;
+        transform: translate(-50%, -50%);
+      }
+      &.handle-e { 
+        top: 50%; 
+        right: 0; 
+        cursor: e-resize;
+        transform: translate(50%, -50%);
+      }
+      
+      // 悬停效果
+      &:hover {
+        background: darken(@primary-color, 10%);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      }
+      
+      // 为每个方向的节点设置正确的悬停变换
+      &.handle-nw:hover { transform: translate(-50%, -50%) scale(1.2); }
+      &.handle-ne:hover { transform: translate(50%, -50%) scale(1.2); }
+      &.handle-sw:hover { transform: translate(-50%, 50%) scale(1.2); }
+      &.handle-se:hover { transform: translate(50%, 50%) scale(1.2); }
+      &.handle-n:hover { transform: translate(-50%, -50%) scale(1.2); }
+      &.handle-s:hover { transform: translate(-50%, 50%) scale(1.2); }
+      &.handle-w:hover { transform: translate(-50%, -50%) scale(1.2); }
+      &.handle-e:hover { transform: translate(50%, -50%) scale(1.2); }
+      
+      // 线条专用控制节点 - 使用绝对定位对齐到线段中心
+      &.handle-line-start {
+        top: 50%;
+        left: 0;
+        cursor: w-resize;
+        transform: translate(-50%, -50%);
+        // 确保控制点与线段中心精确对齐
+        margin: 0;
+        padding: 0;
+        
+        &:hover { 
+          transform: translate(-50%, -50%) scale(1.2); 
+        }
+      }
+      
+      &.handle-line-end {
+        top: 50%;
+        right: 0;
+        cursor: e-resize;
+        transform: translate(50%, -50%);
+        // 确保控制点与线段中心精确对齐
+        margin: 0;
+        padding: 0;
+        
+        &:hover { 
+          transform: translate(50%, -50%) scale(1.2); 
+        }
+      }
+      
+      // 竖线专用控制节点 - 上下两端
+      &.handle-line-top {
+        top: 0;
+        left: 50%;
+        cursor: n-resize;
+        transform: translate(-50%, -50%);
+        margin: 0;
+        padding: 0;
+        
+        &:hover { 
+          transform: translate(-50%, -50%) scale(1.2); 
+        }
+      }
+      
+      &.handle-line-bottom {
+        bottom: 0;
+        left: 50%;
+        cursor: s-resize;
+        transform: translate(-50%, 50%);
+        margin: 0;
+        padding: 0;
+        
+        &:hover { 
+          transform: translate(-50%, 50%) scale(1.2); 
+        }
+      }
     }
   }
 }

@@ -51,6 +51,7 @@
                     v-model:value="canvasConfig.width"
                     :min="10"
                     :max="1000"
+                    style="width: 100%;"le
                     @change="updateCanvasConfig"
                   />
                 </a-form-item>
@@ -61,6 +62,7 @@
                     v-model:value="canvasConfig.height"
                     :min="10"
                     :max="1000"
+                    style="width: 100%;"
                     @change="updateCanvasConfig"
                   />
                 </a-form-item>
@@ -103,6 +105,7 @@
                     :max="canvasConfig.width - selectedComponent.width"
                     :step="0.1"
                     size="small"
+                    style="width: 100%;"
                     @change="updateComponent"
                   />
                 </a-form-item>
@@ -115,6 +118,7 @@
                     :max="canvasConfig.height - selectedComponent.height"
                     :step="0.1"
                     size="small"
+                    style="width: 100%;"
                     @change="updateComponent"
                   />
                 </a-form-item>
@@ -129,6 +133,7 @@
                     :min="1"
                     :step="0.1"
                     size="small"
+                    style="width: 100%;"
                     @change="updateComponent"
                   />
                 </a-form-item>
@@ -140,6 +145,7 @@
                     :min="1"
                     :step="0.1"
                     size="small"
+                    style="width: 100%;"
                     @change="updateComponent"
                   />
                 </a-form-item>
