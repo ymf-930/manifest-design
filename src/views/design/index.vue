@@ -175,6 +175,16 @@
           </a-button>
         </a-tooltip>
 
+        <!-- 配置 Schema 按钮 -->
+        <a-tooltip title="查看配置 Schema">
+          <a-button @click="showConfigSchema">
+            <template #icon>
+              <CodeOutlined />
+            </template>
+            Schema
+          </a-button>
+        </a-tooltip>
+
         <!-- 导出操作组 -->
         <a-dropdown placement="bottomRight">
           <template #overlay>
@@ -250,12 +260,114 @@
 
     <!-- 模板对话框 -->
     <TemplateDialog v-model="showTemplateDialog" />
+    
+    <!-- 配置 Schema 对话框 -->
+    <a-modal
+      v-model:open="showSchemaDialog"
+      title="配置 Schema"
+      :width="schemaFullscreen ? '100vw' : '800px'"
+      :style="schemaFullscreen ? { top: 0, paddingBottom: 0, maxWidth: '100vw' } : {}"
+      :bodyStyle="schemaFullscreen ? { height: 'calc(100vh - 110px)', padding: 0 } : { padding: 0 }"
+      :footer="null"
+      :closable="true"
+      :maskClosable="!schemaFullscreen"
+      wrapClassName="schema-modal"
+    >
+      <!-- 全屏按钮放在 extra 插槽 -->
+      <template #extra>
+        <a-tooltip :title="schemaFullscreen ? '退出全屏' : '全屏显示'">
+          <a-button type="text" size="small" @click="toggleSchemaFullscreen" class="fullscreen-btn">
+            <template #icon>
+              <FullscreenExitOutlined v-if="schemaFullscreen" />
+              <FullscreenOutlined v-else />
+            </template>
+          </a-button>
+        </a-tooltip>
+      </template>
+
+      <div class="schema-content" :class="{ 'schema-fullscreen': schemaFullscreen }">
+        <a-tabs v-model:activeKey="schemaActiveTab" :tabBarStyle="{ marginBottom: '16px' }">
+          <a-tab-pane key="current" tab="当前配置">
+            <div class="schema-tab-content">
+              <div class="schema-code-wrapper">
+                <pre class="schema-code">{{ currentConfigText }}</pre>
+                <a-tooltip title="复制 JSON">
+                  <a-button 
+                    size="small" 
+                    class="floating-copy-btn"
+                    @click="copySchema(currentConfigText)"
+                  >
+                    <template #icon>
+                      <CopyOutlined />
+                    </template>
+                  </a-button>
+                </a-tooltip>
+              </div>
+            </div>
+          </a-tab-pane>
+          <a-tab-pane key="canvas" tab="画布配置">
+            <div class="schema-tab-content">
+              <div class="schema-code-wrapper">
+                <pre class="schema-code">{{ canvasSchemaText }}</pre>
+                <a-tooltip title="复制 JSON">
+                  <a-button 
+                    size="small" 
+                    class="floating-copy-btn"
+                    @click="copySchema(canvasSchemaText)"
+                  >
+                    <template #icon>
+                      <CopyOutlined />
+                    </template>
+                  </a-button>
+                </a-tooltip>
+              </div>
+            </div>
+          </a-tab-pane>
+          <a-tab-pane key="components" tab="组件配置">
+            <div class="schema-tab-content">
+              <div class="schema-code-wrapper">
+                <pre class="schema-code">{{ componentsSchemaText }}</pre>
+                <a-tooltip title="复制 JSON">
+                  <a-button 
+                    size="small" 
+                    class="floating-copy-btn"
+                    @click="copySchema(componentsSchemaText)"
+                  >
+                    <template #icon>
+                      <CopyOutlined />
+                    </template>
+                  </a-button>
+                </a-tooltip>
+              </div>
+            </div>
+          </a-tab-pane>
+          <a-tab-pane key="template" tab="模板配置">
+            <div class="schema-tab-content">
+              <div class="schema-code-wrapper">
+                <pre class="schema-code">{{ templateSchemaText }}</pre>
+                <a-tooltip title="复制 JSON">
+                  <a-button 
+                    size="small" 
+                    class="floating-copy-btn"
+                    @click="copySchema(templateSchemaText)"
+                  >
+                    <template #icon>
+                      <CopyOutlined />
+                    </template>
+                  </a-button>
+                </a-tooltip>
+              </div>
+            </div>
+          </a-tab-pane>
+        </a-tabs>
+      </div>
+    </a-modal>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { Modal } from 'ant-design-vue'
+import { Modal, message } from 'ant-design-vue'
 import { useDesignStore } from '@/stores'
 import { useKeyboard } from '@/composables/useKeyboard'
 import {
@@ -280,7 +392,11 @@ import {
   ZoomOutOutlined,
   ExpandOutlined,
   OneToOneOutlined,
-  ClearOutlined
+  ClearOutlined,
+  CodeOutlined,
+  FullscreenOutlined,
+  FullscreenExitOutlined,
+  CloseOutlined
 } from '@ant-design/icons-vue'
 import ComponentPanel from './components/ComponentPanel.vue'
 import LayerPanel from './components/LayerPanel.vue'
@@ -294,6 +410,9 @@ const { copyComponent, pasteComponent } = useKeyboard()
 const leftActiveTab = ref('components')
 const clipboard = ref(null)
 const showTemplateDialog = ref(false)
+const showSchemaDialog = ref(false)
+const schemaActiveTab = ref('current')
+const schemaFullscreen = ref(false)
 const previewMode = ref(false)
 
 // 缩放比例（与 store 同步）
@@ -640,6 +759,171 @@ onUnmounted(() => {
   }
   window.removeEventListener('resize', handleWindowResize)
 })
+
+// 显示配置 Schema
+const showConfigSchema = () => {
+  showSchemaDialog.value = true
+  schemaFullscreen.value = false // 重置全屏状态
+}
+
+// 切换 Schema 对话框全屏状态
+const toggleSchemaFullscreen = () => {
+  schemaFullscreen.value = !schemaFullscreen.value
+}
+
+// 复制 Schema 内容
+const copySchema = async (content: string) => {
+  try {
+    await navigator.clipboard.writeText(content)
+    message.success('Schema 已复制到剪贴板')
+  } catch (error) {
+    console.error('复制失败:', error)
+    // 降级方案：使用传统方法复制
+    try {
+      const textArea = document.createElement('textarea')
+      textArea.value = content
+      document.body.appendChild(textArea)
+      textArea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textArea)
+      message.success('Schema 已复制到剪贴板')
+    } catch (fallbackError) {
+      message.error('复制失败，请手动复制')
+    }
+  }
+}
+
+// 复制当前激活标签页的 Schema
+const copyCurrentSchema = () => {
+  let content = ''
+  switch (schemaActiveTab.value) {
+    case 'canvas':
+      content = canvasSchemaText.value
+      break
+    case 'components':
+      content = componentsSchemaText.value
+      break
+    case 'template':
+      content = templateSchemaText.value
+      break
+    case 'current':
+      content = currentConfigText.value
+      break
+  }
+  copySchema(content)
+}
+
+// 画布配置 Schema
+const canvasSchemaText = computed(() => {
+  const schema = {
+    type: 'object',
+    description: '画布配置',
+    properties: {
+      width: {
+        type: 'number',
+        description: '画布宽度（单位：mm）',
+        minimum: 10,
+        maximum: 1000
+      },
+      height: {
+        type: 'number',
+        description: '画布高度（单位：mm）',
+        minimum: 10,
+        maximum: 1000
+      },
+      unit: {
+        type: 'string',
+        description: '单位',
+        enum: ['mm', 'px']
+      },
+      zoom: {
+        type: 'number',
+        description: '缩放比例',
+        minimum: 0.25,
+        maximum: 8
+      },
+      showGrid: {
+        type: 'boolean',
+        description: '显示网格'
+      },
+      showRuler: {
+        type: 'boolean',
+        description: '显示标尺'
+      }
+    },
+    required: ['width', 'height', 'unit', 'zoom']
+  }
+  return JSON.stringify(schema, null, 2)
+})
+
+// 组件配置 Schema
+const componentsSchemaText = computed(() => {
+  const schema = {
+    type: 'array',
+    description: '组件列表',
+    items: {
+      type: 'object',
+      description: '组件配置',
+      properties: {
+        id: { type: 'string', description: '组件唯一标识' },
+        type: { 
+          type: 'string', 
+          description: '组件类型',
+          enum: ['text', 'image', 'barcode', 'qrcode', 'table', 'horizontal-line', 'vertical-line', 'rectangle', 'circle', 'input']
+        },
+        name: { type: 'string', description: '组件名称' },
+        x: { type: 'number', description: 'X坐标（单位：mm）' },
+        y: { type: 'number', description: 'Y坐标（单位：mm）' },
+        width: { type: 'number', description: '宽度（单位：mm）' },
+        height: { type: 'number', description: '高度（单位：mm）' },
+        rotation: { type: 'number', description: '旋转角度' },
+        opacity: { type: 'number', description: '透明度', minimum: 0, maximum: 1 },
+        zIndex: { type: 'number', description: '层级' },
+        locked: { type: 'boolean', description: '是否锁定' },
+        visible: { type: 'boolean', description: '是否可见' }
+      },
+      required: ['id', 'type', 'x', 'y', 'width', 'height']
+    }
+  }
+  return JSON.stringify(schema, null, 2)
+})
+
+// 模板配置 Schema
+const templateSchemaText = computed(() => {
+  const schema = {
+    type: 'object',
+    description: '模板配置',
+    properties: {
+      id: { type: 'string', description: '模板唯一标识' },
+      name: { type: 'string', description: '模板名称' },
+      description: { type: 'string', description: '模板描述' },
+      thumbnail: { type: 'string', description: '缩略图' },
+      components: {
+        type: 'array',
+        description: '组件列表',
+        items: { type: 'object' }
+      },
+      canvasConfig: {
+        type: 'object',
+        description: '画布配置'
+      },
+      createdAt: { type: 'number', description: '创建时间戳' },
+      updatedAt: { type: 'number', description: '更新时间戳' }
+    },
+    required: ['id', 'name', 'components', 'canvasConfig']
+  }
+  return JSON.stringify(schema, null, 2)
+})
+
+// 当前配置
+const currentConfigText = computed(() => {
+  const config = {
+    canvasConfig: designStore.canvasConfig,
+    components: designStore.components,
+    componentCount: designStore.components.length
+  }
+  return JSON.stringify(config, null, 2)
+})
 </script>
 
 <style lang="less" scoped>
@@ -743,5 +1027,134 @@ onUnmounted(() => {
   width: 320px;
   background: white;
   border-left: 1px solid @border-color;
+}
+
+// Schema 对话框样式
+:deep(.schema-modal) {
+  .ant-modal {
+    max-width: none;
+  }
+  
+  .ant-modal-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  
+  .ant-modal-header {
+    flex-shrink: 0;
+  }
+  
+  .ant-modal-body {
+    flex: 1;
+    overflow: hidden;
+    padding: 0;
+  }
+}
+
+.fullscreen-btn {
+  &:hover {
+    background: @background-color-light;
+  }
+}
+
+.schema-content {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  
+  &.schema-fullscreen {
+    height: calc(100vh - 110px);
+  }
+  
+  :deep(.ant-tabs) {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    
+    .ant-tabs-nav {
+      flex-shrink: 0;
+      margin-bottom: 16px;
+    }
+    
+    .ant-tabs-content-holder {
+      flex: 1;
+      overflow: hidden;
+    }
+    
+    .ant-tabs-content {
+      height: 100%;
+    }
+    
+    .ant-tabs-tabpane {
+      height: 100%;
+      overflow: hidden;
+    }
+  }
+  
+  .schema-tab-content {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  
+  .schema-code-wrapper {
+    flex: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    
+    .floating-copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 10;
+      opacity: 0.8;
+      transition: opacity 0.2s;
+      
+      &:hover {
+        opacity: 1;
+      }
+    }
+  }
+  
+  .schema-code {
+    flex: 1;
+    background: #f6f8fa;
+    border: 1px solid #e1e4e8;
+    border-radius: 6px;
+    padding: 16px;
+    padding-top: 40px; // 为悬浮按钮留出空间
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #24292e;
+    overflow: auto;
+    white-space: pre;
+    margin: 0;
+    min-height: 0;
+    
+    &::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    
+    &::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 4px;
+    }
+    
+    &::-webkit-scrollbar-thumb {
+      background: #888;
+      border-radius: 4px;
+      
+      &:hover {
+        background: #555;
+      }
+    }
+  }
 }
 </style>

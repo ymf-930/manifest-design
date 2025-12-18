@@ -6,9 +6,9 @@
       :style="imageStyle"
       @error="handleError"
     />
-    <div v-else class="placeholder">
-      <PictureOutlined />
-      <span>图片</span>
+    <div v-else class="placeholder" :style="placeholderStyle">
+      <PictureOutlined :style="iconStyle" />
+      <span :style="textStyle">图片</span>
     </div>
   </div>
 </template>
@@ -30,6 +30,47 @@ const imageStyle = computed(() => ({
   display: 'block'
 }))
 
+// 根据组件尺寸计算占位符样式
+const placeholderStyle = computed(() => {
+  const width = props.component.width || 12 // mm
+  const height = props.component.height || 9 // mm
+  
+  // 计算合适的字体大小，基于组件的最小尺寸
+  const minSize = Math.min(width, height)
+  let fontSize = Math.max(6, Math.min(9, minSize * 0.5)) // 6px-9px 范围，更小
+  
+  return {
+    fontSize: `${fontSize}px`
+  }
+})
+
+// 图标样式
+const iconStyle = computed(() => {
+  const width = props.component.width || 12 // mm
+  const height = props.component.height || 9 // mm
+  
+  // 图标大小适当缩小
+  const minSize = Math.min(width, height)
+  let iconSize = Math.max(10, Math.min(16, minSize * 1.0)) // 10px-16px 范围，更小
+  
+  return {
+    fontSize: `${iconSize}px`
+  }
+})
+
+// 文字样式
+const textStyle = computed(() => {
+  const width = props.component.width || 12 // mm
+  const height = props.component.height || 9 // mm
+  
+  const minSize = Math.min(width, height)
+  let fontSize = Math.max(6, Math.min(9, minSize * 0.5)) // 6px-9px 范围，更小
+  
+  return {
+    fontSize: `${fontSize}px`
+  }
+})
+
 const handleError = () => {
   console.warn('图片加载失败:', props.component.src)
 }
@@ -50,10 +91,8 @@ const handleError = () => {
     background: @background-color-light;
     border: 1px dashed @border-color;
     color: @text-color-secondary;
-    font-size: 12px;
     
     .anticon {
-      font-size: 24px;
       margin-bottom: 4px;
     }
   }
