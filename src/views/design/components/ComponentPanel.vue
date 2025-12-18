@@ -46,6 +46,7 @@
 import { ref } from 'vue'
 import { useDesignStore } from '@/stores'
 import { useDragDrop } from '@/composables/useDragDrop'
+import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
 import {
   FontSizeOutlined,
   PictureOutlined,
@@ -60,6 +61,7 @@ import {
 
 const designStore = useDesignStore()
 const { startDrag, endDrag } = useDragDrop()
+const { getComponentDefaultProps, getComponentDefaultSize } = useCanvasStyleSystem()
 const activeKeys = ref(['basic', 'advanced'])
 
 // 基础组件
@@ -92,7 +94,7 @@ const handleDragEnd = () => {
 
 // 添加组件到画布（点击方式）
 const addComponent = (componentType: any) => {
-  const defaultSize = getDefaultSize(componentType.type)
+  const defaultSize = getComponentDefaultSize(componentType.type)
   const canvasConfig = designStore.canvasConfig
   
   // 计算智能添加位置
@@ -111,8 +113,8 @@ const addComponent = (componentType: any) => {
     visible: true,
     locked: false,
     zIndex: designStore.components.length + 1,
-    // 根据组件类型设置默认属性
-    ...getDefaultProps(componentType.type)
+    // 根据组件类型设置默认属性（使用动态样式系统）
+    ...getComponentDefaultProps(componentType.type)
   }
   
   designStore.addComponent(newComponent)
@@ -162,119 +164,7 @@ const calculateSmartPosition = (componentSize: { width: number; height: number }
   return { x, y }
 }
 
-// 获取组件默认属性
-const getDefaultProps = (type: string) => {
-  const defaults: Record<string, any> = {
-    text: {
-      content: '标签文本',
-      fontSize: 3,
-      fontFamily: 'Microsoft YaHei, Arial',
-      fontWeight: 'normal',
-      color: '#000000',
-      textAlign: 'left'
-    },
-    input: {
-      content: '',
-      placeholder: '请输入内容',
-      showLabel: true,
-      label: '标签',
-      labelPosition: 'left',
-      fontSize: 1.8,
-      fontFamily: 'Microsoft YaHei, Arial',
-      color: '#000000',
-      backgroundColor: 'transparent',
-      borderWidth: 0.2,
-      borderColor: '#000000',
-      borderRadius: 0,
-      padding: 0.1,
-      textAlign: 'left',
-      labelFontSize: 1.8,
-      labelFontFamily: 'Microsoft YaHei, Arial',
-      labelColor: '#000000',
-      labelMargin: 0.3,
-      labelWidth: 8,
-      showUnderline: true
-    },
-    image: {
-      src: '',
-      fit: 'contain'
-    },
-    barcode: {
-      content: '${barcode}',
-      format: 'CODE128',
-      displayValue: true
-    },
-    qrcode: {
-      content: '${productName}',
-      errorCorrectionLevel: 'M'
-    },
-    table: {
-      rows: 3,
-      cols: 3,
-      borderWidth: 0.5,
-      borderColor: '#000000',
-      tableData: generateTableData(3, 3)
-    },
-    'horizontal-line': {
-      strokeWidth: 0.5,
-      strokeColor: '#000000',
-      strokeStyle: 'solid'
-    },
-    'vertical-line': {
-      strokeWidth: 0.5,
-      strokeColor: '#000000',
-      strokeStyle: 'solid'
-    },
-    rectangle: {
-      fill: 'transparent',
-      stroke: '#000000',
-      strokeWidth: 0.5
-    },
-    circle: {
-      fill: 'transparent',
-      stroke: '#000000',
-      strokeWidth: 0.5
-    }
-  }
-  
-  return defaults[type] || {}
-}
 
-// 获取组件默认尺寸（单位：mm）- 针对小标签优化
-const getDefaultSize = (type: string) => {
-  const canvasConfig = designStore.canvasConfig
-  const canvasWidth = canvasConfig.width
-  const canvasHeight = canvasConfig.height
-  
-  // 基础尺寸（适合小标签，进一步缩小）
-  const baseSizes: Record<string, { width: number; height: number }> = {
-    text: { width: Math.min(20, canvasWidth * 0.4), height: 3.5 },      // 文本：适合小字体的高度
-    input: { width: Math.min(25, canvasWidth * 0.5), height: 3 },       // 输入框：3mm高度
-    image: { width: Math.min(12, canvasWidth * 0.25), height: Math.min(9, canvasHeight * 0.25) },      // 图片：更小尺寸
-    barcode: { width: Math.min(18, canvasWidth * 0.35), height: 6 },    // 条形码：更紧凑
-    qrcode: { width: Math.min(8, canvasWidth * 0.2), height: Math.min(8, canvasHeight * 0.2) },     // 二维码：更小
-    table: { width: Math.min(20, canvasWidth * 0.45), height: Math.min(6, canvasHeight * 0.25) },      // 表格：非常紧凑的行高
-    'horizontal-line': { width: Math.min(15, canvasWidth * 0.3), height: 0.3 },  // 横线：更细更短
-    'vertical-line': { width: 0.3, height: Math.min(15, canvasHeight * 0.3) },  // 竖线：更细更短
-    rectangle: { width: Math.min(15, canvasWidth * 0.3), height: Math.min(8, canvasHeight * 0.25) },  // 矩形：更小
-    circle: { width: Math.min(6, canvasWidth * 0.15), height: Math.min(6, canvasHeight * 0.15) }      // 圆形：更小
-  }
-  
-  return baseSizes[type] || { width: Math.min(20, canvasWidth * 0.4), height: Math.min(10, canvasHeight * 0.3) }
-}
-
-// 生成表格数据
-const generateTableData = (rows: number, cols: number) => {
-  const data = []
-  for (let i = 0; i < rows; i++) {
-    const row: Record<string, string> = {}
-    for (let j = 0; j < cols; j++) {
-      row[`col${j}`] = `单元格${i}-${j}`
-    }
-    data.push(row)
-  }
-  return data
-}
 </script>
 
 <style lang="less" scoped>

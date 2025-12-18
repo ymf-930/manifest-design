@@ -25,6 +25,30 @@ export interface TextComponent extends BaseComponent {
   lineHeight: number
 }
 
+export interface InputComponent extends BaseComponent {
+  type: 'input'
+  content: string
+  placeholder: string
+  showLabel: boolean
+  label: string
+  labelPosition: 'left' | 'top'
+  fontSize: number
+  fontFamily: string
+  color: string
+  backgroundColor: string
+  borderWidth: number
+  borderColor: string
+  borderRadius: number
+  padding: number
+  textAlign: 'left' | 'center' | 'right'
+  labelFontSize: number
+  labelFontFamily: string
+  labelColor: string
+  labelMargin: number
+  labelWidth: number
+  showUnderline: boolean
+}
+
 export interface ImageComponent extends BaseComponent {
   type: 'image'
   src: string
@@ -36,6 +60,7 @@ export interface BarcodeComponent extends BaseComponent {
   content: string
   format: string
   displayValue: boolean
+  fontSize: number
 }
 
 export interface QrcodeComponent extends BaseComponent {
@@ -48,22 +73,25 @@ export interface TableComponent extends BaseComponent {
   type: 'table'
   rows: number
   cols: number
-  data: string[][]
+  tableData: Record<string, string>[]
   borderWidth: number
   borderColor: string
+  fontSize: number
+  cellPadding: number
 }
 
 export interface ShapeComponent extends BaseComponent {
   type: 'horizontal-line' | 'vertical-line' | 'rectangle' | 'circle'
-  strokeWidth: number
-  strokeColor: string
+  strokeWidth?: number
+  strokeColor?: string
   strokeStyle?: 'solid' | 'dashed' | 'dotted'
-  fillColor?: string
+  fill?: string
+  stroke?: string
 }
 
-export type ComponentType = 'text' | 'image' | 'barcode' | 'qrcode' | 'table' | 'horizontal-line' | 'vertical-line' | 'rectangle' | 'circle'
+export type ComponentType = 'text' | 'input' | 'image' | 'barcode' | 'qrcode' | 'table' | 'horizontal-line' | 'vertical-line' | 'rectangle' | 'circle'
 
-export type Component = TextComponent | ImageComponent | BarcodeComponent | QrcodeComponent | TableComponent | ShapeComponent
+export type Component = TextComponent | InputComponent | ImageComponent | BarcodeComponent | QrcodeComponent | TableComponent | ShapeComponent
 
 // 画布配置
 export interface CanvasConfig {

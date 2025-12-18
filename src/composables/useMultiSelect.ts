@@ -19,21 +19,40 @@ export function useMultiSelect() {
     const width = Math.abs(selectionEnd.value.x - selectionStart.value.x)
     const height = Math.abs(selectionEnd.value.y - selectionStart.value.y)
     
+    // 获取画布信息来计算正确的转换比例
+    const canvas = document.querySelector('.canvas') as HTMLElement
+    if (!canvas) return { display: 'none' }
+    
+    const canvasRect = canvas.getBoundingClientRect()
+    const zoom = designStore.canvasConfig.zoom || 1
+    const canvasConfig = designStore.canvasConfig
+    
+    // 计算画布实际显示尺寸（未缩放）
+    const canvasWidthPx = canvasRect.width / zoom
+    const canvasHeightPx = canvasRect.height / zoom
+    
+    // 计算像素到毫米的转换比例
+    const pxToMmX = canvasConfig.width / canvasWidthPx
+    const pxToMmY = canvasConfig.height / canvasHeightPx
+    
     return {
       position: 'absolute' as const,
-      left: `${left}px`,
-      top: `${top}px`,
-      width: `${width}px`,
-      height: `${height}px`,
-      border: '1px dashed #1890ff',
-      backgroundColor: 'rgba(24, 144, 255, 0.1)',
+      left: `${left * pxToMmX}mm`,
+      top: `${top * pxToMmY}mm`,
+      width: `${width * pxToMmX}mm`,
+      height: `${height * pxToMmY}mm`,
       pointerEvents: 'none' as const,
       zIndex: 1000
     }
   })
 
   // 开始选择
-  const startSelection = (event: MouseEvent, canvasRect: DOMRect) => {
+  const startSelection = (event: MouseEvent) => {
+    // 仅响应鼠标左键，避免右键、滚轮键触发框选
+    if (event.button !== 0) {
+      return false
+    }
+
     // 只有在空白区域才开始框选
     const target = event.target as HTMLElement
     if (target.closest('.canvas-component')) {
@@ -41,8 +60,21 @@ export function useMultiSelect() {
     }
 
     isSelecting.value = true
-    const x = event.clientX - canvasRect.left
-    const y = event.clientY - canvasRect.top
+    
+    // 获取画布元素（实际的画布，不是包装器）
+    const canvas = document.querySelector('.canvas') as HTMLElement
+    if (!canvas) return false
+    
+    const canvasRect = canvas.getBoundingClientRect()
+    const zoom = designStore.canvasConfig.zoom || 1
+    
+    // 相对于画布的坐标
+    const rawX = event.clientX - canvasRect.left
+    const rawY = event.clientY - canvasRect.top
+    
+    // 考虑缩放因子，转换为实际画布坐标（像素单位）
+    const x = rawX / zoom
+    const y = rawY / zoom
     
     selectionStart.value = { x, y }
     selectionEnd.value = { x, y }
@@ -52,42 +84,76 @@ export function useMultiSelect() {
   }
 
   // 更新选择
-  const updateSelection = (event: MouseEvent, canvasRect: DOMRect) => {
+  const updateSelection = (event: MouseEvent) => {
     if (!isSelecting.value) return
 
-    const x = event.clientX - canvasRect.left
-    const y = event.clientY - canvasRect.top
+    // 获取画布元素（实际的画布，不是包装器）
+    const canvas = document.querySelector('.canvas') as HTMLElement
+    if (!canvas) return
+    
+    const canvasRect = canvas.getBoundingClientRect()
+    const zoom = designStore.canvasConfig.zoom || 1
+    
+    // 相对于画布的坐标
+    const rawX = event.clientX - canvasRect.left
+    const rawY = event.clientY - canvasRect.top
+    
+    // 考虑缩放因子，转换为实际画布坐标
+    const x = rawX / zoom
+    const y = rawY / zoom
     
     selectionEnd.value = { x, y }
     
-    // 计算选择框范围
+    // 计算选择框范围（像素坐标，相对于画布）
     const left = Math.min(selectionStart.value.x, selectionEnd.value.x)
     const top = Math.min(selectionStart.value.y, selectionEnd.value.y)
     const right = Math.max(selectionStart.value.x, selectionEnd.value.x)
     const bottom = Math.max(selectionStart.value.y, selectionEnd.value.y)
     
-    // 转换为毫米单位（假设 1px = 0.264583mm）
-    const scale = 0.264583
+    // 转换为毫米单位
+    // 需要考虑画布的实际尺寸和显示尺寸的比例
+    const canvasConfig = designStore.canvasConfig
+    const canvasWidthPx = canvasRect.width / zoom  // 画布实际显示宽度（未缩放）
+    const canvasHeightPx = canvasRect.height / zoom // 画布实际显示高度（未缩放）
+    
+    // 计算像素到毫米的转换比例
+    const pxToMmX = canvasConfig.width / canvasWidthPx
+    const pxToMmY = canvasConfig.height / canvasHeightPx
+    
     const selectionRect = {
-      left: left * scale,
-      top: top * scale,
-      right: right * scale,
-      bottom: bottom * scale
+      left: left * pxToMmX,
+      top: top * pxToMmY,
+      right: right * pxToMmX,
+      bottom: bottom * pxToMmY
     }
     
     // 检查哪些组件在选择框内
     const componentsInSelection = designStore.components.filter(component => {
+      if (!component.visible) return false
+      
       const compLeft = component.x
       const compTop = component.y
       const compRight = component.x + component.width
       const compBottom = component.y + component.height
       
-      return (
-        compLeft >= selectionRect.left &&
-        compTop >= selectionRect.top &&
-        compRight <= selectionRect.right &&
-        compBottom <= selectionRect.bottom
+      // 组件与选择框相交就被选中（更符合用户期望）
+      const isInSelection = (
+        compRight > selectionRect.left &&
+        compLeft < selectionRect.right &&
+        compBottom > selectionRect.top &&
+        compTop < selectionRect.bottom
       )
+      
+      // 调试信息
+      if (process.env.NODE_ENV === 'development') {
+        console.log(`组件 ${component.name}:`, {
+          component: { left: compLeft, top: compTop, right: compRight, bottom: compBottom },
+          selection: selectionRect,
+          isInSelection
+        })
+      }
+      
+      return isInSelection
     })
     
     selectedComponents.value = componentsInSelection.map(c => c.id)
@@ -98,6 +164,15 @@ export function useMultiSelect() {
     if (!isSelecting.value) return
 
     isSelecting.value = false
+    
+    // 调试信息
+    if (process.env.NODE_ENV === 'development') {
+      console.log('框选结束，选中的组件:', selectedComponents.value)
+      console.log('选择框坐标:', {
+        start: selectionStart.value,
+        end: selectionEnd.value
+      })
+    }
     
     // 如果选中了多个组件，更新 store
     if (selectedComponents.value.length > 0) {

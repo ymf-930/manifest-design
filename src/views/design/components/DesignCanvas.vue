@@ -247,6 +247,27 @@ const visibleComponents = computed(() =>
 )
 const zoom = computed(() => canvasConfig.value.zoom || 1)
 
+// 计算选中框的动态粗细
+const selectionBorderWidth = computed(() => {
+  const { width, height } = canvasConfig.value
+  const area = width * height
+  const currentZoom = zoom.value
+  
+  // 根据画布面积计算基础粗细
+  let baseBorderWidth = 1 // 默认1px
+  if (area <= 1500) baseBorderWidth = 0.5      // 超小画布用细线
+  else if (area <= 3000) baseBorderWidth = 0.8  // 小画布
+  else if (area <= 6000) baseBorderWidth = 1    // 中等画布
+  else if (area <= 12000) baseBorderWidth = 1.2 // 大画布
+  else baseBorderWidth = 1.5                    // 超大画布用粗线
+  
+  // 根据缩放比例调整 - 缩放越大，选中框相对越细
+  const scaledBorderWidth = baseBorderWidth / Math.sqrt(currentZoom)
+  
+  // 限制最小和最大粗细
+  return Math.max(0.5, Math.min(2, scaledBorderWidth))
+})
+
 // 计算控制节点的动态尺寸
 const handleSize = computed(() => {
   const baseSize = 6 // 基础尺寸 6px
@@ -291,7 +312,8 @@ const canvasWrapperStyle = computed(() => {
     transformOrigin: 'top left',
     marginTop: offset,
     marginLeft: offset,
-    '--canvas-zoom': zoom.toString()
+    '--canvas-zoom': zoom.toString(),
+    '--selection-border-width': `${selectionBorderWidth.value}px`
   }
 })
 
@@ -391,16 +413,13 @@ const handleComponentRightClick = (event: MouseEvent, component: any) => {
 
 // 处理画布鼠标按下（用于多选）
 const handleCanvasMouseDown = (event: MouseEvent) => {
-  const canvasElement = event.currentTarget as HTMLElement
-  const canvasRect = canvasElement.getBoundingClientRect()
-  
   // 检查是否点击在组件上
   const target = event.target as Element
   if (target.closest('.canvas-component')) {
     return // 如果点击在组件上，不启动框选
   }
   
-  if (startSelection(event, canvasRect)) {
+  if (startSelection(event)) {
     // 阻止默认行为
     event.preventDefault()
   }
@@ -409,9 +428,7 @@ const handleCanvasMouseDown = (event: MouseEvent) => {
 // 处理画布鼠标移动
 const handleCanvasMouseMove = (event: MouseEvent) => {
   if (isSelecting.value) {
-    const canvasElement = event.currentTarget as HTMLElement
-    const canvasRect = canvasElement.getBoundingClientRect()
-    updateSelection(event, canvasRect)
+    updateSelection(event)
   }
 }
 
@@ -558,8 +575,8 @@ const handleWheel = (event: WheelEvent) => {
   position: relative;
   
   &.selected {
-    // 使用 box-shadow 代替 outline，这样可以更好地控制
-    box-shadow: 0 0 0 1px @primary-color;
+    // 使用动态粗细的选中框
+    box-shadow: 0 0 0 var(--selection-border-width, 1px) @primary-color;
     
     // 线条组件不显示选中框
     &[data-component-type="horizontal-line"],
@@ -569,8 +586,8 @@ const handleWheel = (event: WheelEvent) => {
     
     // 表格组件使用标准选中框
     &[data-component-type="table"] {
-      // 表格现在严格按容器尺寸渲染，使用标准选中框即可
-      box-shadow: 0 0 0 1px @primary-color;
+      // 表格现在严格按容器尺寸渲染，使用动态粗细选中框
+      box-shadow: 0 0 0 var(--selection-border-width, 1px) @primary-color;
     }
   }
   
@@ -801,7 +818,7 @@ const handleWheel = (event: WheelEvent) => {
 
 .selection-box {
   position: absolute;
-  border: 1px dashed @primary-color;
+  border: var(--selection-border-width, 1px) dashed @primary-color;
   background-color: rgba(24, 144, 255, 0.1);
   pointer-events: none;
   z-index: 1000;

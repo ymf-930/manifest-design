@@ -25,8 +25,8 @@ const verticalRuler = ref<HTMLCanvasElement>()
 
 const rulerSize = 20 // 标尺宽度/高度
 // 标尺绘制区域加长，覆盖更大范围
-const rulerWidth = ref(10000)
-const rulerHeight = ref(10000)
+const rulerWidth = ref(6000)
+const rulerHeight = ref(6000)
 
 const canvasConfig = computed(() => designStore.canvasConfig)
 const zoom = computed(() => canvasConfig.value.zoom || 1)

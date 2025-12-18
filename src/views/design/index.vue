@@ -101,7 +101,7 @@
         <a-divider type="vertical" />
 
         <span class="toolbar-label">画布尺寸：</span>
-        <a-select :value="canvasSizeLabel" style="width: 180px" show-search
+        <a-select :value="canvasSizeLabel" style="width: 160px" show-search
           @change="(value: any) => handleCanvasSizeChange(value)">
           <a-select-opt-group label="常用标签尺寸">
             <a-select-option value="label-40x30" title="标签 40×30mm - 适用于常用商品标签">标签 40×30mm (常用商品标签)</a-select-option>
@@ -141,6 +141,12 @@
             </a-select-option>
           </a-select-opt-group>
         </a-select>
+        
+        <!-- 尺寸等级显示 -->
+        <span class="toolbar-label" style="margin-left: 8px;">尺寸等级：</span>
+        <a-tag :color="getSizeLevelColor(canvasSizeLevel)" size="small">
+          {{ getSizeLevelName(canvasSizeLevel) }}
+        </a-tag>
       </a-space>
 
       <!-- 中间：缩放比例 -->
@@ -435,6 +441,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { Modal, message } from 'ant-design-vue'
 import { useDesignStore } from '@/stores'
 import { useKeyboard } from '@/composables/useKeyboard'
+import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
 import {
   UndoOutlined,
   RedoOutlined,
@@ -473,6 +480,7 @@ import TemplateDialog from './components/TemplateDialog.vue'
 
 const designStore = useDesignStore()
 const { copyComponent, pasteComponent } = useKeyboard()
+const { canvasSizeLevel } = useCanvasStyleSystem()
 const leftActiveTab = ref('components')
 const clipboard = ref(null)
 const showTemplateDialog = ref(false)
@@ -632,6 +640,30 @@ const customSizeLabel = computed(() => {
   const height = canvasConfig.value.height
   return `自定义尺寸 (${width}×${height}mm)`
 })
+
+// 获取尺寸等级名称
+const getSizeLevelName = (level: string) => {
+  const names = {
+    xs: '超小',
+    sm: '小',
+    md: '中',
+    lg: '大',
+    xl: '超大'
+  }
+  return names[level as keyof typeof names] || '未知'
+}
+
+// 获取尺寸等级颜色
+const getSizeLevelColor = (level: string) => {
+  const colors = {
+    xs: 'red',
+    sm: 'orange', 
+    md: 'blue',
+    lg: 'green',
+    xl: 'purple'
+  }
+  return colors[level as keyof typeof colors] || 'default'
+}
 
 // 打开自定义尺寸配置弹窗
 const openCustomSizeDialog = () => {
@@ -1159,14 +1191,13 @@ const currentConfigText = computed(() => {
   .toolbar-label {
     font-size: 12px;
     color: @text-color-secondary;
-    margin-right: 8px;
     white-space: nowrap;
   }
 }
 
 .toolbar-center {
   position: absolute;
-  left: 50%;
+  left: 55%;
   transform: translateX(-50%);
   display: flex;
   align-items: center;

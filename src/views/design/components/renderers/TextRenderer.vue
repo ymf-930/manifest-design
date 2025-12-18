@@ -30,12 +30,12 @@ const containsVariables = computed(() => {
 })
 
 const textStyle = computed(() => ({
-  fontSize: `${props.component.fontSize || 14}px`,
-  fontFamily: props.component.fontFamily || 'Arial',
+  fontSize: `${(props.component.fontSize || 3) * 3.78}px`, // mm转px (1mm ≈ 3.78px)
+  fontFamily: props.component.fontFamily || 'Microsoft YaHei, Arial',
   fontWeight: props.component.fontWeight || 'normal',
   color: props.component.color || '#000000',
   textAlign: props.component.textAlign || 'left',
-  lineHeight: '1.2',
+  lineHeight: props.component.lineHeight || 1.2,
   width: '100%',
   height: '100%',
   display: 'flex',

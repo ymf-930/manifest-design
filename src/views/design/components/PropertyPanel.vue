@@ -51,7 +51,7 @@
                     v-model:value="canvasConfig.width"
                     :min="10"
                     :max="1000"
-                    style="width: 100%;"le
+                    style="width: 100%;"
                     @change="updateCanvasConfig"
                   />
                 </a-form-item>
@@ -84,6 +84,28 @@
                   显示标尺
                 </a-checkbox>
               </a-space>
+            </a-form-item>
+
+            <!-- 样式系统信息 -->
+            <a-form-item label="样式系统">
+              <div class="style-system-info">
+                <div class="size-level">
+                  <span class="label">尺寸等级：</span>
+                  <a-tag :color="getSizeLevelColor(canvasSizeLevel)">
+                    {{ getSizeLevelName(canvasSizeLevel) }}
+                  </a-tag>
+                </div>
+                <div class="style-preview">
+                  <div class="preview-item">
+                    <span class="preview-label">文字大小：</span>
+                    <span class="preview-value">{{ styleConfig.text.fontSize }}mm</span>
+                  </div>
+                  <div class="preview-item">
+                    <span class="preview-label">边框粗细：</span>
+                    <span class="preview-value">{{ styleConfig.input.borderWidth }}mm</span>
+                  </div>
+                </div>
+              </div>
             </a-form-item>
 
           </a-form>
@@ -208,6 +230,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useDesignStore } from '@/stores'
+import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
 import { debounce } from '@/utils'
 import TextPropertyEditor from './property-editors/TextPropertyEditor.vue'
 import InputPropertyEditor from './property-editors/InputPropertyEditor.vue'
@@ -215,9 +238,13 @@ import ImagePropertyEditor from './property-editors/ImagePropertyEditor.vue'
 import BarcodePropertyEditor from './property-editors/BarcodePropertyEditor.vue'
 import QrcodePropertyEditor from './property-editors/QrcodePropertyEditor.vue'
 import TablePropertyEditor from './property-editors/TablePropertyEditor.vue'
-import ShapePropertyEditor from './property-editors/ShapePropertyEditor.vue'
+import HorizontalLinePropertyEditor from './property-editors/HorizontalLinePropertyEditor.vue'
+import VerticalLinePropertyEditor from './property-editors/VerticalLinePropertyEditor.vue'
+import RectanglePropertyEditor from './property-editors/RectanglePropertyEditor.vue'
+import CirclePropertyEditor from './property-editors/CirclePropertyEditor.vue'
 
 const designStore = useDesignStore()
+const { canvasSizeLevel, styleConfig } = useCanvasStyleSystem()
 const activeKeys = ref(['basic', 'style'])
 const canvasActiveKeys = ref(['canvas'])
 const pageSize = ref('label-60x40') // 默认使用常用物流标签尺寸
@@ -225,6 +252,29 @@ const pageSize = ref('label-60x40') // 默认使用常用物流标签尺寸
 // 计算属性
 const selectedComponent = computed(() => designStore.selectedComponent)
 const canvasConfig = computed(() => designStore.canvasConfig)
+
+// 样式系统相关方法
+const getSizeLevelName = (level: string) => {
+  const names = {
+    xs: '超小',
+    sm: '小',
+    md: '中',
+    lg: '大',
+    xl: '超大'
+  }
+  return names[level as keyof typeof names] || '未知'
+}
+
+const getSizeLevelColor = (level: string) => {
+  const colors = {
+    xs: 'red',
+    sm: 'orange', 
+    md: 'blue',
+    lg: 'green',
+    xl: 'purple'
+  }
+  return colors[level as keyof typeof colors] || 'default'
+}
 
 // 属性编辑器映射
 const editorMap: Record<string, any> = {
@@ -234,9 +284,10 @@ const editorMap: Record<string, any> = {
   barcode: BarcodePropertyEditor,
   qrcode: QrcodePropertyEditor,
   table: TablePropertyEditor,
-  line: ShapePropertyEditor,
-  rectangle: ShapePropertyEditor,
-  circle: ShapePropertyEditor
+  'horizontal-line': HorizontalLinePropertyEditor,
+  'vertical-line': VerticalLinePropertyEditor,
+  rectangle: RectanglePropertyEditor,
+  circle: CirclePropertyEditor
 }
 
 // 获取属性编辑器
@@ -371,6 +422,49 @@ const handlePageSizeChange = (value: any) => {
     // 优化行间距
     :deep(.ant-row) {
       margin-bottom: 8px;
+    }
+  }
+}
+
+// 样式系统信息样式
+.style-system-info {
+  .size-level {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    
+    .label {
+      font-size: 12px;
+      color: @text-color-secondary;
+      margin-right: 8px;
+    }
+  }
+  
+  .style-preview {
+    background: @background-color-light;
+    border-radius: 4px;
+    padding: 8px;
+    
+    .preview-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      
+      &:last-child {
+        margin-bottom: 0;
+      }
+      
+      .preview-label {
+        font-size: 11px;
+        color: @text-color-secondary;
+      }
+      
+      .preview-value {
+        font-size: 11px;
+        font-weight: 500;
+        color: @primary-color;
+      }
     }
   }
 }

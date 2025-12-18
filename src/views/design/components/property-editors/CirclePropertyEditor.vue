@@ -1,13 +1,13 @@
 <template>
-  <div class="shape-property-editor">
+  <div class="circle-property-editor">
     <a-form layout="vertical" size="small">
       <a-form-item label="填充颜色">
         <a-row :gutter="8">
           <a-col :span="12">
             <input
               type="color"
-              v-model="component.fill"
-              @change="handleUpdate"
+              :value="component.fill || 'transparent'"
+              @change="handleFillColorChange"
               style="width: 60px; height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;"
             />
           </a-col>
@@ -20,8 +20,8 @@
       <a-form-item label="边框颜色">
         <input
           type="color"
-          v-model="component.stroke"
-          @change="handleUpdate"
+          :value="component.stroke || '#000000'"
+          @change="handleStrokeColorChange"
           style="width: 60px; height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;"
         />
       </a-form-item>
@@ -31,26 +31,9 @@
           v-model:value="component.strokeWidth"
           :min="0"
           :max="10"
-          :step="0.5"
+          :step="0.1"
           @change="handleUpdate"
-        />
-      </a-form-item>
-      
-      <a-form-item v-if="component.type === 'horizontal-line' || component.type === 'vertical-line'" label="线条样式">
-        <a-select v-model:value="component.strokeStyle" @change="handleUpdate">
-          <a-select-option value="solid">实线</a-select-option>
-          <a-select-option value="dashed">虚线</a-select-option>
-          <a-select-option value="dotted">点线</a-select-option>
-        </a-select>
-      </a-form-item>
-      
-      <a-form-item v-if="component.type === 'rectangle'" label="圆角">
-        <a-input-number
-          v-model:value="component.borderRadius"
-          :min="0"
-          :max="50"
-          :step="1"
-          @change="handleUpdate"
+          placeholder="边框宽度(mm)"
         />
       </a-form-item>
     </a-form>
@@ -73,8 +56,29 @@ const handleUpdate = () => {
   emit('update')
 }
 
+const handleFillColorChange = (event: Event) => {
+  const color = (event.target as HTMLInputElement).value
+  props.component.fill = color
+  handleUpdate()
+}
+
+const handleStrokeColorChange = (event: Event) => {
+  const color = (event.target as HTMLInputElement).value
+  props.component.stroke = color
+  props.component.strokeColor = color
+  handleUpdate()
+}
+
 const clearFill = () => {
   props.component.fill = 'transparent'
   handleUpdate()
 }
 </script>
+
+<style lang="less" scoped>
+.circle-property-editor {
+  :deep(.ant-form-item) {
+    margin-bottom: 12px;
+  }
+}
+</style>
