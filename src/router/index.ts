@@ -24,11 +24,11 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
-    path: '/preview/:id?',
-    name: 'Preview',
+    path: '/preview-page',
+    name: 'PreviewPage',
     component: () => import('@/views/preview/index.vue'),
     meta: {
-      title: '预览'
+      title: '预览模式'
     }
   },
   {

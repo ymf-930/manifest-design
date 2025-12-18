@@ -477,17 +477,17 @@ const handleWheel = (event: WheelEvent) => {
   
   .selection-handles {
     position: absolute;
-    top: -4px;
-    left: -4px;
-    right: -4px;
-    bottom: -4px;
+    top: -3px;
+    left: -3px;
+    right: -3px;
+    bottom: -3px;
     pointer-events: none;
     z-index: 3;
     
     .handle {
       position: absolute;
-      width: 8px;
-      height: 8px;
+      width: 6px;
+      height: 6px;
       background: @primary-color;
       border: 1px solid white;
       border-radius: 50%;

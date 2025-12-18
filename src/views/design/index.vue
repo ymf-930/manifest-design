@@ -79,13 +79,10 @@
       <!-- 右侧：视图和导出操作 -->
       <a-space>
         <!-- 视图控制组 -->
-        <a-tooltip title="预览模式：查看变量解析后的效果">
-          <a-button 
-            :type="previewMode ? 'primary' : 'default'"
-            @click="togglePreviewMode"
-          >
+        <a-tooltip title="在新标签页中预览设计">
+          <a-button @click="openPreview" type="primary">
             <template #icon><EyeOutlined /></template>
-            {{ previewMode ? '退出预览' : '预览' }}
+            预览
           </a-button>
         </a-tooltip>
         
@@ -112,27 +109,25 @@
         <a-divider type="vertical" />
         
         <!-- 导出操作组 -->
-        <a-tooltip title="导出模板">
-          <a-dropdown placement="bottomRight">
-            <template #overlay>
-              <a-menu @click="handleExport">
-                <a-menu-item key="json">
-                  <FileTextOutlined /> 导出JSON
-                </a-menu-item>
-                <a-menu-item key="image">
-                  <PictureOutlined /> 导出图片
-                </a-menu-item>
-                <a-menu-item key="print">
-                  <PrinterOutlined /> 打印
-                </a-menu-item>
-              </a-menu>
-            </template>
-            <a-button type="primary">
-              <ExportOutlined /> 导出
-              <DownOutlined />
-            </a-button>
-          </a-dropdown>
-        </a-tooltip>
+        <a-dropdown placement="bottomRight">
+          <template #overlay>
+            <a-menu @click="handleExport">
+              <a-menu-item key="json">
+                <FileTextOutlined /> 导出JSON
+              </a-menu-item>
+              <a-menu-item key="image">
+                <PictureOutlined /> 导出图片
+              </a-menu-item>
+              <a-menu-item key="print">
+                <PrinterOutlined /> 打印
+              </a-menu-item>
+            </a-menu>
+          </template>
+          <a-button type="primary">
+            <ExportOutlined /> 导出
+            <DownOutlined />
+          </a-button>
+        </a-dropdown>
       </a-space>
     </div>
 
@@ -361,7 +356,25 @@ const printTemplate = () => {
   window.print()
 }
 
-// 切换预览模式
+// 打开预览页面
+const openPreview = () => {
+  // 准备预览数据
+  const previewData = {
+    components: designStore.components,
+    canvasConfig: designStore.canvasConfig
+  }
+  
+  // 将数据编码为 URL 参数
+  const dataParam = encodeURIComponent(JSON.stringify(previewData))
+  
+  // 构建预览页面 URL
+  const previewUrl = `/preview-page?data=${dataParam}`
+  
+  // 在新标签页中打开预览
+  window.open(previewUrl, '_blank')
+}
+
+// 保持原有的预览模式切换（用于内部预览）
 const togglePreviewMode = () => {
   previewMode.value = !previewMode.value
   designStore.setPreviewMode(previewMode.value)

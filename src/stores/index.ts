@@ -1,5 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import type { Component, CanvasConfig, HistoryItem, Template } from '@/types'
+import { generateId, deepClone } from '@/utils'
+import { MAX_HISTORY_SIZE } from '@/constants'
 
 // 主应用状态
 export const useAppStore = defineStore('app', () => {
@@ -48,13 +51,13 @@ export const useAppStore = defineStore('app', () => {
 // 设计器状态
 export const useDesignStore = defineStore('design', () => {
   // 当前选中的组件
-  const selectedComponent = ref<any>(null)
+  const selectedComponent = ref<Component | null>(null)
   
   // 多选组件
   const selectedComponents = ref<string[]>([])
   
   // 画布配置（默认使用常用标签尺寸 60×40mm）
-  const canvasConfig = ref({
+  const canvasConfig = ref<CanvasConfig>({
     width: 60,
     height: 40,
     unit: 'mm',
@@ -67,27 +70,42 @@ export const useDesignStore = defineStore('design', () => {
   const previewMode = ref(false)
 
   // 组件列表
-  const components = ref<any[]>([])
+  const components = ref<Component[]>([])
 
   // 历史记录
-  const history = ref<any[]>([])
+  const history = ref<HistoryItem[]>([])
   const historyIndex = ref(-1)
 
+  // 计算属性
+  const canUndo = computed(() => historyIndex.value >= 0 && history.value.length > 0)
+  const canRedo = computed(() => historyIndex.value < history.value.length - 1)
+  const hasSelection = computed(() => selectedComponent.value !== null)
+  const hasMultiSelection = computed(() => selectedComponents.value.length > 0)
+
   // 方法
-  const selectComponent = (component: any) => {
+  const selectComponent = (component: Component | null) => {
     selectedComponent.value = component
+    // 清除多选
+    selectedComponents.value = []
   }
 
-  const addComponent = (component: any) => {
+  const addComponent = (component: Component) => {
+    // 确保组件有唯一ID
+    if (!component.id) {
+      component.id = generateId()
+    }
     components.value.push(component)
-    addHistory('add', component)
+    addHistory('add', deepClone(component))
   }
 
   const removeComponent = (id: string) => {
     const index = components.value.findIndex(c => c.id === id)
     if (index > -1) {
       const component = components.value.splice(index, 1)[0]
-      addHistory('remove', component)
+      console.log('删除组件:', component)
+      // 使用深拷贝确保历史记录的完整性
+      addHistory('remove', deepClone(component))
+      console.log('删除后历史:', history.value, '索引:', historyIndex.value)
       // 如果删除的是当前选中的组件，清除选择
       if (selectedComponent.value?.id === id) {
         selectedComponent.value = null
@@ -95,13 +113,26 @@ export const useDesignStore = defineStore('design', () => {
     }
   }
 
-  const updateComponent = (id: string, updates: any) => {
+  const updateComponent = (id: string, updates: Partial<Component>) => {
     const component = components.value.find(c => c.id === id)
     if (component) {
-      const oldData = { ...component }
+      const oldData = deepClone(component)
       Object.assign(component, updates)
       addHistory('update', { id, oldData, newData: updates })
     }
+  }
+
+  // 临时更新组件（不记录历史，用于拖拽过程中）
+  const updateComponentTemp = (id: string, updates: Partial<Component>) => {
+    const component = components.value.find(c => c.id === id)
+    if (component) {
+      Object.assign(component, updates)
+    }
+  }
+
+  // 完成组件更新（记录历史，用于拖拽结束时）
+  const finishComponentUpdate = (id: string, oldData: Partial<Component>, newData: Partial<Component>) => {
+    addHistory('update', { id, oldData, newData })
   }
 
   const clearComponents = () => {
@@ -115,7 +146,7 @@ export const useDesignStore = defineStore('design', () => {
     Object.assign(canvasConfig.value, config)
   }
 
-  const addHistory = (type: string, data: any) => {
+  const addHistory = (type: HistoryItem['type'], data: any) => {
     // 清除当前位置之后的历史记录
     history.value = history.value.slice(0, historyIndex.value + 1)
     
@@ -124,18 +155,22 @@ export const useDesignStore = defineStore('design', () => {
     historyIndex.value = history.value.length - 1
     
     // 限制历史记录数量，避免内存泄漏
-    const maxHistory = 50
-    if (history.value.length > maxHistory) {
-      history.value = history.value.slice(-maxHistory)
+    if (history.value.length > MAX_HISTORY_SIZE) {
+      history.value = history.value.slice(-MAX_HISTORY_SIZE)
       historyIndex.value = history.value.length - 1
     }
   }
 
   const undo = () => {
-    if (historyIndex.value > 0) {
-      historyIndex.value--
+    console.log('撤销操作 - 当前索引:', historyIndex.value, '历史长度:', history.value.length)
+    if (historyIndex.value >= 0 && historyIndex.value < history.value.length) {
       const historyItem = history.value[historyIndex.value]
+      console.log('撤销项:', historyItem)
       applyHistoryItem(historyItem, true)
+      historyIndex.value--
+      console.log('撤销后索引:', historyIndex.value)
+    } else {
+      console.log('无法撤销 - 索引超出范围')
     }
   }
 
@@ -148,7 +183,7 @@ export const useDesignStore = defineStore('design', () => {
   }
 
   // 应用历史记录项
-  const applyHistoryItem = (historyItem: any, isUndo: boolean) => {
+  const applyHistoryItem = (historyItem: HistoryItem, isUndo: boolean) => {
     const { type, data } = historyItem
     
     switch (type) {
@@ -158,22 +193,36 @@ export const useDesignStore = defineStore('design', () => {
           const index = components.value.findIndex(c => c.id === data.id)
           if (index > -1) {
             components.value.splice(index, 1)
+            // 删除后清除选择
+            if (selectedComponent.value?.id === data.id) {
+              selectedComponent.value = null
+            }
           }
         } else {
           // 重做添加 = 添加组件
           components.value.push(data)
+          // 重新添加后选中它
+          selectedComponent.value = data
         }
         break
         
       case 'remove':
         if (isUndo) {
-          // 撤销删除 = 添加组件
+          // 撤销删除 = 恢复组件
+          console.log('撤销删除，恢复组件:', data)
           components.value.push(data)
+          // 恢复组件后重新选中它
+          selectedComponent.value = data
+          console.log('恢复后组件列表:', components.value)
         } else {
           // 重做删除 = 删除组件
           const index = components.value.findIndex(c => c.id === data.id)
           if (index > -1) {
             components.value.splice(index, 1)
+            // 删除后清除选择
+            if (selectedComponent.value?.id === data.id) {
+              selectedComponent.value = null
+            }
           }
         }
         break
@@ -202,13 +251,25 @@ export const useDesignStore = defineStore('design', () => {
   }
 
   // 加载模板
-  const loadTemplate = (template: any) => {
+  const loadTemplate = (template: Template) => {
     components.value = template.components || []
     canvasConfig.value = { ...canvasConfig.value, ...template.canvasConfig }
     selectedComponent.value = null
     selectedComponents.value = []
     history.value = []
     historyIndex.value = -1
+  }
+
+  // 导出模板
+  const exportTemplate = (): Template => {
+    return {
+      id: generateId(),
+      name: `模板_${new Date().toLocaleDateString()}`,
+      components: deepClone(components.value),
+      canvasConfig: deepClone(canvasConfig.value),
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    }
   }
 
   // 设置多选
@@ -236,17 +297,25 @@ export const useDesignStore = defineStore('design', () => {
     history,
     historyIndex,
     previewMode,
+    // 计算属性
+    canUndo,
+    canRedo,
+    hasSelection,
+    hasMultiSelection,
     // 方法
     selectComponent,
     addComponent,
     removeComponent,
     updateComponent,
+    updateComponentTemp,
+    finishComponentUpdate,
     clearComponents,
     updateCanvasConfig,
     undo,
     redo,
     clearCanvas,
     loadTemplate,
+    exportTemplate,
     setMultiSelection,
     clearMultiSelection,
     setPreviewMode

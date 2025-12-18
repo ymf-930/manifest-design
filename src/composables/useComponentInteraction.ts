@@ -10,6 +10,9 @@ export function useComponentInteraction() {
   const dragStart = ref({ x: 0, y: 0 })
   const componentStart = ref({ x: 0, y: 0, width: 0, height: 0 })
   const resizeDirection = ref('')
+  
+  // 记录拖拽开始时的完整组件状态（用于历史记录）
+  const dragStartComponentState = ref<any>(null)
 
   // 计算属性
   const selectedComponent = computed(() => designStore.selectedComponent)
@@ -24,6 +27,14 @@ export function useComponentInteraction() {
     dragStart.value = { x: event.clientX, y: event.clientY }
     componentStart.value = { 
       x: component.x, 
+      y: component.y,
+      width: component.width,
+      height: component.height
+    }
+    
+    // 记录拖拽开始时的完整组件状态
+    dragStartComponentState.value = {
+      x: component.x,
       y: component.y,
       width: component.width,
       height: component.height
@@ -51,7 +62,8 @@ export function useComponentInteraction() {
       const constrainedX = Math.max(0, Math.min(newX, canvasConfig.value.width - selectedComponent.value.width))
       const constrainedY = Math.max(0, Math.min(newY, canvasConfig.value.height - selectedComponent.value.height))
       
-      designStore.updateComponent(selectedComponent.value.id, {
+      // 拖拽过程中使用临时更新，不记录历史
+      designStore.updateComponentTemp(selectedComponent.value.id, {
         x: constrainedX,
         y: constrainedY
       })
@@ -63,9 +75,36 @@ export function useComponentInteraction() {
 
   // 拖拽结束
   const handleDragEnd = () => {
+    // 如果有拖拽或调整大小操作，记录历史
+    if ((isDragging.value || isResizing.value) && selectedComponent.value && dragStartComponentState.value) {
+      const currentState = {
+        x: selectedComponent.value.x,
+        y: selectedComponent.value.y,
+        width: selectedComponent.value.width,
+        height: selectedComponent.value.height
+      }
+      
+      // 检查是否真的有变化
+      const hasChanged = 
+        Math.abs(currentState.x - dragStartComponentState.value.x) > 0.1 ||
+        Math.abs(currentState.y - dragStartComponentState.value.y) > 0.1 ||
+        Math.abs(currentState.width - dragStartComponentState.value.width) > 0.1 ||
+        Math.abs(currentState.height - dragStartComponentState.value.height) > 0.1
+      
+      if (hasChanged) {
+        // 记录一次完整的历史记录
+        designStore.finishComponentUpdate(
+          selectedComponent.value.id,
+          dragStartComponentState.value,
+          currentState
+        )
+      }
+    }
+    
     isDragging.value = false
     isResizing.value = false
     resizeDirection.value = ''
+    dragStartComponentState.value = null
     
     document.removeEventListener('mousemove', handleDragMove)
     document.removeEventListener('mouseup', handleDragEnd)
@@ -80,6 +119,14 @@ export function useComponentInteraction() {
     resizeDirection.value = direction
     dragStart.value = { x: event.clientX, y: event.clientY }
     componentStart.value = {
+      x: selectedComponent.value.x,
+      y: selectedComponent.value.y,
+      width: selectedComponent.value.width,
+      height: selectedComponent.value.height
+    }
+    
+    // 记录调整大小开始时的完整组件状态
+    dragStartComponentState.value = {
       x: selectedComponent.value.x,
       y: selectedComponent.value.y,
       width: selectedComponent.value.width,
@@ -225,7 +272,8 @@ export function useComponentInteraction() {
     newX = Math.max(0, Math.min(newX, canvasConfig.value.width - newWidth))
     newY = Math.max(0, Math.min(newY, canvasConfig.value.height - newHeight))
     
-    designStore.updateComponent(selectedComponent.value.id, {
+    // 调整大小过程中使用临时更新，不记录历史
+    designStore.updateComponentTemp(selectedComponent.value.id, {
       x: newX,
       y: newY,
       width: newWidth,

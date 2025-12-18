@@ -184,6 +184,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useDesignStore } from '@/stores'
+import { debounce } from '@/utils'
 import TextPropertyEditor from './property-editors/TextPropertyEditor.vue'
 import ImagePropertyEditor from './property-editors/ImagePropertyEditor.vue'
 import BarcodePropertyEditor from './property-editors/BarcodePropertyEditor.vue'
@@ -217,14 +218,28 @@ const getPropertyEditor = (type: string) => {
   return editorMap[type] || TextPropertyEditor
 }
 
-// 更新组件
-const updateComponent = () => {
+// 立即更新组件（用于实时预览）
+const updateComponentImmediate = () => {
   if (selectedComponent.value) {
-    // 触发更新，这里可以添加防抖逻辑
+    designStore.updateComponentTemp(selectedComponent.value.id, {
+      ...selectedComponent.value
+    })
+  }
+}
+
+// 防抖更新组件（用于记录历史）
+const updateComponentDebounced = debounce(() => {
+  if (selectedComponent.value) {
     designStore.updateComponent(selectedComponent.value.id, {
       ...selectedComponent.value
     })
   }
+}, 500) // 500ms 防抖
+
+// 更新组件（组合立即更新和防抖更新）
+const updateComponent = () => {
+  updateComponentImmediate() // 立即更新视图
+  updateComponentDebounced() // 防抖记录历史
 }
 
 // 更新画布配置
@@ -235,7 +250,9 @@ const updateCanvasConfig = () => {
 }
 
 // 处理页面尺寸变化
-const handlePageSizeChange = (size: string) => {
+const handlePageSizeChange = (value: any) => {
+  const size = value as string
+  if (!size || typeof size !== 'string') return
   const sizes: Record<string, { width: number; height: number }> = {
     // 常用标签尺寸
     'label-40x30': { width: 40, height: 30 },

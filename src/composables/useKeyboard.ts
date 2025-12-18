@@ -159,6 +159,7 @@ export function useKeyboard() {
       const newX = Math.max(0, designStore.selectedComponent.x + deltaX * step)
       const newY = Math.max(0, designStore.selectedComponent.y + deltaY * step)
       
+      // 键盘移动直接记录历史（因为是单次操作）
       designStore.updateComponent(designStore.selectedComponent.id, {
         x: newX,
         y: newY
