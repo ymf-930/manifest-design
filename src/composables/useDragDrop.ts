@@ -167,6 +167,9 @@ export function useDragDrop() {
         cols: 3,
         borderWidth: 0.5,
         borderColor: '#000000',
+        fontSize: 0, // 0 表示自动计算
+        fontFamily: 'Microsoft YaHei, Arial',
+        textColor: '#000000',
         tableData: generateTableData(3, 3)
       },
       'horizontal-line': {
@@ -202,26 +205,39 @@ export function useDragDrop() {
     
     // 表格尺寸动态计算：根据画布大小智能调整
     const getTableSize = () => {
-      // 预留边距（mm）
-      const margin = 4
+      // 预留边距（mm）- 小画布用更小的边距
+      const margin = canvasWidth < 60 ? 2 : 4
       
       // 计算可用空间
       const availableWidth = canvasWidth - margin * 2
       const availableHeight = canvasHeight - margin * 2
       
-      // 表格占画布的比例
-      const widthRatio = 0.7  // 宽度占70%
-      const heightRatio = 0.5 // 高度占50%
+      // 根据画布大小调整占比
+      // 小画布（<60mm）：占比更小，避免表格过大
+      // 中等画布（60-100mm）：适中占比
+      // 大画布（>100mm）：较大占比
+      let widthRatio = 0.5   // 默认宽度占50%
+      let heightRatio = 0.4  // 默认高度占40%
+      
+      if (canvasWidth < 60) {
+        // 小画布：更保守的尺寸
+        widthRatio = 0.45
+        heightRatio = 0.35
+      } else if (canvasWidth > 100) {
+        // 大画布：可以更大一些
+        widthRatio = 0.6
+        heightRatio = 0.45
+      }
       
       // 计算表格尺寸
       let tableWidth = availableWidth * widthRatio
       let tableHeight = availableHeight * heightRatio
       
       // 设置最小和最大尺寸限制
-      const minWidth = 20
-      const minHeight = 12
-      const maxWidth = 150
-      const maxHeight = 100
+      const minWidth = 15   // 降低最小宽度
+      const minHeight = 10  // 降低最小高度
+      const maxWidth = 120  // 降低最大宽度
+      const maxHeight = 80  // 降低最大高度
       
       tableWidth = Math.max(minWidth, Math.min(maxWidth, tableWidth))
       tableHeight = Math.max(minHeight, Math.min(maxHeight, tableHeight))

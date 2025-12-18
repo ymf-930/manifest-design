@@ -96,6 +96,26 @@
         <!-- 基础属性 -->
         <a-collapse-panel key="basic" header="基础属性">
           <a-form layout="vertical" size="small">
+            <!-- 组件信息 -->
+            <a-form-item label="组件ID" style="margin-bottom: 8px;">
+              <a-input 
+                :value="selectedComponent.id" 
+                readonly 
+                size="small"
+                style="font-family: 'Courier New', monospace; font-size: 11px; color: #666;"
+              />
+            </a-form-item>
+            
+            <a-form-item label="组件名称" style="margin-bottom: 12px;">
+              <a-input
+                v-model:value="selectedComponent.name"
+                size="small"
+                placeholder="输入组件名称"
+                @change="updateComponent"
+              />
+            </a-form-item>
+            
+            <!-- 位置和尺寸 -->
             <a-row :gutter="8">
               <a-col :span="12">
                 <a-form-item label="X坐标">
@@ -314,7 +334,14 @@ const handlePageSizeChange = (value: any) => {
   
   .property-content {
     :deep(.ant-form-item) {
-      margin-bottom: 12px;
+      margin-bottom: 10px;
+      
+      // 紧凑布局的表单项
+      &:has(.ant-input-number),
+      &:has(.ant-select),
+      &:has(.ant-slider) {
+        margin-bottom: 8px;
+      }
     }
     
     :deep(.ant-form-item-label) {
@@ -323,7 +350,27 @@ const handlePageSizeChange = (value: any) => {
       > label {
         font-size: 12px;
         color: @text-color-secondary;
+        font-weight: 500;
       }
+    }
+    
+    // 优化颜色选择器的布局
+    :deep(input[type="color"]) {
+      cursor: pointer;
+      
+      &:hover {
+        border-color: @primary-color;
+      }
+    }
+    
+    // 优化滑块的间距
+    :deep(.ant-slider) {
+      margin: 8px 0;
+    }
+    
+    // 优化行间距
+    :deep(.ant-row) {
+      margin-bottom: 8px;
     }
   }
 }

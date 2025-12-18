@@ -60,7 +60,7 @@
           type="color"
           v-model="component.color"
           @change="handleUpdate"
-          style="width: 100%; height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;"
+          style="width: 60px; height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;"
         />
       </a-form-item>
     </a-form>

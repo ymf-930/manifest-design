@@ -185,6 +185,7 @@ export function useKeyboard() {
         const newComponent = {
           ...component,
           id: `${component.type}_${Date.now()}`,
+          name: `${component.name} 副本`, // 添加"副本"后缀区分
           x: component.x + 10,
           y: component.y + 10
         }

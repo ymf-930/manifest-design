@@ -42,24 +42,104 @@ const tableData = computed(() => {
   return data
 })
 
-const tableStyle = computed(() => ({
-  width: '100%',
-  height: '100%',
-  borderCollapse: 'collapse',
-  fontSize: '12px'
-}))
+const tableStyle = computed(() => {
+  // 优先使用用户配置的字体大小，否则根据表格高度动态计算
+  let fontSize = props.component.fontSize
+  
+  if (!fontSize) {
+    // 根据表格高度动态计算字体大小
+    const tableHeight = props.component.height || 20 // 单位：mm
+    const tableWidth = props.component.width || 25 // 单位：mm
+    const rows = props.component.rows || 3
+    const cols = props.component.cols || 3
+    
+    // 计算每行和每列的平均尺寸（mm）
+    const rowHeight = tableHeight / rows
+    const colWidth = tableWidth / cols
+    
+    // 使用较小的尺寸来计算字体大小，确保文字不会撑大单元格
+    const cellSize = Math.min(rowHeight, colWidth)
+    
+    // 根据单元格尺寸计算合适的字体大小
+    // 1mm ≈ 3.78px，对于小尺寸画布使用更保守的比例
+    let fontSizeRatio = 0.35 // 降低比例，让文字更小
+    
+    // 对于特别小的单元格，进一步降低比例
+    if (cellSize < 5) {
+      fontSizeRatio = 0.25
+    } else if (cellSize < 8) {
+      fontSizeRatio = 0.3
+    }
+    
+    fontSize = cellSize * 3.78 * fontSizeRatio
+    
+    // 调整字体大小范围：最小4px（适合小标签），最大10px
+    fontSize = Math.max(4, Math.min(10, fontSize))
+  }
+  
+  return {
+    // 确保表格严格按照容器尺寸渲染，不被内容撑大
+    width: '100%',
+    height: '100%',
+    borderCollapse: 'collapse',
+    fontSize: `${fontSize}px`,
+    fontFamily: props.component.fontFamily || 'Microsoft YaHei, Arial',
+    color: props.component.textColor || '#000000',
+    // 关键：使用 table-layout: fixed 确保表格不会被内容撑大
+    tableLayout: 'fixed'
+  }
+})
 
-const cellStyle = computed(() => ({
-  border: `${props.component.borderWidth || 1}px solid ${props.component.borderColor || '#000000'}`,
-  padding: '2px 4px',
-  textAlign: 'center',
-  verticalAlign: 'middle'
-}))
+const cellStyle = computed(() => {
+  // 根据表格尺寸动态调整内边距
+  const tableHeight = props.component.height || 20
+  const tableWidth = props.component.width || 25
+  const rows = props.component.rows || 3
+  const cols = props.component.cols || 3
+  const rowHeight = tableHeight / rows
+  const colWidth = tableWidth / cols
+  
+  // 使用较小的尺寸来计算内边距，确保紧凑布局
+  const cellSize = Math.min(rowHeight, colWidth)
+  
+  // 内边距根据单元格尺寸调整：尺寸越小，内边距越小
+  let paddingVertical = Math.max(0.5, Math.min(2, cellSize * 0.15))
+  let paddingHorizontal = Math.max(0.5, Math.min(3, cellSize * 0.2))
+  
+  // 对于特别小的单元格，使用最小内边距
+  if (cellSize < 4) {
+    paddingVertical = 0.5
+    paddingHorizontal = 1
+  }
+  
+  return {
+    border: `${props.component.borderWidth || 1}px solid ${props.component.borderColor || '#000000'}`,
+    padding: `${paddingVertical}px ${paddingHorizontal}px`,
+    textAlign: 'center',
+    verticalAlign: 'middle',
+    // 关键：确保内容不会撑大单元格
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    // 设置固定的宽度和高度，防止内容撑大
+    width: `${100 / (props.component.cols || 3)}%`,
+    height: `${100 / (props.component.rows || 3)}%`,
+    maxWidth: `${100 / (props.component.cols || 3)}%`,
+    maxHeight: `${100 / (props.component.rows || 3)}%`,
+    // 使用 box-sizing 确保边框包含在尺寸内
+    boxSizing: 'border-box'
+  }
+})
 </script>
 
 <style lang="less" scoped>
 .table-renderer {
   width: 100%;
   height: 100%;
+  
+  // 确保表格完全填充容器，边框不会被裁切
+  table {
+    box-sizing: border-box;
+  }
 }
 </style>

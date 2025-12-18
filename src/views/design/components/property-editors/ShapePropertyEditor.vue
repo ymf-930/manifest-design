@@ -3,15 +3,15 @@
     <a-form layout="vertical" size="small">
       <a-form-item label="填充颜色">
         <a-row :gutter="8">
-          <a-col :span="18">
+          <a-col :span="12">
             <input
               type="color"
               v-model="component.fill"
               @change="handleUpdate"
-              style="width: 100%; height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;"
+              style="width: 60px; height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;"
             />
           </a-col>
-          <a-col :span="6">
+          <a-col :span="12">
             <a-button size="small" @click="clearFill">透明</a-button>
           </a-col>
         </a-row>
@@ -22,7 +22,7 @@
           type="color"
           v-model="component.stroke"
           @change="handleUpdate"
-          style="width: 100%; height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;"
+          style="width: 60px; height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;"
         />
       </a-form-item>
       

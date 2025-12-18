@@ -52,7 +52,8 @@
             v-if="selectedComponent?.id === component.id && !component.locked && !previewMode"
             class="selection-handles"
             :class="{ 
-              'line-handles': component.type === 'horizontal-line' || component.type === 'vertical-line'
+              'line-handles': component.type === 'horizontal-line' || component.type === 'vertical-line',
+              'table-handles': component.type === 'table'
             }"
             @contextmenu.stop.prevent="!previewMode && handleComponentRightClick($event, component)"
           >
@@ -552,6 +553,12 @@ const handleWheel = (event: WheelEvent) => {
     &[data-component-type="vertical-line"] {
       box-shadow: none;
     }
+    
+    // 表格组件使用标准选中框
+    &[data-component-type="table"] {
+      // 表格现在严格按容器尺寸渲染，使用标准选中框即可
+      box-shadow: 0 0 0 1px @primary-color;
+    }
   }
   
   &.locked {
@@ -587,6 +594,15 @@ const handleWheel = (event: WheelEvent) => {
     // 线条组件的特殊样式 - 保持与线段对齐
     &.line-handles {
       // 保持默认定位
+      top: -0.5px;
+      left: -0.5px;
+      right: -0.5px;
+      bottom: -0.5px;
+    }
+    
+    // 表格组件的特殊样式 - 现在表格尺寸固定，使用标准边界
+    &.table-handles {
+      // 表格现在严格按容器尺寸渲染，使用标准边界即可
       top: -0.5px;
       left: -0.5px;
       right: -0.5px;
@@ -658,6 +674,47 @@ const handleWheel = (event: WheelEvent) => {
       &:hover {
         background: darken(@primary-color, 10%);
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      }
+      
+      // 表格组件的控制点需要特殊处理，确保完全框选表格边框
+      .table-handles & {
+        // 对于表格组件，控制点需要稍微向外偏移以包含边框
+        &.handle-nw { 
+          transform: translate(-50%, -50%);
+        }
+        &.handle-ne { 
+          transform: translate(50%, -50%);
+        }
+        &.handle-sw { 
+          transform: translate(-50%, 50%);
+        }
+        &.handle-se { 
+          transform: translate(50%, 50%);
+        }
+        &.handle-n { 
+          transform: translate(-50%, -50%);
+        }
+        &.handle-s { 
+          transform: translate(-50%, 50%);
+        }
+        &.handle-w { 
+          transform: translate(-50%, -50%);
+        }
+        &.handle-e { 
+          transform: translate(50%, -50%);
+        }
+        
+        // 表格控制点的悬停效果
+        &:hover {
+          &.handle-nw { transform: translate(-50%, -50%) scale(1.2); }
+          &.handle-ne { transform: translate(50%, -50%) scale(1.2); }
+          &.handle-sw { transform: translate(-50%, 50%) scale(1.2); }
+          &.handle-se { transform: translate(50%, 50%) scale(1.2); }
+          &.handle-n { transform: translate(-50%, -50%) scale(1.2); }
+          &.handle-s { transform: translate(-50%, 50%) scale(1.2); }
+          &.handle-w { transform: translate(-50%, -50%) scale(1.2); }
+          &.handle-e { transform: translate(50%, -50%) scale(1.2); }
+        }
       }
       
       // 为每个方向的节点设置正确的悬停变换

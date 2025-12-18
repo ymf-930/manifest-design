@@ -23,82 +23,178 @@
             />
           </a-col>
           <a-col :span="8">
-            <a-button size="small" @click="showTableEditor = !showTableEditor">
+            <a-button size="small" @click="openTableEditor" type="primary">
               编辑内容
             </a-button>
           </a-col>
         </a-row>
       </a-form-item>
       
-      <!-- 样式设置 -->
-      <a-form-item label="边框宽度">
-        <a-input-number
-          v-model:value="component.borderWidth"
-          :min="0"
-          :max="10"
-          :step="0.5"
-          @change="handleUpdate"
-        />
+      <!-- 边框样式 -->
+      <a-form-item label="边框样式">
+        <div class="inline-controls">
+          <div class="control-group">
+            <label class="control-label">宽度</label>
+            <a-input-number
+              v-model:value="component.borderWidth"
+              :min="0"
+              :max="10"
+              :step="0.5"
+              size="small"
+              style="width: 120px;"
+              @change="handleUpdate"
+            />
+          </div>
+          <div class="control-group">
+            <label class="control-label">颜色</label>
+            <input
+              type="color"
+              v-model="component.borderColor"
+              @change="handleUpdate"
+              style="width: 60px; height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;"
+            />
+          </div>
+        </div>
       </a-form-item>
       
-      <a-form-item label="边框颜色">
-        <input
-          type="color"
-          v-model="component.borderColor"
-          @change="handleUpdate"
-          style="width: 100%; height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;"
-        />
+      <!-- 文字样式 -->
+      <a-form-item label="文字样式">
+        <!-- 字体大小和颜色 -->
+        <div class="inline-controls" style="margin-bottom: 8px;">
+          <div class="control-group">
+            <label class="control-label">字体大小</label>
+            <a-input-number
+              v-model:value="component.fontSize"
+              :min="0"
+              :max="24"
+              :step="1"
+              size="small"
+              style="width: 120px;"
+              placeholder="0=自动"
+              @change="handleUpdate"
+            />
+          </div>
+          <div class="control-group">
+            <label class="control-label">颜色</label>
+            <input
+              type="color"
+              v-model="component.textColor"
+              @change="handleUpdate"
+              style="width: 60px; height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;"
+            />
+          </div>
+        </div>
+        
+        <!-- 字体选择 -->
+        <div class="control-group">
+          <label class="control-label">字体</label>
+          <a-select
+            v-model:value="component.fontFamily"
+            size="small"
+            style="width: 100%;"
+            @change="handleUpdate"
+          >
+            <a-select-option value="Microsoft YaHei, Arial">微软雅黑</a-select-option>
+            <a-select-option value="SimSun, serif">宋体</a-select-option>
+            <a-select-option value="SimHei, sans-serif">黑体</a-select-option>
+            <a-select-option value="KaiTi, serif">楷体</a-select-option>
+            <a-select-option value="Arial, sans-serif">Arial</a-select-option>
+            <a-select-option value="Times New Roman, serif">Times New Roman</a-select-option>
+            <a-select-option value="Courier New, monospace">Courier New</a-select-option>
+          </a-select>
+        </div>
       </a-form-item>
       
-      <!-- 表格内容编辑器 -->
-      <a-collapse v-if="showTableEditor" class="table-editor">
-        <a-collapse-panel key="content" header="表格内容">
-          <div class="table-content-editor">
-            <div 
-              v-for="(row, rowIndex) in tableData" 
-              :key="rowIndex"
-              class="table-row"
+    </a-form>
+    
+    <!-- 表格内容编辑弹窗 -->
+    <a-modal
+      v-model:open="showTableEditor"
+      title="编辑表格内容"
+      width="900px"
+    >
+      <div class="table-content-editor">
+        <a-alert
+          message="在下方表格中直接编辑单元格内容，完成后点击保存按钮应用更改。"
+          type="info"
+          show-icon
+          closable
+          style="margin-bottom: 10px;"
+        />
+        
+        <div class="editor-toolbar" style="margin-bottom: 10px;display: flex;justify-content: space-between;">
+          <a-space>
+            <a-button @click="addRow" type="primary">
+              <template #icon><PlusOutlined /></template>
+              添加行
+            </a-button>
+            <a-button @click="addColumn" type="primary">
+              <template #icon><PlusOutlined /></template>
+              添加列
+            </a-button>
+            <a-button 
+              @click="deleteLastColumn" 
+              :disabled="component.cols <= 1" 
+              danger
             >
-              <div class="row-header">
-                <span>第{{ rowIndex + 1}}行</span>
+              <template #icon><MinusOutlined /></template>
+              删除最后一列
+            </a-button>
+          </a-space>
+          <a-space>
+            <a-tag color="blue">{{ component.rows }} 行</a-tag>
+            <a-tag color="green">{{ component.cols }} 列</a-tag>
+          </a-space>
+        </div>
+        
+        <div class="table-grid">
+          <a-table
+            :columns="tableColumns"
+            :data-source="editTableData"
+            :pagination="false"
+            :scroll="{ x: 'max-content', y: 450 }"
+            size="small"
+            bordered
+          >
+            <template #bodyCell="{ column, record, index }">
+              <template v-if="column.key === 'rowNumber'">
+                <div class="row-number-cell">{{ index + 1 }}</div>
+              </template>
+              <template v-else-if="column.key === 'actions'">
                 <a-button 
-                  size="small" 
                   type="text" 
                   danger
-                  @click="deleteRow(rowIndex)"
+                  size="small"
+                  @click="deleteRow(index)"
                   :disabled="component.rows <= 1"
                 >
-                  删除
+                  <template #icon><DeleteOutlined /></template>
                 </a-button>
-              </div>
-              <div class="row-cells">
+              </template>
+              <template v-else>
                 <a-input
-                  v-for="(cell, colIndex) in row"
-                  :key="colIndex"
-                  v-model:value="row[`col${colIndex}`]"
+                  v-model:value="record[column.key || '']"
                   size="small"
-                  :placeholder="`单元格${rowIndex}-${colIndex}`"
-                  @change="handleUpdate"
+                  :placeholder="`单元格 ${index}-${column.dataIndex || ''}`"
+                  :bordered="false"
                 />
-              </div>
-            </div>
-            
-            <div class="table-actions">
-              <a-space>
-                <a-button size="small" @click="addRow">添加行</a-button>
-                <a-button size="small" @click="addColumn">添加列</a-button>
-                <a-button size="small" @click="deleteColumn" :disabled="component.cols <= 1">删除列</a-button>
-              </a-space>
-            </div>
-          </div>
-        </a-collapse-panel>
-      </a-collapse>
-    </a-form>
+              </template>
+            </template>
+          </a-table>
+        </div>
+      </div>
+      
+      <template #footer>
+        <a-button @click="closeTableEditor">取消</a-button>
+        <a-button type="primary" @click="saveTableData">保存</a-button>
+      </template>
+    </a-modal>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
+import { PlusOutlined, MinusOutlined, DeleteOutlined } from '@ant-design/icons-vue'
 
 interface Props {
   component: any
@@ -112,6 +208,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 
 const showTableEditor = ref(false)
+const editTableData = ref<any[]>([])
 
 // 表格数据
 const tableData = computed({
@@ -121,6 +218,59 @@ const tableData = computed({
     handleUpdate()
   }
 })
+
+// 动态生成表格列配置
+const tableColumns = computed(() => {
+  const columns: any[] = [
+    {
+      title: '行号',
+      key: 'rowNumber',
+      width: 70,
+      align: 'center',
+      fixed: 'left'
+    }
+  ]
+  
+  // 添加数据列
+  for (let i = 0; i < props.component.cols; i++) {
+    columns.push({
+      title: `列 ${i + 1}`,
+      key: `col${i}`,
+      dataIndex: i,
+      width: 150,
+      align: 'center'
+    })
+  }
+  
+  // 添加操作列
+  columns.push({
+    title: '操作',
+    key: 'actions',
+    width: 80,
+    align: 'center',
+    fixed: 'right'
+  })
+  
+  return columns
+})
+
+// 打开表格编辑器
+const openTableEditor = () => {
+  // 深拷贝当前数据到编辑器
+  editTableData.value = JSON.parse(JSON.stringify(tableData.value))
+  showTableEditor.value = true
+}
+
+// 关闭表格编辑器
+const closeTableEditor = () => {
+  showTableEditor.value = false
+}
+
+// 保存表格数据
+const saveTableData = () => {
+  tableData.value = JSON.parse(JSON.stringify(editTableData.value))
+  showTableEditor.value = false
+}
 
 // 生成表格数据
 const generateTableData = (rows: number, cols: number) => {
@@ -162,7 +312,7 @@ const handleColsChange = () => {
   const currentData = tableData.value
   const newCols = props.component.cols
   
-  currentData.forEach((row, rowIndex) => {
+  currentData.forEach((row: any, rowIndex: number) => {
     // 获取当前行的列数
     const currentCols = Object.keys(row).length
     
@@ -182,33 +332,40 @@ const handleColsChange = () => {
   tableData.value = [...currentData]
 }
 
-// 添加行
+// 添加行（弹窗内）
 const addRow = () => {
+  const row: Record<string, string> = {}
+  for (let j = 0; j < props.component.cols; j++) {
+    row[`col${j}`] = `单元格${editTableData.value.length}-${j}`
+  }
+  editTableData.value.push(row)
   props.component.rows++
-  handleRowsChange()
 }
 
-// 删除行
+// 删除行（弹窗内）
 const deleteRow = (index: number) => {
   if (props.component.rows > 1) {
-    const currentData = [...tableData.value]
-    currentData.splice(index, 1)
+    editTableData.value.splice(index, 1)
     props.component.rows--
-    tableData.value = currentData
   }
 }
 
-// 添加列
+// 添加列（弹窗内）
 const addColumn = () => {
+  editTableData.value.forEach((row: any, rowIndex: number) => {
+    row[`col${props.component.cols}`] = `单元格${rowIndex}-${props.component.cols}`
+  })
   props.component.cols++
-  handleColsChange()
 }
 
-// 删除列
-const deleteColumn = () => {
+// 删除最后一列（弹窗内）
+const deleteLastColumn = () => {
   if (props.component.cols > 1) {
+    const lastColIndex = props.component.cols - 1
+    editTableData.value.forEach((row: any) => {
+      delete row[`col${lastColIndex}`]
+    })
     props.component.cols--
-    handleColsChange()
   }
 }
 
@@ -226,35 +383,102 @@ watch(() => [props.component.rows, props.component.cols], () => {
 
 <style lang="less" scoped>
 .table-property-editor {
-  .table-editor {
-    margin-top: 8px;
+  // 优化嵌套表单项的间距
+  :deep(.ant-form-item) {
+    margin-bottom: 12px;
+    
+    // 嵌套的表单项不需要额外间距
+    .ant-form-item {
+      margin-bottom: 0;
+    }
   }
   
-  .table-content-editor {
-    .table-row {
-      margin-bottom: 8px;
-      
-      .row-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 4px;
-        font-size: 12px;
-        color: @text-color-secondary;
-      }
-      
-      .row-cells {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
-        gap: 4px;
-      }
+  // 优化标签样式
+  :deep(.ant-form-item-label) {
+    > label {
+      font-size: 12px;
+      font-weight: 500;
+      color: @text-color-secondary;
     }
+  }
+  
+  // 优化颜色选择器
+  :deep(input[type="color"]) {
+    cursor: pointer;
+    transition: border-color 0.2s;
+    display: block; // 确保颜色选择器正确显示
     
-    .table-actions {
-      margin-top: 12px;
-      padding-top: 8px;
-      border-top: 1px solid @border-color-light;
+    &:hover {
+      border-color: @primary-color;
     }
+  }
+  
+  // 内联控件样式 - 确保水平对齐
+  .inline-controls {
+    display: flex;
+    align-items: flex-end; // 底部对齐，确保控件在同一水平线
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    
+    .control-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: @text-color-secondary;
+      margin-bottom: 4px;
+      line-height: 22px;
+      height: 22px;
+    }
+  }
+  
+  // 优化数字输入框
+  :deep(.ant-input-number) {
+    width: 100%;
+  }
+  
+  // 优化选择器
+  :deep(.ant-select) {
+    width: 100%;
+  }
+}
+
+// 表格编辑器弹窗样式
+.table-content-editor {
+  .editor-toolbar {
+    padding: 8px 0;
+    border-bottom: 1px solid @border-color-light;
+    margin-bottom: 16px !important;
+  }
+  
+  .table-grid {
+    max-height: 450px;
+    overflow: auto;
+    
+    :deep(.ant-table) {
+      .ant-table-thead > tr > th {
+        background-color: @background-color-light;
+        font-weight: 500;
+        font-size: 12px;
+      }
+      
+      .ant-table-tbody > tr > td {
+        padding: 4px 8px;
+        
+        .ant-input {
+          font-size: 12px;
+        }
+      }
+    }
+  }
+  
+  .row-number-cell {
+    font-weight: 500;
+    color: @text-color-secondary;
+    text-align: center;
   }
 }
 </style>

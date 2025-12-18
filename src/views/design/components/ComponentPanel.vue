@@ -228,7 +228,7 @@ const getDefaultSize = (type: string) => {
     image: { width: Math.min(12, canvasWidth * 0.25), height: Math.min(9, canvasHeight * 0.25) },      // 图片：更小尺寸
     barcode: { width: Math.min(18, canvasWidth * 0.35), height: 6 },    // 条形码：更紧凑
     qrcode: { width: Math.min(8, canvasWidth * 0.2), height: Math.min(8, canvasHeight * 0.2) },     // 二维码：更小
-    table: { width: Math.min(25, canvasWidth * 0.5), height: Math.min(15, canvasHeight * 0.4) },      // 表格：更紧凑
+    table: { width: Math.min(20, canvasWidth * 0.45), height: Math.min(6, canvasHeight * 0.25) },      // 表格：非常紧凑的行高
     'horizontal-line': { width: Math.min(15, canvasWidth * 0.3), height: 0.3 },  // 横线：更细更短
     'vertical-line': { width: 0.3, height: Math.min(15, canvasHeight * 0.3) },  // 竖线：更细更短
     rectangle: { width: Math.min(15, canvasWidth * 0.3), height: Math.min(8, canvasHeight * 0.25) },  // 矩形：更小

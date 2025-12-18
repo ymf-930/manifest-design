@@ -165,6 +165,16 @@
           预览
         </a-button>
 
+        <!-- 打印按钮 -->
+        <a-tooltip title="打印模板">
+          <a-button @click="printTemplate">
+            <template #icon>
+              <PrinterOutlined />
+            </template>
+            打印
+          </a-button>
+        </a-tooltip>
+
         <!-- 导出操作组 -->
         <a-dropdown placement="bottomRight">
           <template #overlay>
@@ -174,9 +184,6 @@
               </a-menu-item>
               <a-menu-item key="image">
                 <PictureOutlined /> 导出图片
-              </a-menu-item>
-              <a-menu-item key="print">
-                <PrinterOutlined /> 打印
               </a-menu-item>
             </a-menu>
           </template>
@@ -485,9 +492,6 @@ const handleExport = (info: { key: string }) => {
       break
     case 'image':
       exportAsImage()
-      break
-    case 'print':
-      printTemplate()
       break
   }
 }
