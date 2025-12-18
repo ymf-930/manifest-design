@@ -29,7 +29,7 @@
           class="canvas-component"
           :class="getComponentClass(component)"
           :style="getComponentStyle(component)"
-          @click.stop="!previewMode && selectComponent(component)"
+          @click.stop="!previewMode && handleComponentClick($event, component)"
           @mousedown="!previewMode && handleComponentMouseDown($event, component)"
           @contextmenu.stop.prevent="!previewMode && handleComponentRightClick($event, component)"
         >
@@ -585,7 +585,7 @@ const handleCanvasRightClick = (event: MouseEvent) => {
       event.preventDefault()
       event.stopPropagation()
       
-      selectComponent(component)
+      selectComponent(component, event)
       showContextMenu(event, component)
       return
     }
@@ -601,7 +601,7 @@ const handleComponentRightClick = (event: MouseEvent, component: any) => {
   event.preventDefault()
   event.stopPropagation()
   
-  selectComponent(component)
+  selectComponent(component, event)
   showContextMenu(event, component)
 }
 
@@ -632,6 +632,8 @@ const handleCanvasClickWithSelection = (event: MouseEvent) => {
   // 情况1: 点击了组件
   if (clickedComponent) {
     const componentId = clickedComponent.getAttribute('data-component-id')
+    if (!componentId) return
+    
     const component = components.value.find(c => c.id === componentId)
     
     if (component) {
@@ -642,15 +644,15 @@ const handleCanvasClickWithSelection = (event: MouseEvent) => {
           console.log('点击多选范围内的组件，保持多选')
           return
         } else {
-          // 点击多选范围外的组件，切换到单选
-          console.log('点击多选范围外的组件，切换到单选')
-          designStore.selectComponent(component)
+          // 点击多选范围外的组件，使用 selectComponent 方法（支持 Ctrl+点击）
+          console.log('点击多选范围外的组件')
+          selectComponent(component, event)
           return
         }
       } else {
-        // 没有多选状态，正常选中组件
+        // 没有多选状态，使用 selectComponent 方法（支持 Ctrl+点击）
         console.log('选中单个组件')
-        designStore.selectComponent(component)
+        selectComponent(component, event)
         return
       }
     }
@@ -712,8 +714,32 @@ const handleCanvasMouseUp = (event: MouseEvent) => {
   }
 }
 
+// 处理组件点击
+const handleComponentClick = (event: MouseEvent, component: any) => {
+  console.log('=== 组件点击事件 ===')
+  console.log('组件ID:', component.id)
+  console.log('组件类型:', component.type)
+  console.log('Ctrl键状态:', event.ctrlKey)
+  console.log('Meta键状态:', event.metaKey)
+  console.log('当前选中组件:', selectedComponent.value?.id)
+  console.log('当前多选组件:', selectedComponents.value)
+  
+  // 调用 composable 中的 selectComponent 方法
+  selectComponent(component, event)
+  
+  console.log('点击后选中组件:', selectedComponent.value?.id)
+  console.log('点击后多选组件:', selectedComponents.value)
+  console.log('=== 组件点击事件结束 ===')
+}
+
 // 处理组件鼠标按下
 const handleComponentMouseDown = (event: MouseEvent, component: any) => {
+  // 如果按住了Ctrl键，不启动拖拽，让点击事件处理选择逻辑
+  if (event.ctrlKey || event.metaKey) {
+    console.log('Ctrl+鼠标按下，跳过拖拽逻辑')
+    return
+  }
+  
   // 如果当前组件在多选中，启动多选拖拽
   if (selectedComponents.value.includes(component.id) && selectedComponents.value.length > 1) {
     startMultiDrag(event)

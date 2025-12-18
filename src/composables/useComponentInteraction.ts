@@ -282,9 +282,87 @@ export function useComponentInteraction() {
   }
 
   // 选择组件
-  const selectComponent = (component: any) => {
-    if (!component.locked) {
+  const selectComponent = (component: any, event?: MouseEvent) => {
+    if (component.locked) return
+    
+    // 检查是否按住了 Ctrl 键（或 Mac 上的 Cmd 键）
+    const isCtrlPressed = event && (event.ctrlKey || event.metaKey)
+    
+    if (process.env.NODE_ENV === 'development') {
+      console.log('selectComponent:', {
+        componentId: component.id,
+        componentName: component.name || component.type,
+        isCtrlPressed,
+        currentSelectedComponents: designStore.selectedComponents,
+        currentSelectedComponent: designStore.selectedComponent?.id
+      })
+    }
+    
+    if (isCtrlPressed) {
+      // Ctrl+点击：累加选择模式
+      let newSelection = [...designStore.selectedComponents]
+      const componentId = component.id
+      
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Ctrl+点击开始:', {
+          componentId,
+          currentSelectedComponents: designStore.selectedComponents,
+          currentSelectedComponent: designStore.selectedComponent?.id,
+          newSelectionStart: newSelection
+        })
+      }
+      
+      // 如果当前有单选组件且多选列表为空，先将单选组件加入多选列表
+      if (designStore.selectedComponent && 
+          designStore.selectedComponents.length === 0) {
+        newSelection.push(designStore.selectedComponent.id)
+        
+        if (process.env.NODE_ENV === 'development') {
+          console.log('将单选组件加入多选:', {
+            singleSelectedId: designStore.selectedComponent.id,
+            newSelection
+          })
+        }
+      }
+      
+      if (newSelection.includes(componentId)) {
+        // 如果组件已在多选中，移除它
+        newSelection = newSelection.filter(id => id !== componentId)
+        
+        if (process.env.NODE_ENV === 'development') {
+          console.log('Ctrl+点击：从多选中移除组件', { componentId, newSelection })
+        }
+        
+        if (newSelection.length === 0) {
+          // 如果没有选中的组件了，清除所有选择
+          designStore.clearMultiSelection()
+          designStore.selectComponent(null)
+        } else if (newSelection.length === 1) {
+          // 如果只剩一个组件，切换回单选模式
+          const remainingComponent = designStore.components.find(c => c.id === newSelection[0])
+          if (remainingComponent) {
+            designStore.selectComponent(remainingComponent)
+          }
+        } else {
+          // 更新多选
+          designStore.setMultiSelection(newSelection)
+        }
+      } else {
+        // 如果组件不在多选中，添加它
+        newSelection.push(componentId)
+        designStore.setMultiSelection(newSelection)
+        
+        if (process.env.NODE_ENV === 'development') {
+          console.log('Ctrl+点击：添加组件到多选', { componentId, newSelection })
+        }
+      }
+    } else {
+      // 普通点击：单选模式
       designStore.selectComponent(component)
+      
+      if (process.env.NODE_ENV === 'development') {
+        console.log('普通点击：单选组件', { componentId: component.id })
+      }
     }
   }
 

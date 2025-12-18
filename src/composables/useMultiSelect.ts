@@ -83,9 +83,7 @@ export function useMultiSelect() {
     selectionEnd.value = { x, y }
     selectedComponents.value = []
     
-    // 清除之前的选择状态
-    designStore.clearMultiSelection()
-    designStore.selectComponent(null)
+    // 开始框选时不清除现有选择，让框选结果决定最终选择
     
     return true
   }
