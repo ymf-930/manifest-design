@@ -1,0 +1,307 @@
+<template>
+  <div class="property-panel">
+    <div v-if="!selectedComponent" class="canvas-settings">
+      <a-collapse v-model:activeKey="canvasActiveKeys" ghost>
+        <a-collapse-panel key="canvas" header="画布设置">
+          <a-form layout="vertical" size="small">
+            <a-form-item label="页面尺寸">
+              <a-select v-model:value="pageSize" @change="handlePageSizeChange" show-search>
+                <a-select-opt-group label="常用标签尺寸">
+                  <a-select-option value="label-40x30">标签 40×30mm (常用商品标签)</a-select-option>
+                  <a-select-option value="label-50x30">标签 50×30mm (价格标签)</a-select-option>
+                  <a-select-option value="label-60x40">标签 60×40mm (物流标签)</a-select-option>
+                  <a-select-option value="label-70x50">标签 70×50mm (大型标签)</a-select-option>
+                  <a-select-option value="label-100x50">标签 100×50mm (快递标签)</a-select-option>
+                  <a-select-option value="label-100x100">标签 100×100mm (正方形标签)</a-select-option>
+                </a-select-opt-group>
+                <a-select-opt-group label="热敏纸尺寸">
+                  <a-select-option value="thermal-40x30">热敏纸 40×30mm</a-select-option>
+                  <a-select-option value="thermal-50x30">热敏纸 50×30mm</a-select-option>
+                  <a-select-option value="thermal-60x40">热敏纸 60×40mm</a-select-option>
+                  <a-select-option value="thermal-80x50">热敏纸 80×50mm</a-select-option>
+                  <a-select-option value="thermal-100x70">热敏纸 100×70mm</a-select-option>
+                </a-select-opt-group>
+                <a-select-opt-group label="票据尺寸">
+                  <a-select-option value="receipt-58">小票 58mm (宽度)</a-select-option>
+                  <a-select-option value="receipt-80">小票 80mm (宽度)</a-select-option>
+                  <a-select-option value="ticket-100x50">门票 100×50mm</a-select-option>
+                  <a-select-option value="ticket-120x60">门票 120×60mm</a-select-option>
+                </a-select-opt-group>
+                <a-select-opt-group label="条码标签">
+                  <a-select-option value="barcode-40x20">条码标签 40×20mm</a-select-option>
+                  <a-select-option value="barcode-50x25">条码标签 50×25mm</a-select-option>
+                  <a-select-option value="barcode-60x30">条码标签 60×30mm</a-select-option>
+                  <a-select-option value="barcode-80x40">条码标签 80×40mm</a-select-option>
+                </a-select-opt-group>
+                <a-select-opt-group label="标准纸张">
+                  <a-select-option value="A4">A4 (210×297mm)</a-select-option>
+                  <a-select-option value="A5">A5 (148×210mm)</a-select-option>
+                  <a-select-option value="A6">A6 (105×148mm)</a-select-option>
+                </a-select-opt-group>
+                <a-select-opt-group label="其他">
+                  <a-select-option value="custom">自定义尺寸</a-select-option>
+                </a-select-opt-group>
+              </a-select>
+            </a-form-item>
+            
+            <a-row :gutter="8">
+              <a-col :span="12">
+                <a-form-item label="宽度(mm)">
+                  <a-input-number
+                    v-model:value="canvasConfig.width"
+                    :min="10"
+                    :max="1000"
+                    @change="updateCanvasConfig"
+                  />
+                </a-form-item>
+              </a-col>
+              <a-col :span="12">
+                <a-form-item label="高度(mm)">
+                  <a-input-number
+                    v-model:value="canvasConfig.height"
+                    :min="10"
+                    :max="1000"
+                    @change="updateCanvasConfig"
+                  />
+                </a-form-item>
+              </a-col>
+            </a-row>
+            
+            <a-form-item label="显示选项">
+              <a-space direction="vertical">
+                <a-checkbox 
+                  v-model:checked="canvasConfig.showGrid"
+                  @change="updateCanvasConfig"
+                >
+                  显示网格
+                </a-checkbox>
+                <a-checkbox 
+                  v-model:checked="canvasConfig.showRuler"
+                  @change="updateCanvasConfig"
+                >
+                  显示标尺
+                </a-checkbox>
+              </a-space>
+            </a-form-item>
+
+          </a-form>
+        </a-collapse-panel>
+      </a-collapse>
+    </div>
+    
+    <div v-else class="property-content">
+      <a-collapse v-model:activeKey="activeKeys" ghost>
+        <!-- 基础属性 -->
+        <a-collapse-panel key="basic" header="基础属性">
+          <a-form layout="vertical" size="small">
+            <a-row :gutter="8">
+              <a-col :span="12">
+                <a-form-item label="X坐标">
+                  <a-input-number
+                    v-model:value="selectedComponent.x"
+                    :min="0"
+                    :max="canvasConfig.width - selectedComponent.width"
+                    :step="0.1"
+                    size="small"
+                    @change="updateComponent"
+                  />
+                </a-form-item>
+              </a-col>
+              <a-col :span="12">
+                <a-form-item label="Y坐标">
+                  <a-input-number
+                    v-model:value="selectedComponent.y"
+                    :min="0"
+                    :max="canvasConfig.height - selectedComponent.height"
+                    :step="0.1"
+                    size="small"
+                    @change="updateComponent"
+                  />
+                </a-form-item>
+              </a-col>
+            </a-row>
+            
+            <a-row :gutter="8">
+              <a-col :span="12">
+                <a-form-item label="宽度">
+                  <a-input-number
+                    v-model:value="selectedComponent.width"
+                    :min="1"
+                    :step="0.1"
+                    size="small"
+                    @change="updateComponent"
+                  />
+                </a-form-item>
+              </a-col>
+              <a-col :span="12">
+                <a-form-item label="高度">
+                  <a-input-number
+                    v-model:value="selectedComponent.height"
+                    :min="1"
+                    :step="0.1"
+                    size="small"
+                    @change="updateComponent"
+                  />
+                </a-form-item>
+              </a-col>
+            </a-row>
+            
+            <a-form-item label="旋转角度">
+              <a-slider
+                v-model:value="selectedComponent.rotation"
+                :min="-180"
+                :max="180"
+                :step="1"
+                @change="updateComponent"
+              />
+            </a-form-item>
+            
+            <a-form-item label="透明度">
+              <a-slider
+                v-model:value="selectedComponent.opacity"
+                :min="0"
+                :max="1"
+                :step="0.01"
+                @change="updateComponent"
+              />
+            </a-form-item>
+          </a-form>
+        </a-collapse-panel>
+        
+        <!-- 样式属性 -->
+        <a-collapse-panel key="style" header="样式属性">
+          <component 
+            :is="getPropertyEditor(selectedComponent.type)"
+            :component="selectedComponent"
+            @update="updateComponent"
+          />
+        </a-collapse-panel>
+      </a-collapse>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useDesignStore } from '@/stores'
+import TextPropertyEditor from './property-editors/TextPropertyEditor.vue'
+import ImagePropertyEditor from './property-editors/ImagePropertyEditor.vue'
+import BarcodePropertyEditor from './property-editors/BarcodePropertyEditor.vue'
+import QrcodePropertyEditor from './property-editors/QrcodePropertyEditor.vue'
+import TablePropertyEditor from './property-editors/TablePropertyEditor.vue'
+import ShapePropertyEditor from './property-editors/ShapePropertyEditor.vue'
+
+const designStore = useDesignStore()
+const activeKeys = ref(['basic', 'style'])
+const canvasActiveKeys = ref(['canvas'])
+const pageSize = ref('label-60x40') // 默认使用常用物流标签尺寸
+
+// 计算属性
+const selectedComponent = computed(() => designStore.selectedComponent)
+const canvasConfig = computed(() => designStore.canvasConfig)
+
+// 属性编辑器映射
+const editorMap: Record<string, any> = {
+  text: TextPropertyEditor,
+  image: ImagePropertyEditor,
+  barcode: BarcodePropertyEditor,
+  qrcode: QrcodePropertyEditor,
+  table: TablePropertyEditor,
+  line: ShapePropertyEditor,
+  rectangle: ShapePropertyEditor,
+  circle: ShapePropertyEditor
+}
+
+// 获取属性编辑器
+const getPropertyEditor = (type: string) => {
+  return editorMap[type] || TextPropertyEditor
+}
+
+// 更新组件
+const updateComponent = () => {
+  if (selectedComponent.value) {
+    // 触发更新，这里可以添加防抖逻辑
+    designStore.updateComponent(selectedComponent.value.id, {
+      ...selectedComponent.value
+    })
+  }
+}
+
+// 更新画布配置
+const updateCanvasConfig = () => {
+  designStore.updateCanvasConfig({
+    ...canvasConfig.value
+  })
+}
+
+// 处理页面尺寸变化
+const handlePageSizeChange = (size: string) => {
+  const sizes: Record<string, { width: number; height: number }> = {
+    // 常用标签尺寸
+    'label-40x30': { width: 40, height: 30 },
+    'label-50x30': { width: 50, height: 30 },
+    'label-60x40': { width: 60, height: 40 },
+    'label-70x50': { width: 70, height: 50 },
+    'label-100x50': { width: 100, height: 50 },
+    'label-100x100': { width: 100, height: 100 },
+    
+    // 热敏纸尺寸
+    'thermal-40x30': { width: 40, height: 30 },
+    'thermal-50x30': { width: 50, height: 30 },
+    'thermal-60x40': { width: 60, height: 40 },
+    'thermal-80x50': { width: 80, height: 50 },
+    'thermal-100x70': { width: 100, height: 70 },
+    
+    // 票据尺寸
+    'receipt-58': { width: 58, height: 100 },
+    'receipt-80': { width: 80, height: 100 },
+    'ticket-100x50': { width: 100, height: 50 },
+    'ticket-120x60': { width: 120, height: 60 },
+    
+    // 条码标签
+    'barcode-40x20': { width: 40, height: 20 },
+    'barcode-50x25': { width: 50, height: 25 },
+    'barcode-60x30': { width: 60, height: 30 },
+    'barcode-80x40': { width: 80, height: 40 },
+    
+    // 标准纸张
+    A4: { width: 210, height: 297 },
+    A5: { width: 148, height: 210 },
+    A6: { width: 105, height: 148 }
+  }
+  
+  if (sizes[size]) {
+    designStore.updateCanvasConfig(sizes[size])
+  }
+}
+</script>
+
+<style lang="less" scoped>
+.property-panel {
+  height: 100%;
+  padding: 16px;
+  overflow-y: auto;
+  
+  .no-selection {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .property-content {
+    :deep(.ant-form-item) {
+      margin-bottom: 12px;
+    }
+    
+    :deep(.ant-form-item-label) {
+      padding-bottom: 2px;
+      
+      > label {
+        font-size: 12px;
+        color: @text-color-secondary;
+      }
+    }
+  }
+}
+</style>

@@ -1,0 +1,260 @@
+import { ref, computed } from 'vue'
+import { useDesignStore } from '@/stores'
+
+export function useComponentInteraction() {
+  const designStore = useDesignStore()
+  
+  // 拖拽状态
+  const isDragging = ref(false)
+  const isResizing = ref(false)
+  const dragStart = ref({ x: 0, y: 0 })
+  const componentStart = ref({ x: 0, y: 0, width: 0, height: 0 })
+  const resizeDirection = ref('')
+
+  // 计算属性
+  const selectedComponent = computed(() => designStore.selectedComponent)
+  const canvasConfig = computed(() => designStore.canvasConfig)
+
+  // 开始拖拽组件
+  const startDragComponent = (event: MouseEvent, component: any) => {
+    if (component.locked) return
+    
+    event.stopPropagation()
+    isDragging.value = true
+    dragStart.value = { x: event.clientX, y: event.clientY }
+    componentStart.value = { 
+      x: component.x, 
+      y: component.y,
+      width: component.width,
+      height: component.height
+    }
+    
+    designStore.selectComponent(component)
+    
+    document.addEventListener('mousemove', handleDragMove)
+    document.addEventListener('mouseup', handleDragEnd)
+  }
+
+  // 拖拽移动
+  const handleDragMove = (event: MouseEvent) => {
+    if (!isDragging.value && !isResizing.value) return
+    if (!selectedComponent.value) return
+
+    const deltaX = (event.clientX - dragStart.value.x) / canvasConfig.value.zoom
+    const deltaY = (event.clientY - dragStart.value.y) / canvasConfig.value.zoom
+    
+    if (isDragging.value) {
+      // 移动组件
+      const newX = componentStart.value.x + deltaX * 0.264583 // px to mm
+      const newY = componentStart.value.y + deltaY * 0.264583
+      
+      const constrainedX = Math.max(0, Math.min(newX, canvasConfig.value.width - selectedComponent.value.width))
+      const constrainedY = Math.max(0, Math.min(newY, canvasConfig.value.height - selectedComponent.value.height))
+      
+      designStore.updateComponent(selectedComponent.value.id, {
+        x: constrainedX,
+        y: constrainedY
+      })
+    } else if (isResizing.value) {
+      // 调整大小
+      handleResize(deltaX, deltaY)
+    }
+  }
+
+  // 拖拽结束
+  const handleDragEnd = () => {
+    isDragging.value = false
+    isResizing.value = false
+    resizeDirection.value = ''
+    
+    document.removeEventListener('mousemove', handleDragMove)
+    document.removeEventListener('mouseup', handleDragEnd)
+  }
+
+  // 开始调整大小
+  const startResize = (event: MouseEvent, direction: string) => {
+    if (!selectedComponent.value || selectedComponent.value.locked) return
+    
+    event.stopPropagation()
+    isResizing.value = true
+    resizeDirection.value = direction
+    dragStart.value = { x: event.clientX, y: event.clientY }
+    componentStart.value = {
+      x: selectedComponent.value.x,
+      y: selectedComponent.value.y,
+      width: selectedComponent.value.width,
+      height: selectedComponent.value.height
+    }
+    
+    document.addEventListener('mousemove', handleDragMove)
+    document.addEventListener('mouseup', handleDragEnd)
+  }
+
+  // 处理调整大小
+  const handleResize = (deltaX: number, deltaY: number) => {
+    if (!selectedComponent.value) return
+    
+    const mmDeltaX = deltaX * 0.264583
+    const mmDeltaY = deltaY * 0.264583
+    
+    let newX = componentStart.value.x
+    let newY = componentStart.value.y
+    let newWidth = componentStart.value.width
+    let newHeight = componentStart.value.height
+    
+    // 检查是否是二维码组件，需要等比例缩放
+    const isQRCode = selectedComponent.value.type === 'qrcode'
+    
+    if (isQRCode) {
+      // 二维码等比例缩放
+      let scaleFactor = 1
+      
+      switch (resizeDirection.value) {
+        case 'nw':
+          scaleFactor = Math.max(
+            (componentStart.value.width - mmDeltaX) / componentStart.value.width,
+            (componentStart.value.height - mmDeltaY) / componentStart.value.height
+          )
+          newWidth = componentStart.value.width * scaleFactor
+          newHeight = componentStart.value.height * scaleFactor
+          newX = componentStart.value.x + (componentStart.value.width - newWidth)
+          newY = componentStart.value.y + (componentStart.value.height - newHeight)
+          break
+        case 'ne':
+          scaleFactor = Math.max(
+            (componentStart.value.width + mmDeltaX) / componentStart.value.width,
+            (componentStart.value.height - mmDeltaY) / componentStart.value.height
+          )
+          newWidth = componentStart.value.width * scaleFactor
+          newHeight = componentStart.value.height * scaleFactor
+          newY = componentStart.value.y + (componentStart.value.height - newHeight)
+          break
+        case 'sw':
+          scaleFactor = Math.max(
+            (componentStart.value.width - mmDeltaX) / componentStart.value.width,
+            (componentStart.value.height + mmDeltaY) / componentStart.value.height
+          )
+          newWidth = componentStart.value.width * scaleFactor
+          newHeight = componentStart.value.height * scaleFactor
+          newX = componentStart.value.x + (componentStart.value.width - newWidth)
+          break
+        case 'se':
+          scaleFactor = Math.max(
+            (componentStart.value.width + mmDeltaX) / componentStart.value.width,
+            (componentStart.value.height + mmDeltaY) / componentStart.value.height
+          )
+          newWidth = componentStart.value.width * scaleFactor
+          newHeight = componentStart.value.height * scaleFactor
+          break
+        case 'n':
+        case 's':
+        case 'w':
+        case 'e':
+          // 对于边缘控制点，使用较大的变化量
+          const deltaSize = Math.max(Math.abs(mmDeltaX), Math.abs(mmDeltaY))
+          if (resizeDirection.value === 'n' || resizeDirection.value === 's') {
+            scaleFactor = (componentStart.value.height + (resizeDirection.value === 's' ? mmDeltaY : -mmDeltaY)) / componentStart.value.height
+          } else {
+            scaleFactor = (componentStart.value.width + (resizeDirection.value === 'e' ? mmDeltaX : -mmDeltaX)) / componentStart.value.width
+          }
+          newWidth = componentStart.value.width * scaleFactor
+          newHeight = componentStart.value.height * scaleFactor
+          if (resizeDirection.value === 'n') {
+            newY = componentStart.value.y + (componentStart.value.height - newHeight)
+          } else if (resizeDirection.value === 'w') {
+            newX = componentStart.value.x + (componentStart.value.width - newWidth)
+          }
+          break
+      }
+    } else {
+      // 其他组件自由缩放
+      switch (resizeDirection.value) {
+        case 'nw':
+          newX = componentStart.value.x + mmDeltaX
+          newY = componentStart.value.y + mmDeltaY
+          newWidth = componentStart.value.width - mmDeltaX
+          newHeight = componentStart.value.height - mmDeltaY
+          break
+        case 'ne':
+          newY = componentStart.value.y + mmDeltaY
+          newWidth = componentStart.value.width + mmDeltaX
+          newHeight = componentStart.value.height - mmDeltaY
+          break
+        case 'sw':
+          newX = componentStart.value.x + mmDeltaX
+          newWidth = componentStart.value.width - mmDeltaX
+          newHeight = componentStart.value.height + mmDeltaY
+          break
+        case 'se':
+          newWidth = componentStart.value.width + mmDeltaX
+          newHeight = componentStart.value.height + mmDeltaY
+          break
+        case 'n':
+          newY = componentStart.value.y + mmDeltaY
+          newHeight = componentStart.value.height - mmDeltaY
+          break
+        case 's':
+          newHeight = componentStart.value.height + mmDeltaY
+          break
+        case 'w':
+          newX = componentStart.value.x + mmDeltaX
+          newWidth = componentStart.value.width - mmDeltaX
+          break
+        case 'e':
+          newWidth = componentStart.value.width + mmDeltaX
+          break
+      }
+    }
+    
+    // 限制最小尺寸（根据组件类型设置不同的最小尺寸）
+    const minSizes: Record<string, { width: number; height: number }> = {
+      barcode: { width: 10, height: 3 },  // 条形码可以很矮
+      qrcode: { width: 5, height: 5 },    // 二维码需要保持正方形
+      line: { width: 1, height: 0.5 },    // 线条可以很细
+      text: { width: 5, height: 2 },      // 文本最小尺寸
+      default: { width: 5, height: 5 }    // 其他组件默认最小尺寸
+    }
+    
+    const componentType = selectedComponent.value?.type || 'default'
+    const minSize = minSizes[componentType] || minSizes.default
+    
+    newWidth = Math.max(minSize.width, newWidth)
+    newHeight = Math.max(minSize.height, newHeight)
+    
+    // 限制边界
+    newX = Math.max(0, Math.min(newX, canvasConfig.value.width - newWidth))
+    newY = Math.max(0, Math.min(newY, canvasConfig.value.height - newHeight))
+    
+    designStore.updateComponent(selectedComponent.value.id, {
+      x: newX,
+      y: newY,
+      width: newWidth,
+      height: newHeight
+    })
+  }
+
+  // 选择组件
+  const selectComponent = (component: any) => {
+    if (!component.locked) {
+      designStore.selectComponent(component)
+    }
+  }
+
+  // 点击画布
+  const handleCanvasClick = (event: MouseEvent) => {
+    // 如果点击的是画布本身，取消选择
+    if (event.target === event.currentTarget) {
+      designStore.selectComponent(null)
+    }
+  }
+
+  return {
+    isDragging,
+    isResizing,
+    selectedComponent,
+    startDragComponent,
+    startResize,
+    selectComponent,
+    handleCanvasClick
+  }
+}
