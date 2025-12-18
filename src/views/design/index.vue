@@ -19,6 +19,13 @@
             </template>
           </a-button>
         </a-tooltip>
+        <a-tooltip title="导入JSON配置">
+          <a-button @click="importJSON">
+            <template #icon>
+              <ImportOutlined />
+            </template>
+          </a-button>
+        </a-tooltip>
         <a-tooltip title="保存模板">
           <a-button @click="saveTemplate">
             <template #icon>
@@ -396,7 +403,8 @@ import {
   CodeOutlined,
   FullscreenOutlined,
   FullscreenExitOutlined,
-  CloseOutlined
+  CloseOutlined,
+  ImportOutlined
 } from '@ant-design/icons-vue'
 import ComponentPanel from './components/ComponentPanel.vue'
 import LayerPanel from './components/LayerPanel.vue'
@@ -602,6 +610,92 @@ const openTemplate = () => {
   showTemplateDialog.value = true
 }
 
+// 导入JSON配置
+const importJSON = () => {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = '.json'
+  input.onchange = (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0]
+    if (file) {
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        try {
+          const jsonData = JSON.parse(e.target?.result as string)
+          loadJSONConfig(jsonData)
+        } catch (error) {
+          console.error('JSON解析失败:', error)
+          message.error('JSON文件格式错误，请检查文件内容')
+        }
+      }
+      reader.readAsText(file)
+    }
+  }
+  input.click()
+}
+
+// 加载JSON配置到设计器
+const loadJSONConfig = (jsonData: any) => {
+  try {
+    // 检查是否是导出的配置格式 { components, canvasConfig }
+    if (jsonData.components && jsonData.canvasConfig) {
+      // 直接使用导出的格式
+      designStore.components.splice(0) // 清空现有组件
+      designStore.components.push(...(jsonData.components || []))
+      designStore.updateCanvasConfig(jsonData.canvasConfig)
+      
+      // 清除选择和历史
+      designStore.selectComponent(null)
+      designStore.clearMultiSelection()
+      
+      message.success('JSON配置导入成功')
+      return
+    }
+    
+    // 检查是否是模板格式 { name, data, ... }
+    if (jsonData.data && Array.isArray(jsonData.data)) {
+      // 转换模板格式为配置格式
+      const templateData = {
+        components: jsonData.data,
+        canvasConfig: jsonData.canvasConfig || {
+          width: 60,
+          height: 40,
+          unit: 'mm',
+          zoom: 1,
+          showGrid: true,
+          showRuler: true
+        }
+      }
+      loadJSONConfig(templateData)
+      return
+    }
+    
+    // 检查是否直接是组件数组
+    if (Array.isArray(jsonData)) {
+      const configData = {
+        components: jsonData,
+        canvasConfig: {
+          width: 60,
+          height: 40,
+          unit: 'mm',
+          zoom: 1,
+          showGrid: true,
+          showRuler: true
+        }
+      }
+      loadJSONConfig(configData)
+      return
+    }
+    
+    // 如果都不匹配，提示格式错误
+    message.error('不支持的JSON格式，请确保文件包含有效的配置数据')
+    
+  } catch (error) {
+    console.error('加载JSON配置失败:', error)
+    message.error('加载配置失败，请检查JSON格式')
+  }
+}
+
 // 处理导出
 const handleExport = (info: { key: string }) => {
   const key = String(info.key)
@@ -618,6 +712,11 @@ const handleExport = (info: { key: string }) => {
 // 导出为JSON
 const exportAsJSON = () => {
   const data = {
+    // 添加元数据，便于识别
+    _type: 'design-config',
+    _version: '1.0',
+    _exportTime: new Date().toISOString(),
+    // 核心配置数据
     components: designStore.components,
     canvasConfig: designStore.canvasConfig,
   }
@@ -626,7 +725,7 @@ const exportAsJSON = () => {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `template_${Date.now()}.json`
+  a.download = `design-config_${Date.now()}.json`
   a.click()
   URL.revokeObjectURL(url)
 }
