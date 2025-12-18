@@ -285,11 +285,13 @@ const handleZoomSliderChange = (value: number | number[]) => {
 // 画布样式
 const canvasWrapperStyle = computed(() => {
   const offset = canvasConfig.value.showRuler ? '20px' : '0px'
+  const zoom = canvasConfig.value.zoom || 1
   return {
-    transform: `scale(${canvasConfig.value.zoom})`,
+    transform: `scale(${zoom})`,
     transformOrigin: 'top left',
     marginTop: offset,
-    marginLeft: offset
+    marginLeft: offset,
+    '--canvas-zoom': zoom.toString()
   }
 })
 
@@ -298,7 +300,6 @@ const canvasStyle = computed(() => ({
   height: `${canvasConfig.value.height}mm`,
   backgroundColor: '#ffffff',
   position: 'relative' as const,
-  border: '1px solid #ddd',
   boxShadow: '0 0 10px rgba(0,0,0,0.1)'
 }))
 
@@ -483,9 +484,19 @@ const handleWheel = (event: WheelEvent) => {
     right: 0;
     bottom: 0;
     background-image: 
-      linear-gradient(to right, #f0f0f0 1px, transparent 1px),
-      linear-gradient(to bottom, #f0f0f0 1px, transparent 1px);
-    background-size: 2mm 2mm;
+      /* 大网格 - 深色粗线 */
+      linear-gradient(to right, #e8e8e8 0.25px, transparent 0.25px),
+      linear-gradient(to bottom, #e8e8e8 0.25px, transparent 0.25px),
+      /* 小网格 - 浅色细线 */
+      linear-gradient(to right, #f5f5f5 0.1px, transparent 0.1px),
+      linear-gradient(to bottom, #f5f5f5 0.1px, transparent 0.1px);
+    background-size: 
+      /* 大网格尺寸 - 每5个小网格一个大网格 */
+      calc(15mm / var(--canvas-zoom, 1)) calc(15mm / var(--canvas-zoom, 1)),
+      calc(15mm / var(--canvas-zoom, 1)) calc(15mm / var(--canvas-zoom, 1)),
+      /* 小网格尺寸 */
+      calc(3mm / var(--canvas-zoom, 1)) calc(3mm / var(--canvas-zoom, 1)),
+      calc(3mm / var(--canvas-zoom, 1)) calc(3mm / var(--canvas-zoom, 1));
     pointer-events: none;
   }
 }
