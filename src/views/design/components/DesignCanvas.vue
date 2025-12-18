@@ -9,7 +9,7 @@
       <div 
         class="canvas"
         :style="canvasStyle"
-        @click="handleCanvasClick"
+        @click="handleCanvasClickWithSelection"
         @contextmenu="handleCanvasRightClick"
         @drop="handleCanvasDrop"
         @dragover.prevent
@@ -27,14 +27,10 @@
           :data-component-id="component.id"
           :data-component-type="component.type"
           class="canvas-component"
-          :class="{ 
-            selected: selectedComponent?.id === component.id && !previewMode,
-            locked: component.locked,
-            preview: previewMode
-          }"
+          :class="getComponentClass(component)"
           :style="getComponentStyle(component)"
           @click.stop="!previewMode && selectComponent(component)"
-          @mousedown="!previewMode && startDragComponent($event, component)"
+          @mousedown="!previewMode && handleComponentMouseDown($event, component)"
           @contextmenu.stop.prevent="!previewMode && handleComponentRightClick($event, component)"
         >
           <!-- 组件内容 -->
@@ -49,7 +45,7 @@
           
           <!-- 选中状态的控制点 -->
           <div 
-            v-if="selectedComponent?.id === component.id && !component.locked && !previewMode"
+            v-if="(selectedComponent?.id === component.id || selectedComponents.includes(component.id)) && !component.locked && !previewMode"
             class="selection-handles"
             :class="{ 
               'line-handles': component.type === 'horizontal-line' || component.type === 'vertical-line',
@@ -137,6 +133,16 @@
           class="selection-box"
           :style="selectionBoxStyle"
         ></div>
+        
+        <!-- 多选组件的统一拖拽区域 -->
+        <div 
+          v-if="selectedComponents.length > 1 && !previewMode"
+          class="multi-selection-area"
+          :style="multiSelectionAreaStyle"
+          @mousedown="startMultiDrag"
+        >
+          <div class="multi-selection-border" :style="multiSelectionBorderStyle"></div>
+        </div>
       </div>
     </div>
 
@@ -231,21 +237,101 @@ const {
 
 const {
   isSelecting,
+  justFinishedSelection,
   selectionBoxStyle,
   startSelection,
   updateSelection,
-  endSelection
+  endSelection,
+  clearSelection
 } = useMultiSelect()
 
 // 计算属性
 const canvasConfig = computed(() => designStore.canvasConfig)
 const components = computed(() => designStore.components)
 const selectedComponent = computed(() => designStore.selectedComponent)
+const selectedComponents = computed(() => {
+  console.log('DesignCanvas selectedComponents:', designStore.selectedComponents)
+  return designStore.selectedComponents
+})
 const previewMode = computed(() => designStore.previewMode)
 const visibleComponents = computed(() => 
   components.value.filter(c => c.visible)
 )
 const zoom = computed(() => canvasConfig.value.zoom || 1)
+
+// 计算多选组件的边界框
+const multiSelectionBounds = computed(() => {
+  if (selectedComponents.value.length <= 1) return null
+  
+  const selectedComps = components.value.filter(c => 
+    selectedComponents.value.includes(c.id)
+  )
+  
+  if (selectedComps.length === 0) return null
+  
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  
+  selectedComps.forEach(comp => {
+    minX = Math.min(minX, comp.x)
+    minY = Math.min(minY, comp.y)
+    maxX = Math.max(maxX, comp.x + comp.width)
+    maxY = Math.max(maxY, comp.y + comp.height)
+  })
+  
+  return {
+    left: minX,
+    top: minY,
+    right: maxX,
+    bottom: maxY,
+    width: maxX - minX,
+    height: maxY - minY
+  }
+})
+
+// 多选区域样式
+const multiSelectionAreaStyle = computed(() => {
+  const bounds = multiSelectionBounds.value
+  if (!bounds) return { display: 'none' }
+  
+  // 贴合组件边缘，不添加padding
+  return {
+    position: 'absolute' as const,
+    left: `${bounds.left}mm`,
+    top: `${bounds.top}mm`,
+    width: `${bounds.width}mm`,
+    height: `${bounds.height}mm`,
+    pointerEvents: 'all' as const,
+    zIndex: 999
+  }
+})
+
+// 多选区域边框样式（动态粗细）
+const multiSelectionBorderStyle = computed(() => {
+  const { width, height } = canvasConfig.value
+  const area = width * height
+  const currentZoom = zoom.value
+  
+  // 根据画布面积计算基础粗细
+  let baseBorderWidth = 1.5 // 默认1.5px，比单选稍粗
+  if (area <= 1500) baseBorderWidth = 1      // 超小画布
+  else if (area <= 3000) baseBorderWidth = 1.2  // 小画布
+  else if (area <= 6000) baseBorderWidth = 1.5  // 中等画布
+  else if (area <= 12000) baseBorderWidth = 1.8 // 大画布
+  else baseBorderWidth = 2                       // 超大画布
+  
+  // 根据缩放比例调整
+  const scaledBorderWidth = baseBorderWidth / Math.sqrt(currentZoom)
+  
+  // 限制最小和最大粗细
+  const finalBorderWidth = Math.max(1, Math.min(3, scaledBorderWidth))
+  
+  return {
+    borderWidth: `${finalBorderWidth}px`
+  }
+})
 
 // 计算选中框的动态粗细
 const selectionBorderWidth = computed(() => {
@@ -290,6 +376,91 @@ const handleOffset = computed(() => {
 
 // 缩放百分比（用于滑块）
 const zoomPercent = ref(100)
+
+// 多选拖拽状态
+const isMultiDragging = ref(false)
+const multiDragStart = ref({ x: 0, y: 0 })
+const multiDragComponentsStart = ref<Array<{ id: string, x: number, y: number }>>([])
+
+// 开始多选拖拽
+const startMultiDrag = (event: MouseEvent) => {
+  if (selectedComponents.value.length <= 1) return
+  
+  event.stopPropagation()
+  event.preventDefault()
+  
+  isMultiDragging.value = true
+  multiDragStart.value = { x: event.clientX, y: event.clientY }
+  
+  // 记录所有选中组件的初始位置
+  multiDragComponentsStart.value = components.value
+    .filter(c => selectedComponents.value.includes(c.id))
+    .map(c => ({ id: c.id, x: c.x, y: c.y }))
+  
+  console.log('开始多选拖拽，组件数量:', multiDragComponentsStart.value.length)
+  
+  document.addEventListener('mousemove', handleMultiDragMove)
+  document.addEventListener('mouseup', handleMultiDragEnd)
+}
+
+// 多选拖拽移动
+const handleMultiDragMove = (event: MouseEvent) => {
+  if (!isMultiDragging.value) return
+  
+  const deltaX = (event.clientX - multiDragStart.value.x) / canvasConfig.value.zoom
+  const deltaY = (event.clientY - multiDragStart.value.y) / canvasConfig.value.zoom
+  
+  // 转换为毫米单位
+  const mmDeltaX = deltaX * 0.264583
+  const mmDeltaY = deltaY * 0.264583
+  
+  // 更新所有选中组件的位置
+  multiDragComponentsStart.value.forEach(startPos => {
+    const component = components.value.find(c => c.id === startPos.id)
+    if (component) {
+      let newX = startPos.x + mmDeltaX
+      let newY = startPos.y + mmDeltaY
+      
+      // 边界约束
+      newX = Math.max(0, Math.min(newX, canvasConfig.value.width - component.width))
+      newY = Math.max(0, Math.min(newY, canvasConfig.value.height - component.height))
+      
+      // 临时更新位置
+      designStore.updateComponentTemp(component.id, { x: newX, y: newY })
+    }
+  })
+}
+
+// 多选拖拽结束
+const handleMultiDragEnd = () => {
+  if (!isMultiDragging.value) return
+  
+  console.log('多选拖拽结束')
+  
+  // 记录历史 - 批量更新
+  multiDragComponentsStart.value.forEach(startPos => {
+    const component = components.value.find(c => c.id === startPos.id)
+    if (component) {
+      const hasChanged = 
+        Math.abs(component.x - startPos.x) > 0.1 ||
+        Math.abs(component.y - startPos.y) > 0.1
+      
+      if (hasChanged) {
+        designStore.finishComponentUpdate(
+          component.id,
+          { x: startPos.x, y: startPos.y },
+          { x: component.x, y: component.y }
+        )
+      }
+    }
+  })
+  
+  isMultiDragging.value = false
+  multiDragComponentsStart.value = []
+  
+  document.removeEventListener('mousemove', handleMultiDragMove)
+  document.removeEventListener('mouseup', handleMultiDragEnd)
+}
 
 // 监听zoom变化，更新滑块
 watch(zoom, (newZoom) => {
@@ -357,6 +528,29 @@ const getComponentStyle = (component: any) => ({
   cursor: component.locked ? 'not-allowed' : 'move'
 })
 
+// 获取组件 CSS 类
+const getComponentClass = (component: any) => {
+  const isSingleSelected = selectedComponent.value?.id === component.id
+  const isMultiSelected = selectedComponents.value.includes(component.id)
+  const isSelected = (isSingleSelected || isMultiSelected) && !previewMode.value
+  
+  // 调试信息
+  console.log(`组件 ${component.id} 选中状态:`, {
+    isSingleSelected,
+    isMultiSelected,
+    isSelected,
+    selectedComponent: selectedComponent.value?.id,
+    selectedComponents: selectedComponents.value,
+    previewMode: previewMode.value
+  })
+  
+  return {
+    selected: isSelected,
+    locked: component.locked,
+    preview: previewMode.value
+  }
+}
+
 // 处理画布拖拽放置
 const handleCanvasDrop = (event: DragEvent) => {
   const canvasElement = event.currentTarget as HTMLElement
@@ -411,17 +605,91 @@ const handleComponentRightClick = (event: MouseEvent, component: any) => {
   showContextMenu(event, component)
 }
 
-// 处理画布鼠标按下（用于多选）
-const handleCanvasMouseDown = (event: MouseEvent) => {
-  // 检查是否点击在组件上
-  const target = event.target as Element
-  if (target.closest('.canvas-component')) {
-    return // 如果点击在组件上，不启动框选
+// 处理画布点击（重新设计的逻辑）
+const handleCanvasClickWithSelection = (event: MouseEvent) => {
+  console.log('=== 画布点击事件 ===')
+  console.log('justFinishedSelection:', justFinishedSelection.value)
+  console.log('isSelecting:', isSelecting.value)
+  console.log('selectedComponents:', selectedComponents.value.length)
+  
+  // 如果刚刚完成框选，忽略这次点击
+  if (justFinishedSelection.value) {
+    console.log('刚完成框选，忽略点击事件')
+    return
   }
   
+  // 检查点击目标
+  const target = event.target as Element
+  const clickedComponent = target.closest('.canvas-component')
+  const clickedMultiArea = target.closest('.multi-selection-area')
+  
+  console.log('点击目标分析:', {
+    clickedComponent: !!clickedComponent,
+    clickedMultiArea: !!clickedMultiArea,
+    targetClass: target.className
+  })
+  
+  // 情况1: 点击了组件
+  if (clickedComponent) {
+    const componentId = clickedComponent.getAttribute('data-component-id')
+    const component = components.value.find(c => c.id === componentId)
+    
+    if (component) {
+      // 如果当前有多选状态
+      if (selectedComponents.value.length > 1) {
+        // 如果点击的组件在多选范围内，保持多选
+        if (selectedComponents.value.includes(componentId)) {
+          console.log('点击多选范围内的组件，保持多选')
+          return
+        } else {
+          // 点击多选范围外的组件，切换到单选
+          console.log('点击多选范围外的组件，切换到单选')
+          designStore.selectComponent(component)
+          return
+        }
+      } else {
+        // 没有多选状态，正常选中组件
+        console.log('选中单个组件')
+        designStore.selectComponent(component)
+        return
+      }
+    }
+  }
+  
+  // 情况2: 点击了多选区域
+  if (clickedMultiArea) {
+    console.log('点击多选区域，保持多选')
+    return
+  }
+  
+  // 情况3: 点击了空白区域
+  console.log('点击空白区域，清除所有选择')
+  if (selectedComponents.value.length > 0) {
+    designStore.clearMultiSelection()
+  } else if (selectedComponent.value) {
+    designStore.selectComponent(null)
+  }
+}
+
+// 处理画布鼠标按下（用于多选）
+const handleCanvasMouseDown = (event: MouseEvent) => {
+  console.log('=== 画布鼠标按下 ===')
+  
+  // 检查是否点击在组件上或多选区域
+  const target = event.target as Element
+  const clickedComponent = target.closest('.canvas-component')
+  const clickedMultiArea = target.closest('.multi-selection-area')
+  
+  if (clickedComponent || clickedMultiArea) {
+    console.log('点击在组件或多选区域上，不启动框选')
+    return
+  }
+  
+  console.log('点击在空白区域，尝试启动框选')
   if (startSelection(event)) {
-    // 阻止默认行为
+    // 阻止默认行为和事件冒泡
     event.preventDefault()
+    event.stopPropagation()
   }
 }
 
@@ -433,9 +701,25 @@ const handleCanvasMouseMove = (event: MouseEvent) => {
 }
 
 // 处理画布鼠标抬起
-const handleCanvasMouseUp = () => {
+const handleCanvasMouseUp = (event: MouseEvent) => {
+  console.log('=== 画布鼠标抬起 ===', 'isSelecting:', isSelecting.value)
+  
   if (isSelecting.value) {
     endSelection()
+    // 阻止后续的click事件
+    event.preventDefault()
+    event.stopPropagation()
+  }
+}
+
+// 处理组件鼠标按下
+const handleComponentMouseDown = (event: MouseEvent, component: any) => {
+  // 如果当前组件在多选中，启动多选拖拽
+  if (selectedComponents.value.includes(component.id) && selectedComponents.value.length > 1) {
+    startMultiDrag(event)
+  } else {
+    // 否则启动单个组件拖拽
+    startDragComponent(event, component)
   }
 }
 
@@ -822,6 +1106,28 @@ const handleWheel = (event: WheelEvent) => {
   background-color: rgba(24, 144, 255, 0.1);
   pointer-events: none;
   z-index: 1000;
+}
+
+.multi-selection-area {
+  cursor: move;
+  
+  .multi-selection-border {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-style: dashed;
+    border-color: @primary-color;
+    background-color: rgba(24, 144, 255, 0.05);
+    border-radius: 2px;
+  }
+  
+  &:hover {
+    .multi-selection-border {
+      background-color: rgba(24, 144, 255, 0.1);
+    }
+  }
 }
 
 .context-menu-overlay {

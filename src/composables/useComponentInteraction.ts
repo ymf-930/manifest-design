@@ -292,7 +292,12 @@ export function useComponentInteraction() {
   const handleCanvasClick = (event: MouseEvent) => {
     // 如果点击的是画布本身，取消选择
     if (event.target === event.currentTarget) {
-      designStore.selectComponent(null)
+      // 检查是否有多选状态，如果有则清除多选，否则清除单选
+      if (designStore.selectedComponents.length > 0) {
+        designStore.clearMultiSelection()
+      } else {
+        designStore.selectComponent(null)
+      }
     }
   }
 

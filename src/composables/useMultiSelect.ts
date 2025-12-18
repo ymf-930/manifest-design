@@ -6,6 +6,7 @@ export function useMultiSelect() {
   
   // 选择框状态
   const isSelecting = ref(false)
+  const justFinishedSelection = ref(false)
   const selectionStart = ref({ x: 0, y: 0 })
   const selectionEnd = ref({ x: 0, y: 0 })
   const selectedComponents = ref<string[]>([])
@@ -55,11 +56,13 @@ export function useMultiSelect() {
 
     // 只有在空白区域才开始框选
     const target = event.target as HTMLElement
-    if (target.closest('.canvas-component')) {
+    if (target.closest('.canvas-component') || target.closest('.multi-selection-area')) {
       return false
     }
 
+    console.log('=== 开始框选 ===')
     isSelecting.value = true
+    justFinishedSelection.value = false // 重置标志
     
     // 获取画布元素（实际的画布，不是包装器）
     const canvas = document.querySelector('.canvas') as HTMLElement
@@ -79,6 +82,10 @@ export function useMultiSelect() {
     selectionStart.value = { x, y }
     selectionEnd.value = { x, y }
     selectedComponents.value = []
+    
+    // 清除之前的选择状态
+    designStore.clearMultiSelection()
+    designStore.selectComponent(null)
     
     return true
   }
@@ -127,6 +134,24 @@ export function useMultiSelect() {
       bottom: bottom * pxToMmY
     }
     
+    // 详细调试信息
+    if (process.env.NODE_ENV === 'development') {
+      console.log('=== 框选调试信息 ===')
+      console.log('画布信息:', {
+        canvasRect: { width: canvasRect.width, height: canvasRect.height },
+        zoom,
+        canvasConfig: { width: canvasConfig.width, height: canvasConfig.height },
+        canvasWidthPx,
+        canvasHeightPx,
+        pxToMmX,
+        pxToMmY
+      })
+      console.log('选择框坐标:', {
+        pixels: { left, top, right, bottom },
+        mm: selectionRect
+      })
+    }
+    
     // 检查哪些组件在选择框内
     const componentsInSelection = designStore.components.filter(component => {
       if (!component.visible) return false
@@ -144,11 +169,24 @@ export function useMultiSelect() {
         compTop < selectionRect.bottom
       )
       
-      // 调试信息
+      // 详细调试信息
       if (process.env.NODE_ENV === 'development') {
-        console.log(`组件 ${component.name}:`, {
-          component: { left: compLeft, top: compTop, right: compRight, bottom: compBottom },
+        console.log(`组件 ${component.name || component.type}:`, {
+          component: { 
+            left: compLeft, 
+            top: compTop, 
+            right: compRight, 
+            bottom: compBottom,
+            width: component.width,
+            height: component.height
+          },
           selection: selectionRect,
+          checks: {
+            'compRight > selectionRect.left': compRight > selectionRect.left,
+            'compLeft < selectionRect.right': compLeft < selectionRect.right,
+            'compBottom > selectionRect.top': compBottom > selectionRect.top,
+            'compTop < selectionRect.bottom': compTop < selectionRect.bottom
+          },
           isInSelection
         })
       }
@@ -157,12 +195,19 @@ export function useMultiSelect() {
     })
     
     selectedComponents.value = componentsInSelection.map(c => c.id)
+    
+    // 调试选中结果
+    if (process.env.NODE_ENV === 'development') {
+      console.log('选中的组件ID:', selectedComponents.value)
+      console.log('=== 框选调试结束 ===')
+    }
   }
 
   // 结束选择
   const endSelection = () => {
     if (!isSelecting.value) return
 
+    console.log('=== 框选结束 ===')
     isSelecting.value = false
     
     // 调试信息
@@ -174,9 +219,18 @@ export function useMultiSelect() {
       })
     }
     
-    // 如果选中了多个组件，更新 store
+    // 如果选中了组件，更新 store
     if (selectedComponents.value.length > 0) {
       designStore.setMultiSelection(selectedComponents.value)
+      
+      // 只有在真正选中了组件时才设置标志
+      justFinishedSelection.value = true
+      setTimeout(() => {
+        justFinishedSelection.value = false
+        console.log('justFinishedSelection 重置为 false')
+      }, 100)
+    } else {
+      console.log('框选未选中任何组件，不设置justFinishedSelection标志')
     }
   }
 
@@ -227,6 +281,7 @@ export function useMultiSelect() {
 
   return {
     isSelecting,
+    justFinishedSelection,
     selectionBoxStyle,
     selectedComponents,
     startSelection,
