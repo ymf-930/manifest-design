@@ -201,6 +201,7 @@ import { useContextMenu } from '@/composables/useContextMenu'
 import { useMultiSelect } from '@/composables/useMultiSelect'
 import CanvasRuler from './CanvasRuler.vue'
 import TextRenderer from './renderers/TextRenderer.vue'
+import InputRenderer from './renderers/InputRenderer.vue'
 import ImageRenderer from './renderers/ImageRenderer.vue'
 import BarcodeRenderer from './renderers/BarcodeRenderer.vue'
 import QrcodeRenderer from './renderers/QrcodeRenderer.vue'
@@ -304,6 +305,7 @@ const canvasStyle = computed(() => ({
 // 组件渲染器映射
 const rendererMap: Record<string, any> = {
   text: TextRenderer,
+  input: InputRenderer,
   image: ImageRenderer,
   barcode: BarcodeRenderer,
   qrcode: QrcodeRenderer,

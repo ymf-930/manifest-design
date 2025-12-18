@@ -54,7 +54,8 @@ import {
   TableOutlined,
   LineOutlined,
   BorderOutlined,
-  RadiusSettingOutlined
+  RadiusSettingOutlined,
+  FormOutlined
 } from '@ant-design/icons-vue'
 
 const designStore = useDesignStore()
@@ -64,6 +65,7 @@ const activeKeys = ref(['basic', 'advanced'])
 // 基础组件
 const basicComponents = [
   { type: 'text', name: '文本', icon: FontSizeOutlined },
+  { type: 'input', name: '输入框', icon: FormOutlined },
   { type: 'image', name: '图片', icon: PictureOutlined },
   { type: 'horizontal-line', name: '横线', icon: LineOutlined },
   { type: 'vertical-line', name: '竖线', icon: LineOutlined },
@@ -165,11 +167,33 @@ const getDefaultProps = (type: string) => {
   const defaults: Record<string, any> = {
     text: {
       content: '标签文本',
-      fontSize: 8,
+      fontSize: 3,
       fontFamily: 'Microsoft YaHei, Arial',
       fontWeight: 'normal',
       color: '#000000',
       textAlign: 'left'
+    },
+    input: {
+      content: '',
+      placeholder: '请输入内容',
+      showLabel: true,
+      label: '标签',
+      labelPosition: 'left',
+      fontSize: 1.8,
+      fontFamily: 'Microsoft YaHei, Arial',
+      color: '#000000',
+      backgroundColor: 'transparent',
+      borderWidth: 0.2,
+      borderColor: '#000000',
+      borderRadius: 0,
+      padding: 0.1,
+      textAlign: 'left',
+      labelFontSize: 1.8,
+      labelFontFamily: 'Microsoft YaHei, Arial',
+      labelColor: '#000000',
+      labelMargin: 0.3,
+      labelWidth: 8,
+      showUnderline: true
     },
     image: {
       src: '',
@@ -224,7 +248,8 @@ const getDefaultSize = (type: string) => {
   
   // 基础尺寸（适合小标签，进一步缩小）
   const baseSizes: Record<string, { width: number; height: number }> = {
-    text: { width: Math.min(20, canvasWidth * 0.4), height: 4 },        // 文本：更小的文字框
+    text: { width: Math.min(20, canvasWidth * 0.4), height: 3.5 },      // 文本：适合小字体的高度
+    input: { width: Math.min(25, canvasWidth * 0.5), height: 3 },       // 输入框：3mm高度
     image: { width: Math.min(12, canvasWidth * 0.25), height: Math.min(9, canvasHeight * 0.25) },      // 图片：更小尺寸
     barcode: { width: Math.min(18, canvasWidth * 0.35), height: 6 },    // 条形码：更紧凑
     qrcode: { width: Math.min(8, canvasWidth * 0.2), height: Math.min(8, canvasHeight * 0.2) },     // 二维码：更小

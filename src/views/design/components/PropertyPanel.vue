@@ -100,9 +100,7 @@
             <a-form-item label="组件ID" style="margin-bottom: 8px;">
               <a-input 
                 :value="selectedComponent.id" 
-                readonly 
-                size="small"
-                style="font-family: 'Courier New', monospace; font-size: 11px; color: #666;"
+                disabled 
               />
             </a-form-item>
             
@@ -212,6 +210,7 @@ import { computed, ref } from 'vue'
 import { useDesignStore } from '@/stores'
 import { debounce } from '@/utils'
 import TextPropertyEditor from './property-editors/TextPropertyEditor.vue'
+import InputPropertyEditor from './property-editors/InputPropertyEditor.vue'
 import ImagePropertyEditor from './property-editors/ImagePropertyEditor.vue'
 import BarcodePropertyEditor from './property-editors/BarcodePropertyEditor.vue'
 import QrcodePropertyEditor from './property-editors/QrcodePropertyEditor.vue'
@@ -230,6 +229,7 @@ const canvasConfig = computed(() => designStore.canvasConfig)
 // 属性编辑器映射
 const editorMap: Record<string, any> = {
   text: TextPropertyEditor,
+  input: InputPropertyEditor,
   image: ImagePropertyEditor,
   barcode: BarcodePropertyEditor,
   qrcode: QrcodePropertyEditor,
