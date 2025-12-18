@@ -100,6 +100,42 @@
 
         <a-divider type="vertical" />
 
+        <!-- 吸附工具组 -->
+        <a-button-group>
+          <a-tooltip title="切换网格吸附">
+            <a-button 
+              :type="snapConfig.gridSnap ? 'primary' : 'default'"
+              @click="toggleGridSnap"
+            >
+              <template #icon>
+                <BorderOutlined />
+              </template>
+            </a-button>
+          </a-tooltip>
+          <a-tooltip title="切换组件吸附">
+            <a-button 
+              :type="snapConfig.componentSnap ? 'primary' : 'default'"
+              @click="toggleComponentSnap"
+            >
+              <template #icon>
+                <GroupOutlined />
+              </template>
+            </a-button>
+          </a-tooltip>
+          <a-tooltip title="切换吸附功能">
+            <a-button 
+              :type="snapConfig.enabled ? 'primary' : 'default'"
+              @click="toggleSnap"
+            >
+              <template #icon>
+                <AimOutlined />
+              </template>
+            </a-button>
+          </a-tooltip>
+        </a-button-group>
+
+        <a-divider type="vertical" />
+
         <span class="toolbar-label">画布尺寸：</span>
         <a-select :value="canvasSizeLabel" style="width: 160px" show-search
           @change="(value: any) => handleCanvasSizeChange(value)">
@@ -141,12 +177,6 @@
             </a-select-option>
           </a-select-opt-group>
         </a-select>
-        
-        <!-- 尺寸等级显示 -->
-        <span class="toolbar-label" style="margin-left: 8px;">尺寸等级：</span>
-        <a-tag :color="getSizeLevelColor(canvasSizeLevel)" size="small">
-          {{ getSizeLevelName(canvasSizeLevel) }}
-        </a-tag>
       </a-space>
 
       <!-- 中间：缩放比例 -->
@@ -172,6 +202,14 @@
 
       <!-- 右侧：视图和导出操作 -->
       <a-space>
+        <!-- 尺寸等级显示 -->
+        <span class="toolbar-label">尺寸等级：</span>
+        <a-tag :color="getSizeLevelColor(canvasSizeLevel)" size="small">
+          {{ getSizeLevelName(canvasSizeLevel) }}
+        </a-tag>
+
+        <a-divider type="vertical" />
+
         <!-- 视图控制组 -->
         <a-button @click="openPreview" type="primary">
           <template #icon>
@@ -442,6 +480,7 @@ import { Modal, message } from 'ant-design-vue'
 import { useDesignStore } from '@/stores'
 import { useKeyboard } from '@/composables/useKeyboard'
 import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
+import { useSnapGuides } from '@/composables/useSnapGuides'
 import {
   UndoOutlined,
   RedoOutlined,
@@ -469,7 +508,10 @@ import {
   FullscreenOutlined,
   FullscreenExitOutlined,
   CloseOutlined,
-  ImportOutlined
+  ImportOutlined,
+  BorderOutlined,
+  GroupOutlined,
+  AimOutlined
 } from '@ant-design/icons-vue'
 import ComponentPanel from './components/ComponentPanel.vue'
 import LayerPanel from './components/LayerPanel.vue'
@@ -481,6 +523,7 @@ import TemplateDialog from './components/TemplateDialog.vue'
 const designStore = useDesignStore()
 const { copyComponent, pasteComponent } = useKeyboard()
 const { canvasSizeLevel } = useCanvasStyleSystem()
+const { snapConfig, toggleSnap, toggleGridSnap, toggleComponentSnap } = useSnapGuides()
 const leftActiveTab = ref('components')
 const clipboard = ref(null)
 const showTemplateDialog = ref(false)
@@ -1193,14 +1236,21 @@ const currentConfigText = computed(() => {
     color: @text-color-secondary;
     white-space: nowrap;
   }
+
+  // 左侧工具栏内容区域
+  > .ant-space {
+    max-width: 45%;
+    overflow: hidden;
+  }
 }
 
 .toolbar-center {
   position: absolute;
-  left: 55%;
+  left: 50%;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
+  z-index: 1;
 }
 
 .main-content {

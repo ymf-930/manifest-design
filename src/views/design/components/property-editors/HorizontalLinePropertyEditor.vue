@@ -10,24 +10,30 @@
         />
       </a-form-item>
       
-      <a-form-item label="线条宽度">
-        <a-input-number
-          v-model:value="component.strokeWidth"
-          :min="0.1"
-          :max="10"
-          :step="0.1"
-          @change="handleUpdate"
-          placeholder="线条宽度(mm)"
-        />
-      </a-form-item>
-      
-      <a-form-item label="线条样式">
-        <a-select v-model:value="component.strokeStyle" @change="handleUpdate">
-          <a-select-option value="solid">实线</a-select-option>
-          <a-select-option value="dashed">虚线</a-select-option>
-          <a-select-option value="dotted">点线</a-select-option>
-        </a-select>
-      </a-form-item>
+      <a-row :gutter="8">
+        <a-col :span="12">
+          <a-form-item label="线条宽度">
+            <a-input-number
+              v-model:value="component.strokeWidth"
+              :min="0.1"
+              :max="10"
+              :step="0.1"
+              style="width: 100%;"
+              @change="handleUpdate"
+              placeholder="线条宽度(mm)"
+            />
+          </a-form-item>
+        </a-col>
+        <a-col :span="12">
+          <a-form-item label="线条样式">
+            <a-select v-model:value="component.strokeStyle" style="width: 100%;" @change="handleUpdate">
+              <a-select-option value="solid">实线</a-select-option>
+              <a-select-option value="dashed">虚线</a-select-option>
+              <a-select-option value="dotted">点线</a-select-option>
+            </a-select>
+          </a-form-item>
+        </a-col>
+      </a-row>
     </a-form>
   </div>
 </template>

@@ -1,8 +1,10 @@
 import { ref, computed } from 'vue'
 import { useDesignStore } from '@/stores'
+import { useSnapGuides } from './useSnapGuides'
 
 export function useComponentInteraction() {
   const designStore = useDesignStore()
+  const { snapComponent, showGuides, hideGuides, snapConfig, guideLineStyles, activeGuides } = useSnapGuides()
   
   // 拖拽状态
   const isDragging = ref(false)
@@ -56,8 +58,30 @@ export function useComponentInteraction() {
     
     if (isDragging.value) {
       // 移动组件
-      const newX = componentStart.value.x + deltaX * 0.264583 // px to mm
-      const newY = componentStart.value.y + deltaY * 0.264583
+      let newX = componentStart.value.x + deltaX * 0.264583 // px to mm
+      let newY = componentStart.value.y + deltaY * 0.264583
+      
+      // 应用吸附
+      if (snapConfig.value.enabled) {
+        const snapResult = snapComponent(
+          selectedComponent.value.id,
+          newX,
+          newY,
+          selectedComponent.value.width,
+          selectedComponent.value.height
+        )
+        
+        if (import.meta.env.DEV) {
+          console.log('吸附计算:', {
+            原始位置: { x: newX, y: newY },
+            吸附后位置: { x: snapResult.x, y: snapResult.y }
+          })
+        }
+        
+        newX = snapResult.x
+        newY = snapResult.y
+        showGuides(snapResult.guides)
+      }
       
       const constrainedX = Math.max(0, Math.min(newX, canvasConfig.value.width - selectedComponent.value.width))
       const constrainedY = Math.max(0, Math.min(newY, canvasConfig.value.height - selectedComponent.value.height))
@@ -105,6 +129,11 @@ export function useComponentInteraction() {
     isResizing.value = false
     resizeDirection.value = ''
     dragStartComponentState.value = null
+    
+    // 延迟隐藏参考线，让用户能看到最终对齐结果
+    setTimeout(() => {
+      hideGuides()
+    }, 500) // 500ms后隐藏
     
     document.removeEventListener('mousemove', handleDragMove)
     document.removeEventListener('mouseup', handleDragEnd)
@@ -288,50 +317,20 @@ export function useComponentInteraction() {
     // 检查是否按住了 Ctrl 键（或 Mac 上的 Cmd 键）
     const isCtrlPressed = event && (event.ctrlKey || event.metaKey)
     
-    if (process.env.NODE_ENV === 'development') {
-      console.log('selectComponent:', {
-        componentId: component.id,
-        componentName: component.name || component.type,
-        isCtrlPressed,
-        currentSelectedComponents: designStore.selectedComponents,
-        currentSelectedComponent: designStore.selectedComponent?.id
-      })
-    }
-    
     if (isCtrlPressed) {
       // Ctrl+点击：累加选择模式
       let newSelection = [...designStore.selectedComponents]
       const componentId = component.id
       
-      if (process.env.NODE_ENV === 'development') {
-        console.log('Ctrl+点击开始:', {
-          componentId,
-          currentSelectedComponents: designStore.selectedComponents,
-          currentSelectedComponent: designStore.selectedComponent?.id,
-          newSelectionStart: newSelection
-        })
-      }
-      
       // 如果当前有单选组件且多选列表为空，先将单选组件加入多选列表
       if (designStore.selectedComponent && 
           designStore.selectedComponents.length === 0) {
         newSelection.push(designStore.selectedComponent.id)
-        
-        if (process.env.NODE_ENV === 'development') {
-          console.log('将单选组件加入多选:', {
-            singleSelectedId: designStore.selectedComponent.id,
-            newSelection
-          })
-        }
       }
       
       if (newSelection.includes(componentId)) {
         // 如果组件已在多选中，移除它
         newSelection = newSelection.filter(id => id !== componentId)
-        
-        if (process.env.NODE_ENV === 'development') {
-          console.log('Ctrl+点击：从多选中移除组件', { componentId, newSelection })
-        }
         
         if (newSelection.length === 0) {
           // 如果没有选中的组件了，清除所有选择
@@ -351,18 +350,10 @@ export function useComponentInteraction() {
         // 如果组件不在多选中，添加它
         newSelection.push(componentId)
         designStore.setMultiSelection(newSelection)
-        
-        if (process.env.NODE_ENV === 'development') {
-          console.log('Ctrl+点击：添加组件到多选', { componentId, newSelection })
-        }
       }
     } else {
       // 普通点击：单选模式
       designStore.selectComponent(component)
-      
-      if (process.env.NODE_ENV === 'development') {
-        console.log('普通点击：单选组件', { componentId: component.id })
-      }
     }
   }
 
@@ -386,6 +377,13 @@ export function useComponentInteraction() {
     startDragComponent,
     startResize,
     selectComponent,
-    handleCanvasClick
+    handleCanvasClick,
+    // 吸附功能
+    snapConfig,
+    showGuides,
+    hideGuides,
+    // 导出参考线数据
+    guideLineStyles,
+    activeGuides
   }
 }

@@ -134,6 +134,29 @@
           :style="selectionBoxStyle"
         ></div>
         
+
+        
+        <!-- 吸附参考线 -->
+        <div 
+          v-for="(guide, index) in guideLineStyles"
+          :key="`guide-${index}`"
+          class="snap-guide"
+          :class="`snap-guide-${guide.type}`"
+          :style="guide.type === 'vertical' ? {
+            position: 'absolute',
+            left: guide.position,
+            top: '0',
+            width: '1px',
+            height: '100%'
+          } : {
+            position: 'absolute',
+            top: guide.position,
+            left: '0',
+            width: '100%',
+            height: '1px'
+          }"
+        ></div>
+        
         <!-- 多选组件的统一拖拽区域 -->
         <div 
           v-if="selectedComponents.length > 1 && !previewMode"
@@ -203,6 +226,7 @@ import { computed, ref, watch } from 'vue'
 import { useDesignStore } from '@/stores'
 import { useDragDrop } from '@/composables/useDragDrop'
 import { useComponentInteraction } from '@/composables/useComponentInteraction'
+import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
 import { useContextMenu } from '@/composables/useContextMenu'
 import { useMultiSelect } from '@/composables/useMultiSelect'
 import CanvasRuler from './CanvasRuler.vue'
@@ -223,8 +247,16 @@ const {
   startDragComponent, 
   startResize, 
   selectComponent, 
-  handleCanvasClick
+  handleCanvasClick,
+  snapConfig,
+  showGuides,
+  hideGuides,
+  // 从同一个 useSnapGuides 实例获取参考线数据
+  guideLineStyles,
+  activeGuides
 } = useComponentInteraction()
+
+
 const {
   visible: contextMenuVisible,
   x: contextMenuX,
@@ -258,6 +290,24 @@ const visibleComponents = computed(() =>
   components.value.filter(c => c.visible)
 )
 const zoom = computed(() => canvasConfig.value.zoom || 1)
+
+// 开发环境检查
+const isDevelopment = import.meta.env.DEV
+
+// 画布样式系统
+const { canvasSizeLevel } = useCanvasStyleSystem()
+
+// 根据画布尺寸动态计算参考线粗细
+const guideLineWidth = computed(() => {
+  const sizeMap = {
+    xs: '0.1px',   // 超小画布用最细的线
+    sm: '0.15px',  // 小画布
+    md: '0.2px',   // 中等画布
+    lg: '0.25px',  // 大画布
+    xl: '0.3px'    // 超大画布
+  }
+  return sizeMap[canvasSizeLevel.value] || '0.2px'
+})
 
 // 计算多选组件的边界框
 const multiSelectionBounds = computed(() => {
@@ -484,7 +534,8 @@ const canvasWrapperStyle = computed(() => {
     marginTop: offset,
     marginLeft: offset,
     '--canvas-zoom': zoom.toString(),
-    '--selection-border-width': `${selectionBorderWidth.value}px`
+    '--selection-border-width': `${selectionBorderWidth.value}px`,
+    '--guide-line-width': guideLineWidth.value
   }
 })
 
@@ -1132,6 +1183,35 @@ const handleWheel = (event: WheelEvent) => {
   background-color: rgba(24, 144, 255, 0.1);
   pointer-events: none;
   z-index: 1000;
+}
+
+// 吸附参考线样式
+.snap-guide {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1001; // 比选择框稍高
+  
+  &.snap-guide-vertical {
+    border-left: var(--guide-line-width, 1px) dashed @primary-color;
+    animation: snapGuideFadeIn 0.15s ease-out;
+  }
+  
+  &.snap-guide-horizontal {
+    border-top: var(--guide-line-width, 1px) dashed @primary-color;
+    animation: snapGuideFadeIn 0.15s ease-out;
+  }
+}
+
+// 参考线淡入动画
+@keyframes snapGuideFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .multi-selection-area {

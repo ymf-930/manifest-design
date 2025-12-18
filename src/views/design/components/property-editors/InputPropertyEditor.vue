@@ -53,8 +53,8 @@
       <!-- 标签样式 -->
       <template v-if="component.showLabel">
         <a-form-item label="标签样式">
-          <div class="inline-controls" style="margin-bottom: 8px;">
-            <div class="control-group">
+          <a-row :gutter="8" style="margin-bottom: 8px;">
+            <a-col :span="12">
               <label class="control-label">字体大小</label>
               <a-input-number
                 v-model:value="component.labelFontSize"
@@ -62,35 +62,35 @@
                 :max="8"
                 :step="0.1"
                 size="small"
-                style="width: 120px;"
+                style="width: 100%;"
                 @change="handleUpdate"
               />
-            </div>
-            <div class="control-group">
-              <label class="control-label">颜色</label>
-              <input
-                type="color"
-                v-model="component.labelColor"
+            </a-col>
+            <a-col :span="12">
+              <label class="control-label">字体</label>
+              <a-select
+                v-model:value="component.labelFontFamily"
+                size="small"
+                style="width: 100%;"
                 @change="handleUpdate"
-                style="width: 60px; height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;"
-              />
-            </div>
-          </div>
+              >
+                <a-select-option value="Microsoft YaHei, Arial">微软雅黑</a-select-option>
+                <a-select-option value="SimSun, serif">宋体</a-select-option>
+                <a-select-option value="SimHei, sans-serif">黑体</a-select-option>
+                <a-select-option value="KaiTi, serif">楷体</a-select-option>
+                <a-select-option value="Arial, sans-serif">Arial</a-select-option>
+              </a-select>
+            </a-col>
+          </a-row>
           
           <div class="control-group">
-            <label class="control-label">字体</label>
-            <a-select
-              v-model:value="component.labelFontFamily"
-              size="small"
-              style="width: 100%;"
+            <label class="control-label">颜色</label>
+            <input
+              type="color"
+              v-model="component.labelColor"
               @change="handleUpdate"
-            >
-              <a-select-option value="Microsoft YaHei, Arial">微软雅黑</a-select-option>
-              <a-select-option value="SimSun, serif">宋体</a-select-option>
-              <a-select-option value="SimHei, sans-serif">黑体</a-select-option>
-              <a-select-option value="KaiTi, serif">楷体</a-select-option>
-              <a-select-option value="Arial, sans-serif">Arial</a-select-option>
-            </a-select>
+              style="width: 60px; height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;"
+            />
           </div>
         </a-form-item>
         
@@ -119,8 +119,8 @@
       
       <!-- 输入框样式 -->
       <a-form-item label="输入框样式">
-        <div class="inline-controls" style="margin-bottom: 8px;">
-          <div class="control-group">
+        <a-row :gutter="8" style="margin-bottom: 8px;">
+          <a-col :span="12">
             <label class="control-label">字体大小</label>
             <a-input-number
               v-model:value="component.fontSize"
@@ -128,35 +128,35 @@
               :max="8"
               :step="0.1"
               size="small"
-              style="width: 120px;"
+              style="width: 100%;"
               @change="handleUpdate"
             />
-          </div>
-          <div class="control-group">
-            <label class="control-label">文字颜色</label>
-            <input
-              type="color"
-              v-model="component.color"
+          </a-col>
+          <a-col :span="12">
+            <label class="control-label">字体</label>
+            <a-select
+              v-model:value="component.fontFamily"
+              size="small"
+              style="width: 100%;"
               @change="handleUpdate"
-              style="width: 60px; height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;"
-            />
-          </div>
-        </div>
+            >
+              <a-select-option value="Microsoft YaHei, Arial">微软雅黑</a-select-option>
+              <a-select-option value="SimSun, serif">宋体</a-select-option>
+              <a-select-option value="SimHei, sans-serif">黑体</a-select-option>
+              <a-select-option value="KaiTi, serif">楷体</a-select-option>
+              <a-select-option value="Arial, sans-serif">Arial</a-select-option>
+            </a-select>
+          </a-col>
+        </a-row>
         
         <div class="control-group" style="margin-bottom: 8px;">
-          <label class="control-label">字体</label>
-          <a-select
-            v-model:value="component.fontFamily"
-            size="small"
-            style="width: 100%;"
+          <label class="control-label">文字颜色</label>
+          <input
+            type="color"
+            v-model="component.color"
             @change="handleUpdate"
-          >
-            <a-select-option value="Microsoft YaHei, Arial">微软雅黑</a-select-option>
-            <a-select-option value="SimSun, serif">宋体</a-select-option>
-            <a-select-option value="SimHei, sans-serif">黑体</a-select-option>
-            <a-select-option value="KaiTi, serif">楷体</a-select-option>
-            <a-select-option value="Arial, sans-serif">Arial</a-select-option>
-          </a-select>
+            style="width: 60px; height: 32px; border: 1px solid #d9d9d9; border-radius: 6px;"
+          />
         </div>
         
         <div class="control-group">

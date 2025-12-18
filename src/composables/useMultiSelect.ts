@@ -133,7 +133,7 @@ export function useMultiSelect() {
     }
     
     // 详细调试信息
-    if (process.env.NODE_ENV === 'development') {
+    if (import.meta.env.DEV) {
       console.log('=== 框选调试信息 ===')
       console.log('画布信息:', {
         canvasRect: { width: canvasRect.width, height: canvasRect.height },
@@ -168,7 +168,7 @@ export function useMultiSelect() {
       )
       
       // 详细调试信息
-      if (process.env.NODE_ENV === 'development') {
+      if (import.meta.env.DEV) {
         console.log(`组件 ${component.name || component.type}:`, {
           component: { 
             left: compLeft, 
@@ -195,7 +195,7 @@ export function useMultiSelect() {
     selectedComponents.value = componentsInSelection.map(c => c.id)
     
     // 调试选中结果
-    if (process.env.NODE_ENV === 'development') {
+    if (import.meta.env.DEV) {
       console.log('选中的组件ID:', selectedComponents.value)
       console.log('=== 框选调试结束 ===')
     }
@@ -209,7 +209,7 @@ export function useMultiSelect() {
     isSelecting.value = false
     
     // 调试信息
-    if (process.env.NODE_ENV === 'development') {
+    if (import.meta.env.DEV) {
       console.log('框选结束，选中的组件:', selectedComponents.value)
       console.log('选择框坐标:', {
         start: selectionStart.value,
