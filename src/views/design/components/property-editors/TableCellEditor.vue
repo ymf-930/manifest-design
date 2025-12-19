@@ -2,143 +2,199 @@
   <a-modal
     :open="visible"
     title="编辑单元格"
-    width="500px"
+    width="600px"
     @ok="handleOk"
     @cancel="handleCancel"
   >
     <div class="cell-editor">
       <a-form layout="vertical">
-        <a-form-item label="单元格类型">
-          <a-radio-group v-model:value="cellType">
-            <a-radio value="text">文本内容</a-radio>
-            <a-radio value="variable">动态变量</a-radio>
-            <a-radio value="barcode">条形码</a-radio>
-            <a-radio value="qrcode">二维码</a-radio>
+        <!-- 单元格类型选择 -->
+        <div class="form-section">
+          <h4 class="section-title">单元格类型</h4>
+          <a-radio-group v-model:value="cellType" class="type-selector">
+            <a-radio-button value="text">文本内容</a-radio-button>
+            <a-radio-button value="variable">动态变量</a-radio-button>
+            <a-radio-button value="barcode">条形码</a-radio-button>
+            <a-radio-button value="qrcode">二维码</a-radio-button>
           </a-radio-group>
-        </a-form-item>
+        </div>
 
-        <a-form-item v-if="cellType === 'text'" label="文本内容">
-          <a-textarea 
-            v-model:value="textContent" 
-            placeholder="可以输入固定文本和变量，如：编码：${productCode}"
-            :rows="3"
-          />
-          <div class="variable-help">
-            <span>可用变量：</span>
-            <a-tag 
-              v-for="variable in availableVariables" 
-              :key="variable.name"
-              @click="insertVariable(variable.name)"
-              style="cursor: pointer; margin: 2px;"
-            >
-              ${{'{'}}{{ variable.name }}{{'}'}}
-            </a-tag>
+        <!-- 内容设置 -->
+        <div class="form-section">
+          <h4 class="section-title">内容设置</h4>
+          
+          <!-- 文本内容 -->
+          <div v-if="cellType === 'text'" class="content-group">
+            <a-form-item label="文本内容">
+              <a-textarea 
+                v-model:value="textContent" 
+                placeholder="可以输入固定文本和变量，如：编码：${productCode}"
+                :rows="3"
+              />
+            </a-form-item>
+            <div class="variable-help">
+              <div class="variable-help-title">可用变量（点击插入）：</div>
+              <div class="variable-tags">
+                <a-tag 
+                  v-for="variable in availableVariables" 
+                  :key="variable.name"
+                  @click="insertVariable(variable.name)"
+                  class="variable-tag"
+                >
+                  ${{'{'}}{{ variable.name }}{{'}'}}
+                </a-tag>
+              </div>
+            </div>
           </div>
-        </a-form-item>
 
-        <a-form-item v-if="cellType === 'variable'" label="选择变量">
-          <a-select v-model:value="selectedVariable" placeholder="选择动态变量">
-            <a-select-option v-for="variable in availableVariables" :key="variable.name" :value="variable.name">
-              {{ variable.description || variable.name }}
-            </a-select-option>
-          </a-select>
-        </a-form-item>
+          <!-- 动态变量 -->
+          <div v-if="cellType === 'variable'" class="content-group">
+            <a-form-item label="选择变量">
+              <a-select v-model:value="selectedVariable" placeholder="选择动态变量" size="large">
+                <a-select-option v-for="variable in availableVariables" :key="variable.name" :value="variable.name">
+                  {{ variable.description || variable.name }}
+                </a-select-option>
+              </a-select>
+            </a-form-item>
+          </div>
 
-        <a-form-item v-if="cellType === 'barcode'" label="条形码设置">
-          <a-form-item label="条形码内容">
-            <a-input v-model:value="barcodeContent" placeholder="输入条形码内容或选择变量" />
+          <!-- 条形码设置 -->
+          <div v-if="cellType === 'barcode'" class="content-group">
+            <a-form-item label="条形码内容">
+              <a-input v-model:value="barcodeContent" placeholder="输入条形码内容或选择变量" size="large" />
+            </a-form-item>
             <div class="variable-help">
-              <span>可用变量：</span>
-              <a-tag 
-                v-for="variable in availableVariables" 
-                :key="variable.name"
-                @click="setBarcodeVariable(variable.name)"
-                style="cursor: pointer; margin: 2px;"
-              >
-                ${{'{'}}{{ variable.name }}{{'}'}}
-              </a-tag>
+              <div class="variable-help-title">可用变量（点击选择）：</div>
+              <div class="variable-tags">
+                <a-tag 
+                  v-for="variable in availableVariables" 
+                  :key="variable.name"
+                  @click="setBarcodeVariable(variable.name)"
+                  class="variable-tag"
+                >
+                  ${{'{'}}{{ variable.name }}{{'}'}}
+                </a-tag>
+              </div>
             </div>
-          </a-form-item>
-          <a-form-item label="条形码格式">
-            <a-select v-model:value="barcodeFormat">
-              <a-select-option value="CODE128">CODE128</a-select-option>
-              <a-select-option value="CODE39">CODE39</a-select-option>
-              <a-select-option value="EAN13">EAN13</a-select-option>
-              <a-select-option value="EAN8">EAN8</a-select-option>
-              <a-select-option value="UPC">UPC</a-select-option>
-            </a-select>
-          </a-form-item>
-          <a-form-item>
-            <a-checkbox v-model:checked="displayValue">显示条形码文字</a-checkbox>
-          </a-form-item>
-        </a-form-item>
+            <a-row :gutter="16" class="barcode-options">
+              <a-col :span="16">
+                <a-form-item label="条形码格式">
+                  <a-select v-model:value="barcodeFormat">
+                    <a-select-option value="CODE128">CODE128</a-select-option>
+                    <a-select-option value="CODE39">CODE39</a-select-option>
+                    <a-select-option value="EAN13">EAN13</a-select-option>
+                    <a-select-option value="EAN8">EAN8</a-select-option>
+                    <a-select-option value="UPC">UPC</a-select-option>
+                  </a-select>
+                </a-form-item>
+              </a-col>
+              <a-col :span="8">
+                <a-form-item label=" " class="checkbox-item">
+                  <a-checkbox v-model:checked="displayValue">显示文字</a-checkbox>
+                </a-form-item>
+              </a-col>
+            </a-row>
+          </div>
 
-        <a-form-item v-if="cellType === 'qrcode'" label="二维码设置">
-          <a-form-item label="二维码内容">
-            <a-textarea 
-              v-model:value="qrcodeContent" 
-              placeholder="输入二维码内容或选择变量"
-              :rows="2"
-            />
+          <!-- 二维码设置 -->
+          <div v-if="cellType === 'qrcode'" class="content-group">
+            <a-form-item label="二维码内容">
+              <a-textarea 
+                v-model:value="qrcodeContent" 
+                placeholder="输入二维码内容或选择变量"
+                :rows="2"
+              />
+            </a-form-item>
             <div class="variable-help">
-              <span>可用变量：</span>
-              <a-tag 
-                v-for="variable in availableVariables" 
-                :key="variable.name"
-                @click="setQrcodeVariable(variable.name)"
-                style="cursor: pointer; margin: 2px;"
-              >
-                ${{'{'}}{{ variable.name }}{{'}'}}
-              </a-tag>
+              <div class="variable-help-title">可用变量（点击选择）：</div>
+              <div class="variable-tags">
+                <a-tag 
+                  v-for="variable in availableVariables" 
+                  :key="variable.name"
+                  @click="setQrcodeVariable(variable.name)"
+                  class="variable-tag"
+                >
+                  ${{'{'}}{{ variable.name }}{{'}'}}
+                </a-tag>
+              </div>
             </div>
-          </a-form-item>
-          <a-form-item label="纠错级别">
-            <a-select v-model:value="qrcodeErrorLevel">
-              <a-select-option value="L">L (低)</a-select-option>
-              <a-select-option value="M">M (中)</a-select-option>
-              <a-select-option value="Q">Q (高)</a-select-option>
-              <a-select-option value="H">H (最高)</a-select-option>
-            </a-select>
-          </a-form-item>
-        </a-form-item>
+            <a-form-item label="纠错级别">
+              <a-select v-model:value="qrcodeErrorLevel">
+                <a-select-option value="L">L (低)</a-select-option>
+                <a-select-option value="M">M (中)</a-select-option>
+                <a-select-option value="Q">Q (高)</a-select-option>
+                <a-select-option value="H">H (最高)</a-select-option>
+              </a-select>
+            </a-form-item>
+          </div>
+        </div>
 
-        <a-form-item label="单元格样式">
-          <a-row :gutter="16">
-            <a-col :span="12">
-              <a-form-item label="字体大小">
-                <a-input-number v-model:value="fontSize" :min="1" :max="50" :step="0.5" addon-after="mm" />
-              </a-form-item>
-            </a-col>
-            <a-col :span="12">
-              <a-form-item label="字体颜色">
-                <a-input v-model:value="textColor" type="color" />
-              </a-form-item>
-            </a-col>
-          </a-row>
-        </a-form-item>
+        <!-- 通用设置 -->
+        <div class="form-section">
+          <h4 class="section-title">通用设置</h4>
+          
+          <!-- 样式设置 -->
+          <div class="setting-group">
+            <div class="group-label">样式设置</div>
+            <a-row :gutter="16">
+              <a-col :span="8">
+                <a-form-item label="字体大小">
+                  <a-input-number 
+                    v-model:value="fontSize" 
+                    :min="1" 
+                    :max="50" 
+                    :step="0.5" 
+                    addon-after="mm"
+                    style="width: 100%"
+                  />
+                </a-form-item>
+              </a-col>
+              <a-col :span="8">
+                <a-form-item label="字体颜色">
+                  <a-input v-model:value="textColor" type="color" style="width: 100%" />
+                </a-form-item>
+              </a-col>
+              <a-col :span="8" v-if="cellType === 'text' || cellType === 'variable'">
+                <a-form-item label="对齐方式">
+                  <a-select v-model:value="textAlign" style="width: 100%">
+                    <a-select-option value="left">左对齐</a-select-option>
+                    <a-select-option value="center">居中</a-select-option>
+                    <a-select-option value="right">右对齐</a-select-option>
+                  </a-select>
+                </a-form-item>
+              </a-col>
+            </a-row>
+          </div>
 
-        <a-form-item v-if="cellType === 'text' || cellType === 'variable'" label="对齐方式">
-          <a-radio-group v-model:value="textAlign">
-            <a-radio value="left">左对齐</a-radio>
-            <a-radio value="center">居中</a-radio>
-            <a-radio value="right">右对齐</a-radio>
-          </a-radio-group>
-        </a-form-item>
-
-        <a-form-item label="单元格合并">
-          <a-row :gutter="16">
-            <a-col :span="12">
-              <a-form-item label="合并行数">
-                <a-input-number v-model:value="rowspan" :min="1" :max="10" />
-              </a-form-item>
-            </a-col>
-            <a-col :span="12">
-              <a-form-item label="合并列数">
-                <a-input-number v-model:value="colspan" :min="1" :max="10" />
-              </a-form-item>
-            </a-col>
-          </a-row>
-        </a-form-item>
+          <!-- 单元格合并 -->
+          <div class="setting-group">
+            <div class="group-label">单元格合并</div>
+            <a-row :gutter="16">
+              <a-col :span="12">
+                <a-form-item label="合并行数">
+                  <a-input-number 
+                    v-model:value="rowspan" 
+                    :min="1" 
+                    :max="10"
+                    style="width: 100%"
+                  />
+                  <div class="help-text">向下合并的行数</div>
+                </a-form-item>
+              </a-col>
+              <a-col :span="12">
+                <a-form-item label="合并列数">
+                  <a-input-number 
+                    v-model:value="colspan" 
+                    :min="1" 
+                    :max="10"
+                    style="width: 100%"
+                  />
+                  <div class="help-text">向右合并的列数</div>
+                </a-form-item>
+              </a-col>
+            </a-row>
+          </div>
+        </div>
       </a-form>
     </div>
   </a-modal>
@@ -283,12 +339,160 @@ const handleCancel = () => {
 
 <style lang="less" scoped>
 .cell-editor {
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 4px;
+
+  .form-section {
+    margin-bottom: 24px;
+    padding: 16px;
+    background: #fafafa;
+    border-radius: 8px;
+    border: 1px solid #f0f0f0;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    .section-title {
+      margin: 0 0 16px 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: #262626;
+      border-bottom: 2px solid #1890ff;
+      padding-bottom: 8px;
+    }
+  }
+
+  .type-selector {
+    display: flex;
+    width: 100%;
+
+    :deep(.ant-radio-button-wrapper) {
+      flex: 1;
+      text-align: center;
+    }
+  }
+
+  .content-group {
+    .ant-form-item {
+      margin-bottom: 16px;
+    }
+  }
+
   .variable-help {
-    margin-top: 8px;
-    padding: 8px;
-    background: #f5f5f5;
-    border-radius: 4px;
-    font-size: 12px;
+    margin-top: 12px;
+    padding: 12px;
+    background: #fff;
+    border-radius: 6px;
+    border: 1px solid #e8e8e8;
+
+    .variable-help-title {
+      font-size: 12px;
+      color: #595959;
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+
+    .variable-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .variable-tag {
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Courier New', monospace;
+      
+      &:hover {
+        background: #1890ff;
+        color: #fff;
+        border-color: #1890ff;
+        transform: translateY(-1px);
+      }
+    }
+  }
+
+  .barcode-options {
+    margin-top: 16px;
+
+    .checkbox-item {
+      display: flex;
+      align-items: flex-end;
+      height: 100%;
+      
+      :deep(.ant-form-item-control-input) {
+        min-height: auto;
+      }
+    }
+  }
+
+  .setting-group {
+    margin-bottom: 20px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    .group-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #595959;
+      margin-bottom: 12px;
+      padding-left: 8px;
+      border-left: 3px solid #1890ff;
+    }
+
+    .help-text {
+      font-size: 11px;
+      color: #8c8c8c;
+      margin-top: 4px;
+      line-height: 1.2;
+    }
+  }
+
+  // 优化表单项间距
+  .ant-form-item {
+    margin-bottom: 12px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  // 优化输入框样式
+  :deep(.ant-input),
+  :deep(.ant-input-number),
+  :deep(.ant-select-selector),
+  :deep(.ant-input-textarea) {
+    border-radius: 6px;
+  }
+
+  // 优化颜色选择器
+  :deep(input[type="color"]) {
+    height: 32px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+}
+
+// 滚动条样式
+.cell-editor::-webkit-scrollbar {
+  width: 6px;
+}
+
+.cell-editor::-webkit-scrollbar-track {
+  background: #f0f0f0;
+  border-radius: 3px;
+}
+
+.cell-editor::-webkit-scrollbar-thumb {
+  background: #bfbfbf;
+  border-radius: 3px;
+
+  &:hover {
+    background: #999;
   }
 }
 </style>

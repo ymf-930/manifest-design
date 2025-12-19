@@ -1477,15 +1477,35 @@ onUnmounted(() => {
   position: absolute;
   z-index: 10000;
   background: white;
-  border-radius: 6px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   border: 1px solid @border-color;
-  min-width: 160px;
+  min-width: 90px;
+  font-size: 12px;
   
   :deep(.ant-menu) {
     border: none;
     box-shadow: none;
     background: transparent;
+    padding: 4px 0;
+  }
+  
+  :deep(.ant-menu-item) {
+    height: 28px;
+    line-height: 28px;
+    padding: 0 10px;
+    margin: 0;
+    font-size: 12px;
+    
+    .anticon {
+      font-size: 12px;
+      margin-right: 5px;
+    }
+  }
+  
+  :deep(.ant-menu-item-divider) {
+    margin: 2px 0;
+    height: 1px;
   }
   
   :deep(.menu-item-danger) {
