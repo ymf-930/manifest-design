@@ -129,71 +129,37 @@
           </div>
         </div>
 
-        <!-- 通用设置 -->
+        <!-- 样式设置 -->
         <div class="form-section">
-          <h4 class="section-title">通用设置</h4>
-          
-          <!-- 样式设置 -->
-          <div class="setting-group">
-            <div class="group-label">样式设置</div>
-            <a-row :gutter="16">
-              <a-col :span="8">
-                <a-form-item label="字体大小">
-                  <a-input-number 
-                    v-model:value="fontSize" 
-                    :min="1" 
-                    :max="50" 
-                    :step="0.5" 
-                    addon-after="mm"
-                    style="width: 100%"
-                  />
-                </a-form-item>
-              </a-col>
-              <a-col :span="8">
-                <a-form-item label="字体颜色">
-                  <a-input v-model:value="textColor" type="color" style="width: 100%" />
-                </a-form-item>
-              </a-col>
-              <a-col :span="8" v-if="cellType === 'text' || cellType === 'variable'">
-                <a-form-item label="对齐方式">
-                  <a-select v-model:value="textAlign" style="width: 100%">
-                    <a-select-option value="left">左对齐</a-select-option>
-                    <a-select-option value="center">居中</a-select-option>
-                    <a-select-option value="right">右对齐</a-select-option>
-                  </a-select>
-                </a-form-item>
-              </a-col>
-            </a-row>
-          </div>
-
-          <!-- 单元格合并 -->
-          <div class="setting-group">
-            <div class="group-label">单元格合并</div>
-            <a-row :gutter="16">
-              <a-col :span="12">
-                <a-form-item label="合并行数">
-                  <a-input-number 
-                    v-model:value="rowspan" 
-                    :min="1" 
-                    :max="10"
-                    style="width: 100%"
-                  />
-                  <div class="help-text">向下合并的行数</div>
-                </a-form-item>
-              </a-col>
-              <a-col :span="12">
-                <a-form-item label="合并列数">
-                  <a-input-number 
-                    v-model:value="colspan" 
-                    :min="1" 
-                    :max="10"
-                    style="width: 100%"
-                  />
-                  <div class="help-text">向右合并的列数</div>
-                </a-form-item>
-              </a-col>
-            </a-row>
-          </div>
+          <h4 class="section-title">样式设置</h4>
+          <a-row :gutter="16">
+            <a-col :span="8">
+              <a-form-item label="字体大小">
+                <a-input-number 
+                  v-model:value="fontSize" 
+                  :min="1" 
+                  :max="50" 
+                  :step="0.5" 
+                  addon-after="mm"
+                  style="width: 100%"
+                />
+              </a-form-item>
+            </a-col>
+            <a-col :span="8">
+              <a-form-item label="字体颜色">
+                <a-input v-model:value="textColor" type="color" style="width: 100%" />
+              </a-form-item>
+            </a-col>
+            <a-col :span="8" v-if="cellType === 'text' || cellType === 'variable'">
+              <a-form-item label="对齐方式">
+                <a-select v-model:value="textAlign" style="width: 100%">
+                  <a-select-option value="left">左对齐</a-select-option>
+                  <a-select-option value="center">居中</a-select-option>
+                  <a-select-option value="right">右对齐</a-select-option>
+                </a-select>
+              </a-form-item>
+            </a-col>
+          </a-row>
         </div>
       </a-form>
     </div>
@@ -231,8 +197,7 @@ const qrcodeErrorLevel = ref('M')
 const fontSize = ref(12)
 const textColor = ref('#000000')
 const textAlign = ref('center')
-const rowspan = ref(1)
-const colspan = ref(1)
+
 
 const availableVariables = computed(() => variables.value)
 
@@ -264,8 +229,6 @@ watch(() => props.cellData, (newData) => {
       fontSize.value = newData.fontSize || 12
       textColor.value = newData.textColor || '#000000'
       textAlign.value = newData.textAlign || 'center'
-      rowspan.value = newData.rowspan || 1
-      colspan.value = newData.colspan || 1
     } catch (error) {
       console.warn('解析单元格数据失败:', error)
       // 设置默认值
@@ -274,8 +237,6 @@ watch(() => props.cellData, (newData) => {
       fontSize.value = 12
       textColor.value = '#000000'
       textAlign.value = 'center'
-      rowspan.value = 1
-      colspan.value = 1
     }
   }
 }, { immediate: true })
@@ -317,8 +278,9 @@ const handleOk = () => {
     fontSize: fontSize.value,
     textColor: textColor.value,
     textAlign: textAlign.value,
-    rowspan: rowspan.value,
-    colspan: colspan.value,
+    // 保留原有的合并信息
+    rowspan: props.cellData?.rowspan || 1,
+    colspan: props.cellData?.colspan || 1,
     // 条形码特殊属性
     barcodeFormat: barcodeFormat.value,
     displayValue: displayValue.value,

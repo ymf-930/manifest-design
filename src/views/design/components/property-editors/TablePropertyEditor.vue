@@ -122,33 +122,85 @@
           style="margin-bottom: 10px;"
         />
         
-        <div class="editor-toolbar" style="margin-bottom: 10px;display: flex;justify-content: space-between;">
-          <a-space>
-            <a-button @click="addRow" type="primary">
-              <template #icon><PlusOutlined /></template>
-              添加行
-            </a-button>
-            <a-button @click="addColumn" type="primary">
-              <template #icon><PlusOutlined /></template>
-              添加列
-            </a-button>
-            <a-button 
-              @click="deleteLastColumn" 
-              :disabled="component.cols <= 1" 
-              danger
-            >
-              <template #icon><MinusOutlined /></template>
-              删除最后一列
-            </a-button>
-          </a-space>
-          <a-space>
-            <a-tag color="blue">{{ component.rows }} 行</a-tag>
-            <a-tag color="green">{{ component.cols }} 列</a-tag>
-          </a-space>
+        <div class="editor-toolbar" style="margin-bottom: 10px;">
+          <div class="toolbar-row">
+            <a-space>
+              <a-button @click="addRow" type="primary" size="small">
+                <template #icon><PlusOutlined /></template>
+                添加行
+              </a-button>
+              <a-button @click="addColumn" type="primary" size="small">
+                <template #icon><PlusOutlined /></template>
+                添加列
+              </a-button>
+              <a-button 
+                @click="deleteLastColumn" 
+                :disabled="component.cols <= 1" 
+                danger
+                size="small"
+              >
+                <template #icon><MinusOutlined /></template>
+                删除最后一列
+              </a-button>
+            </a-space>
+            <a-space>
+              <a-tag color="blue">{{ component.rows }} 行</a-tag>
+              <a-tag color="green">{{ component.cols }} 列</a-tag>
+            </a-space>
+          </div>
+          
+          <!-- 单元格合并工具栏 -->
+          <div class="merge-toolbar">
+            <a-space>
+              <span class="toolbar-label">单元格合并:</span>
+              <a-button 
+                @click="startCellSelection" 
+                :type="isSelecting ? 'primary' : 'default'"
+                size="small"
+              >
+                {{ isSelecting ? '选择中...' : '选择区域' }}
+              </a-button>
+              <a-button 
+                @click="mergeCells" 
+                :disabled="!canMerge"
+                type="primary"
+                size="small"
+              >
+                合并选中
+              </a-button>
+              <a-button 
+                @click="splitCell" 
+                :disabled="!canSplit"
+                size="small"
+              >
+                拆分单元格
+              </a-button>
+              <a-button 
+                @click="clearSelection" 
+                :disabled="selectedCells.length === 0"
+                size="small"
+              >
+                清除选择
+              </a-button>
+            </a-space>
+          </div>
+          
+          <!-- 选择信息 -->
+          <div v-if="selectedCells.length > 0" class="selection-info">
+            <a-tag color="orange">
+              已选择 {{ selectedCells.length }} 个单元格
+              <span v-if="selectionRange">
+                ({{ selectionRange.startRow + 1 }},{{ selectionRange.startCol + 1 }}) 
+                到 
+                ({{ selectionRange.endRow + 1 }},{{ selectionRange.endCol + 1 }})
+              </span>
+            </a-tag>
+          </div>
         </div>
         
         <div class="table-grid">
           <a-table
+            :key="tableKey"
             :columns="tableColumns"
             :data-source="editTableData"
             :pagination="false"
@@ -166,30 +218,49 @@
                   danger
                   size="small"
                   @click="deleteRow(index)"
-                  :disabled="component.rows <= 1"
+                  :disabled="props.component.rows <= 1"
                 >
                   <template #icon><DeleteOutlined /></template>
                 </a-button>
               </template>
               <template v-else>
-                <div class="cell-editor-wrapper">
-                  <div class="cell-preview">
-                    <a-tag v-if="getCellData(index, column.dataIndex).type === 'barcode'" color="blue">条形码</a-tag>
-                    <a-tag v-else-if="getCellData(index, column.dataIndex).type === 'qrcode'" color="green">二维码</a-tag>
-                    <span v-else class="cell-text">{{ getCellData(index, column.dataIndex).content || '空' }}</span>
-                    <span v-if="getCellData(index, column.dataIndex).rowspan > 1 || getCellData(index, column.dataIndex).colspan > 1" 
-                          class="merge-info">
-                      ({{ getCellData(index, column.dataIndex).rowspan }}×{{ getCellData(index, column.dataIndex).colspan }})
-                    </span>
+                <div 
+                  class="cell-editor-wrapper"
+                  :class="{
+                    'cell-selected': isCellSelected(index, column.dataIndex),
+                    'cell-merged': getCellData(index, column.dataIndex).rowspan > 1 || getCellData(index, column.dataIndex).colspan > 1,
+                    'cell-hidden': isCellHidden(index, column.dataIndex)
+                  }"
+                  @click="handleCellClick(index, column.dataIndex, $event)"
+                  @mousedown="handleCellMouseDown(index, column.dataIndex, $event)"
+                  @mouseenter="handleCellMouseEnter(index, column.dataIndex, $event)"
+                  @mouseup="handleCellMouseUp(index, column.dataIndex, $event)"
+                >
+                  <!-- 被合并的单元格显示特殊内容 -->
+                  <div v-if="isCellHidden(index, column.dataIndex)" class="merged-cell-indicator">
+                    <span class="merged-text">已合并</span>
                   </div>
-                  <a-button 
-                    type="text" 
-                    size="small" 
-                    @click="openCellEditor(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0)"
-                    class="cell-edit-btn"
-                  >
-                    <template #icon><EditOutlined /></template>
-                  </a-button>
+                  
+                  <!-- 正常单元格内容 -->
+                  <template v-else>
+                    <div class="cell-preview">
+                      <a-tag v-if="getCellData(index, column.dataIndex).type === 'barcode'" color="blue" size="small">条形码</a-tag>
+                      <a-tag v-else-if="getCellData(index, column.dataIndex).type === 'qrcode'" color="green" size="small">二维码</a-tag>
+                      <span v-else class="cell-text">{{ getCellData(index, column.dataIndex).content || '空' }}</span>
+                      <span v-if="getCellData(index, column.dataIndex).rowspan > 1 || getCellData(index, column.dataIndex).colspan > 1" 
+                            class="merge-info">
+                        ({{ getCellData(index, column.dataIndex).rowspan }}×{{ getCellData(index, column.dataIndex).colspan }})
+                      </span>
+                    </div>
+                    <a-button 
+                      type="text" 
+                      size="small" 
+                      @click.stop="openCellEditor(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0)"
+                      class="cell-edit-btn"
+                    >
+                      <template #icon><EditOutlined /></template>
+                    </a-button>
+                  </template>
                 </div>
               </template>
             </template>
@@ -216,7 +287,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { PlusOutlined, MinusOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons-vue'
 import TableCellEditor from './TableCellEditor.vue'
 
@@ -237,6 +308,14 @@ const showCellEditor = ref(false)
 const currentCellData = ref<any>({})
 const currentRowIndex = ref(0)
 const currentColIndex = ref(0)
+
+// 单元格选择相关状态
+const isSelecting = ref(false)
+const selectedCells = ref<Array<{row: number, col: number}>>([])
+const isDragging = ref(false)
+const dragStartCell = ref<{row: number, col: number} | null>(null)
+const dragEndCell = ref<{row: number, col: number} | null>(null)
+const tableKey = ref(0)
 
 // 表格数据
 const tableData = computed({
@@ -281,6 +360,8 @@ const tableColumns = computed(() => {
   
   return columns
 })
+
+
 
 // 打开表格编辑器
 const openTableEditor = () => {
@@ -475,17 +556,269 @@ const saveCellData = (cellData: any) => {
 
 // 获取单元格数据
 const getCellData = (rowIndex: number, colIndex: number) => {
-  return editTableData.value[rowIndex]?.[colIndex] || {
-    content: '',
-    type: 'text',
-    rowspan: 1,
-    colspan: 1
+  // 确保数据结构存在
+  if (!editTableData.value[rowIndex]) {
+    editTableData.value[rowIndex] = []
   }
+  if (!editTableData.value[rowIndex][colIndex]) {
+    editTableData.value[rowIndex][colIndex] = {
+      content: '',
+      type: 'text',
+      fontSize: 12,
+      textColor: '#000000',
+      textAlign: 'center',
+      rowspan: 1,
+      colspan: 1
+    }
+  }
+  
+  return editTableData.value[rowIndex][colIndex]
 }
 
 const handleUpdate = () => {
   emit('update')
 }
+
+// 计算选择范围
+const selectionRange = computed(() => {
+  if (selectedCells.value.length === 0) return null
+  
+  const rows = selectedCells.value.map(cell => cell.row)
+  const cols = selectedCells.value.map(cell => cell.col)
+  
+  return {
+    startRow: Math.min(...rows),
+    endRow: Math.max(...rows),
+    startCol: Math.min(...cols),
+    endCol: Math.max(...cols)
+  }
+})
+
+// 检查是否可以合并
+const canMerge = computed(() => {
+  if (selectedCells.value.length <= 1) return false
+  
+  const range = selectionRange.value
+  if (!range) return false
+  
+  // 检查选择的区域是否是矩形
+  const expectedCells = (range.endRow - range.startRow + 1) * (range.endCol - range.startCol + 1)
+  return selectedCells.value.length === expectedCells
+})
+
+// 检查是否可以拆分
+const canSplit = computed(() => {
+  if (selectedCells.value.length !== 1) return false
+  
+  const cell = selectedCells.value[0]
+  const cellData = getCellData(cell.row, cell.col)
+  return cellData.rowspan > 1 || cellData.colspan > 1
+})
+
+// 开始单元格选择模式
+const startCellSelection = () => {
+  isSelecting.value = !isSelecting.value
+  if (!isSelecting.value) {
+    clearSelection()
+  }
+}
+
+// 清除选择
+const clearSelection = () => {
+  selectedCells.value = []
+  isDragging.value = false
+  dragStartCell.value = null
+  dragEndCell.value = null
+}
+
+// 检查单元格是否被选中
+const isCellSelected = (row: number, col: number) => {
+  return selectedCells.value.some(cell => cell.row === row && cell.col === col)
+}
+
+// 检查单元格是否被隐藏（被合并）
+const isCellHidden = (row: number, col: number) => {
+  // 检查是否有其他单元格合并到这个位置
+  for (let r = 0; r < editTableData.value.length; r++) {
+    for (let c = 0; c < editTableData.value[r].length; c++) {
+      // 跳过当前单元格本身
+      if (r === row && c === col) continue
+      
+      const cellData = getCellData(r, c)
+      
+      // 只有当单元格有合并时才检查
+      if (cellData.rowspan > 1 || cellData.colspan > 1) {
+        // 检查当前位置是否在这个合并单元格的范围内
+        const inRowRange = row >= r && row < r + cellData.rowspan
+        const inColRange = col >= c && col < c + cellData.colspan
+        
+        if (inRowRange && inColRange) {
+          return true
+        }
+      }
+    }
+  }
+  return false
+}
+
+
+
+// 处理单元格点击
+const handleCellClick = (row: number, col: number, event: MouseEvent) => {
+  if (!isSelecting.value) return
+  
+  event.preventDefault()
+  event.stopPropagation()
+  
+  if (event.ctrlKey || event.metaKey) {
+    // Ctrl+点击：切换选择状态
+    const index = selectedCells.value.findIndex(cell => cell.row === row && cell.col === col)
+    if (index >= 0) {
+      selectedCells.value.splice(index, 1)
+    } else {
+      selectedCells.value.push({ row, col })
+    }
+  } else {
+    // 普通点击：选择单个单元格
+    selectedCells.value = [{ row, col }]
+  }
+}
+
+// 处理鼠标按下
+const handleCellMouseDown = (row: number, col: number, event: MouseEvent) => {
+  if (!isSelecting.value) return
+  
+  event.preventDefault()
+  isDragging.value = true
+  dragStartCell.value = { row, col }
+  dragEndCell.value = { row, col }
+  
+  // 开始拖拽选择
+  selectedCells.value = [{ row, col }]
+}
+
+// 处理鼠标进入
+const handleCellMouseEnter = (row: number, col: number, event: MouseEvent) => {
+  if (!isSelecting.value || !isDragging.value || !dragStartCell.value) return
+  
+  dragEndCell.value = { row, col }
+  
+  // 更新选择区域
+  const startRow = Math.min(dragStartCell.value.row, row)
+  const endRow = Math.max(dragStartCell.value.row, row)
+  const startCol = Math.min(dragStartCell.value.col, col)
+  const endCol = Math.max(dragStartCell.value.col, col)
+  
+  selectedCells.value = []
+  for (let r = startRow; r <= endRow; r++) {
+    for (let c = startCol; c <= endCol; c++) {
+      selectedCells.value.push({ row: r, col: c })
+    }
+  }
+}
+
+// 处理鼠标释放
+const handleCellMouseUp = (row: number, col: number, event: MouseEvent) => {
+  if (!isSelecting.value) return
+  
+  isDragging.value = false
+}
+
+// 合并单元格
+const mergeCells = () => {
+  if (!canMerge.value || !selectionRange.value) return
+  
+  const range = selectionRange.value
+  const startRow = range.startRow
+  const startCol = range.startCol
+  const rowspan = range.endRow - range.startRow + 1
+  const colspan = range.endCol - range.startCol + 1
+  
+  console.log('合并单元格:', { startRow, startCol, rowspan, colspan })
+  
+  // 直接修改editTableData中的数据
+  if (!editTableData.value[startRow]) {
+    editTableData.value[startRow] = []
+  }
+  if (!editTableData.value[startRow][startCol]) {
+    editTableData.value[startRow][startCol] = {
+      content: '',
+      type: 'text',
+      fontSize: 12,
+      textColor: '#000000',
+      textAlign: 'center',
+      rowspan: 1,
+      colspan: 1
+    }
+  }
+  
+  // 设置起始单元格的合并属性
+  editTableData.value[startRow][startCol].rowspan = rowspan
+  editTableData.value[startRow][startCol].colspan = colspan
+  
+  console.log('起始单元格数据:', editTableData.value[startRow][startCol])
+  console.log('完整表格数据:', editTableData.value)
+  
+  // 清空其他被合并的单元格（保持数据结构，但标记为被合并）
+  for (let r = range.startRow; r <= range.endRow; r++) {
+    for (let c = range.startCol; c <= range.endCol; c++) {
+      if (r !== startRow || c !== startCol) {
+        const cell = getCellData(r, c)
+        // 保持原有数据，但标记为被合并
+        cell.rowspan = 1
+        cell.colspan = 1
+      }
+    }
+  }
+  
+  clearSelection()
+  
+  // 强制更新视图
+  editTableData.value = [...editTableData.value]
+  tableKey.value++
+  
+  // 调试：检查哪些单元格应该被隐藏
+  console.log('合并后检查隐藏状态:')
+  for (let r = 0; r < editTableData.value.length; r++) {
+    for (let c = 0; c < editTableData.value[r].length; c++) {
+      const isHidden = isCellHidden(r, c)
+      const cellData = getCellData(r, c)
+      if (isHidden || cellData.rowspan > 1 || cellData.colspan > 1) {
+        console.log(`Cell [${r}, ${c}]: hidden=${isHidden}, rowspan=${cellData.rowspan}, colspan=${cellData.colspan}`)
+      }
+    }
+  }
+}
+
+// 拆分单元格
+const splitCell = () => {
+  if (!canSplit.value) return
+  
+  const cell = selectedCells.value[0]
+  const cellData = getCellData(cell.row, cell.col)
+  
+  // 重置合并属性
+  cellData.rowspan = 1
+  cellData.colspan = 1
+  
+  clearSelection()
+}
+
+// 全局鼠标事件处理
+const handleGlobalMouseUp = () => {
+  if (isDragging.value) {
+    isDragging.value = false
+  }
+}
+
+// 生命周期
+onMounted(() => {
+  document.addEventListener('mouseup', handleGlobalMouseUp)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('mouseup', handleGlobalMouseUp)
+})
 
 // 监听行列数变化
 watch(() => [props.component.rows, props.component.cols], () => {
@@ -566,25 +899,55 @@ watch(() => [props.component.rows, props.component.cols], () => {
     padding: 8px 0;
     border-bottom: 1px solid @border-color-light;
     margin-bottom: 16px !important;
+    
+    .toolbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    
+    .merge-toolbar {
+      display: flex;
+      align-items: center;
+      padding: 8px 12px;
+      background: #f8f9fa;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      
+      .toolbar-label {
+        font-size: 12px;
+        font-weight: 500;
+        color: @text-color-secondary;
+      }
+    }
+    
+    .selection-info {
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+    }
   }
   
   .table-grid {
-    max-height: 450px;
+    max-height: 500px;
     overflow: auto;
+    border: 1px solid @border-color;
+    border-radius: 4px;
+  }
+  
+  :deep(.ant-table) {
+    .ant-table-thead > tr > th {
+      background-color: @background-color-light;
+      font-weight: 500;
+      font-size: 12px;
+    }
     
-    :deep(.ant-table) {
-      .ant-table-thead > tr > th {
-        background-color: @background-color-light;
-        font-weight: 500;
-        font-size: 12px;
-      }
+    .ant-table-tbody > tr > td {
+      padding: 4px 8px;
       
-      .ant-table-tbody > tr > td {
-        padding: 4px 8px;
-        
-        .ant-input {
-          font-size: 12px;
-        }
+      .ant-input {
+        font-size: 12px;
       }
     }
   }
@@ -599,6 +962,61 @@ watch(() => [props.component.rows, props.component.cols], () => {
     display: flex;
     align-items: center;
     gap: 4px;
+    min-height: 32px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: all 0.2s;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    
+    &.cell-selected {
+      background-color: rgba(24, 144, 255, 0.1);
+      border: 2px solid @primary-color;
+      z-index: 10;
+    }
+    
+    &.cell-merged {
+      background-color: rgba(82, 196, 26, 0.1);
+      border-left: 3px solid #52c41a;
+      position: relative;
+      
+      // 模拟跨列效果
+      &::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: -1px;
+        bottom: 0;
+        width: 1px;
+        background: #52c41a;
+        z-index: 5;
+      }
+    }
+    
+    &.cell-hidden {
+      background-color: #f9f9f9;
+      border: 1px dashed #d9d9d9;
+      pointer-events: none;
+      
+      .merged-cell-indicator {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        
+        .merged-text {
+          font-size: 10px;
+          color: #999;
+          font-style: italic;
+        }
+      }
+    }
+    
+    &:hover:not(.cell-hidden) {
+      background-color: rgba(0, 0, 0, 0.04);
+    }
     
     .cell-preview {
       flex: 1;
@@ -615,8 +1033,12 @@ watch(() => [props.component.rows, props.component.cols], () => {
       
       .merge-info {
         font-size: 10px;
-        color: @primary-color;
+        color: #52c41a;
         font-weight: 500;
+        background: rgba(82, 196, 26, 0.15);
+        padding: 2px 6px;
+        border-radius: 3px;
+        white-space: nowrap;
       }
     }
 
