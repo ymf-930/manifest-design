@@ -15,9 +15,10 @@
           <a-form-item label="字体大小">
             <a-input-number
               v-model:value="component.fontSize"
-              :min="8"
+              :min="1"
               :max="72"
-              :step="1"
+              :step="0.5"
+              addon-after="mm"
               style="width: 100%;"
               @change="handleUpdate"
             />

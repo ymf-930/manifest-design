@@ -239,6 +239,8 @@ import { useDesignStore } from '@/stores'
 import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
 import { debounce } from '@/utils'
 import TextPropertyEditor from './property-editors/TextPropertyEditor.vue'
+import DatePropertyEditor from './property-editors/DatePropertyEditor.vue'
+import PricePropertyEditor from './property-editors/PricePropertyEditor.vue'
 import InputPropertyEditor from './property-editors/InputPropertyEditor.vue'
 import ImagePropertyEditor from './property-editors/ImagePropertyEditor.vue'
 import BarcodePropertyEditor from './property-editors/BarcodePropertyEditor.vue'
@@ -285,6 +287,8 @@ const getSizeLevelColor = (level: string) => {
 // 属性编辑器映射
 const editorMap: Record<string, any> = {
   text: TextPropertyEditor,
+  date: DatePropertyEditor,
+  price: PricePropertyEditor,
   input: InputPropertyEditor,
   image: ImagePropertyEditor,
   barcode: BarcodePropertyEditor,

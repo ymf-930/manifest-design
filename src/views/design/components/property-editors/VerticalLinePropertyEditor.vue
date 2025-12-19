@@ -18,9 +18,9 @@
               :min="0.1"
               :max="10"
               :step="0.1"
+              addon-after="mm"
               style="width: 100%;"
               @change="handleUpdate"
-              placeholder="线条宽度(mm)"
             />
           </a-form-item>
         </a-col>

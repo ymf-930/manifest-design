@@ -1,0 +1,716 @@
+import { ref } from 'vue'
+import { useDesignStore } from '@/stores'
+import { message } from 'ant-design-vue'
+
+export interface TemplatePreset {
+  id: string
+  name: string
+  description: string
+  thumbnail?: string
+  category: string
+  config: any
+}
+
+export function useTemplatePresets() {
+  const designStore = useDesignStore()
+  
+  // 预设模板列表
+  const presets = ref<TemplatePreset[]>([
+    // ==================== 产品标签类 ====================
+    {
+      id: 'simple-product-label',
+      name: '简约产品标签',
+      description: '简洁的产品标签，包含产品名称、条码和价格信息',
+      category: '产品标签',
+      config: {
+        "_type": "design-config",
+        "_version": "1.0",
+        "components": [
+          {
+            "id": "product_name",
+            "type": "text",
+            "name": "产品名称",
+            "x": 2,
+            "y": 2,
+            "width": 56,
+            "height": 5,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 1,
+            "content": "${productName}",
+            "fontSize": 4.0,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#000000",
+            "textAlign": "center",
+            "fontWeight": "bold"
+          },
+          {
+            "id": "product_barcode",
+            "type": "barcode",
+            "name": "产品条码",
+            "x": 5,
+            "y": 9,
+            "width": 50,
+            "height": 12,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 2,
+            "content": "${productCode}",
+            "barcodeType": "CODE128",
+            "showText": true,
+            "fontSize": 5
+          },
+          {
+            "id": "price_info",
+            "type": "price",
+            "name": "价格信息",
+            "x": 2,
+            "y": 23,
+            "width": 28,
+            "height": 6,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 3,
+            "price": "${price}",
+            "originalPrice": "${originalPrice}",
+            "currency": "CNY",
+            "decimals": 2,
+            "useThousandSeparator": true,
+            "showOriginalPrice": true,
+            "showDiscount": true,
+            "discountFormat": "percent",
+            "fontSize": 5,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#e74c3c",
+            "textAlign": "left",
+            "fontWeight": "bold"
+          },
+          {
+            "id": "print_date",
+            "type": "date",
+            "name": "打印日期",
+            "x": 32,
+            "y": 23,
+            "width": 26,
+            "height": 6,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 4,
+            "dateValue": "${currentDate}",
+            "dateFormat": "YYYY/MM/DD",
+            "fontSize": 4,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#666666",
+            "textAlign": "right"
+          }
+        ],
+        "canvasConfig": {
+          "width": 60,
+          "height": 32,
+          "unit": "mm",
+          "zoom": 1,
+          "showGrid": true,
+          "showRuler": true,
+          "showGuides": true
+        }
+      }
+    },
+    
+    // ==================== 工业标签类 ====================
+    {
+      id: 'industrial-standard',
+      name: '标准工业标签',
+      description: '符合工业标准的产品标签，包含完整的产品信息和追溯码',
+      category: '工业标签',
+      config: {
+        "_type": "design-config",
+        "_version": "1.0",
+        "components": [
+          {
+            "id": "company_header",
+            "type": "text",
+            "name": "公司标题",
+            "x": 2,
+            "y": 2,
+            "width": 96,
+            "height": 6,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 1,
+            "content": "${companyName}",
+            "fontSize": 5,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#2c3e50",
+            "textAlign": "center",
+            "fontWeight": "bold"
+          },
+          {
+            "id": "product_info_table",
+            "type": "table",
+            "name": "产品信息表",
+            "x": 2,
+            "y": 10,
+            "width": 65,
+            "height": 28,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 2,
+            "rows": 5,
+            "cols": 2,
+            "borderWidth": 1,
+            "borderColor": "#000000",
+            "fontSize": 7,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#000000",
+            "tableData": [
+              {
+                "col0": "产品编码",
+                "col1": "${productCode}"
+              },
+              {
+                "col0": "产品名称",
+                "col1": "${productName}"
+              },
+              {
+                "col0": "批次号",
+                "col1": "${batchNumber}"
+              },
+              {
+                "col0": "生产日期",
+                "col1": "${productionDate}"
+              },
+              {
+                "col0": "检验员",
+                "col1": "${inspector}"
+              }
+            ]
+          },
+          {
+            "id": "main_qrcode",
+            "type": "qrcode",
+            "name": "追溯二维码",
+            "x": 70,
+            "y": 10,
+            "width": 28,
+            "height": 28,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 3,
+            "content": "${traceabilityCode}",
+            "errorLevel": "M",
+            "margin": 1
+          },
+          {
+            "id": "print_timestamp",
+            "type": "date",
+            "name": "打印时间",
+            "x": 2,
+            "y": 40,
+            "width": 96,
+            "height": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 4,
+            "dateValue": "${currentDateTime}",
+            "dateFormat": "YYYY-MM-DD HH:mm",
+            "fontSize": 4,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#666666",
+            "textAlign": "center"
+          }
+        ],
+        "canvasConfig": {
+          "width": 100,
+          "height": 50,
+          "unit": "mm",
+          "zoom": 1,
+          "showGrid": true,
+          "showRuler": true,
+          "showGuides": true
+        }
+      }
+    },
+
+    // ==================== 物流标签类 ====================
+    {
+      id: 'express-shipping',
+      name: '快递物流标签',
+      description: '标准快递标签，包含收发件人信息、物流条码和追踪二维码',
+      category: '物流标签',
+      config: {
+        "_type": "design-config",
+        "_version": "1.0",
+        "components": [
+          {
+            "id": "express_title",
+            "type": "text",
+            "name": "快递标题",
+            "x": 2,
+            "y": 2,
+            "width": 96,
+            "height": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 1,
+            "content": "快递运单",
+            "fontSize": 7,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#2c3e50",
+            "textAlign": "center",
+            "fontWeight": "bold"
+          },
+          {
+            "id": "sender_info",
+            "type": "table",
+            "name": "发件人信息",
+            "x": 2,
+            "y": 12,
+            "width": 60,
+            "height": 16,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 2,
+            "rows": 3,
+            "cols": 2,
+            "borderWidth": 1,
+            "borderColor": "#000000",
+            "fontSize": 7,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#000000",
+            "tableData": [
+              {
+                "col0": "发件人",
+                "col1": "${senderName}"
+              },
+              {
+                "col0": "电话",
+                "col1": "${senderPhone}"
+              },
+              {
+                "col0": "地址",
+                "col1": "${senderAddress}"
+              }
+            ]
+          },
+          {
+            "id": "tracking_qr",
+            "type": "qrcode",
+            "name": "追踪二维码",
+            "x": 65,
+            "y": 12,
+            "width": 16,
+            "height": 16,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 3,
+            "content": "${trackingNumber}",
+            "errorLevel": "M",
+            "margin": 1
+          },
+          {
+            "id": "receiver_info",
+            "type": "table",
+            "name": "收件人信息",
+            "x": 2,
+            "y": 30,
+            "width": 60,
+            "height": 16,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 4,
+            "rows": 3,
+            "cols": 2,
+            "borderWidth": 1,
+            "borderColor": "#000000",
+            "fontSize": 7,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#000000",
+            "tableData": [
+              {
+                "col0": "收件人",
+                "col1": "${receiverName}"
+              },
+              {
+                "col0": "电话",
+                "col1": "${receiverPhone}"
+              },
+              {
+                "col0": "地址",
+                "col1": "${receiverAddress}"
+              }
+            ]
+          },
+          {
+            "id": "ship_date",
+            "type": "date",
+            "name": "发货日期",
+            "x": 65,
+            "y": 30,
+            "width": 33,
+            "height": 16,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 5,
+            "dateValue": "${currentDate}",
+            "dateFormat": "YYYY年MM月DD日",
+            "fontSize": 5,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#666666",
+            "textAlign": "center"
+          },
+          {
+            "id": "tracking_barcode",
+            "type": "barcode",
+            "name": "物流条码",
+            "x": 2,
+            "y": 47,
+            "width": 96,
+            "height": 12,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 6,
+            "content": "${trackingNumber}",
+            "barcodeType": "CODE128",
+            "showText": true,
+            "fontSize": 5
+          }
+        ],
+        "canvasConfig": {
+          "width": 100,
+          "height": 60,
+          "unit": "mm",
+          "zoom": 1,
+          "showGrid": true,
+          "showRuler": true,
+          "showGuides": true
+        }
+      }
+    },
+
+    // ==================== 食品标签类 ====================
+    {
+      id: 'food-safety-label',
+      name: '食品安全标签',
+      description: '食品安全标签，包含营养信息、保质期和安全认证',
+      category: '食品标签',
+      config: {
+        "_type": "design-config",
+        "_version": "1.0",
+        "components": [
+          {
+            "id": "food_name",
+            "type": "text",
+            "name": "食品名称",
+            "x": 2,
+            "y": 2,
+            "width": 56,
+            "height": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 1,
+            "content": "${foodName}",
+            "fontSize": 5.5,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#2c3e50",
+            "textAlign": "center",
+            "fontWeight": "bold"
+          },
+          {
+            "id": "nutrition_table",
+            "type": "table",
+            "name": "营养信息",
+            "x": 2,
+            "y": 12,
+            "width": 35,
+            "height": 20,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 2,
+            "rows": 4,
+            "cols": 2,
+            "borderWidth": 1,
+            "borderColor": "#000000",
+            "fontSize": 6.5,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#000000",
+            "tableData": [
+              {
+                "col0": "热量",
+                "col1": "${calories}kcal"
+              },
+              {
+                "col0": "蛋白质",
+                "col1": "${protein}g"
+              },
+              {
+                "col0": "脂肪",
+                "col1": "${fat}g"
+              },
+              {
+                "col0": "碳水化合物",
+                "col1": "${carbs}g"
+              }
+            ]
+          },
+          {
+            "id": "safety_qr",
+            "type": "qrcode",
+            "name": "安全追溯码",
+            "x": 40,
+            "y": 12,
+            "width": 18,
+            "height": 18,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 3,
+            "content": "${safetyCode}",
+            "errorLevel": "M",
+            "margin": 1
+          },
+          {
+            "id": "date_info",
+            "type": "table",
+            "name": "日期信息",
+            "x": 2,
+            "y": 34,
+            "width": 56,
+            "height": 8,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 4,
+            "rows": 1,
+            "cols": 2,
+            "borderWidth": 1,
+            "borderColor": "#000000",
+            "fontSize": 6.5,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#000000",
+            "tableData": [
+              {
+                "col0": "生产日期: ${productionDate}",
+                "col1": "保质期至: ${expiryDate}"
+              }
+            ]
+          },
+          {
+            "id": "food_barcode",
+            "type": "barcode",
+            "name": "食品条码",
+            "x": 2,
+            "y": 42,
+            "width": 56,
+            "height": 10,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 5,
+            "content": "${foodCode}",
+            "barcodeType": "EAN13",
+            "showText": true,
+            "fontSize": 4
+          }
+        ],
+        "canvasConfig": {
+          "width": 60,
+          "height": 54,
+          "unit": "mm",
+          "zoom": 1,
+          "showGrid": true,
+          "showRuler": true,
+          "showGuides": true
+        }
+      }
+    },
+
+    // ==================== 迷你标签类 ====================
+    {
+      id: 'mini-price-tag',
+      name: '迷你价格标签',
+      description: '超小尺寸价格标签，适用于珠宝、小商品等',
+      category: '迷你标签',
+      config: {
+        "_type": "design-config",
+        "_version": "1.0",
+        "components": [
+          {
+            "id": "mini_price",
+            "type": "price",
+            "name": "价格",
+            "x": 1,
+            "y": 1,
+            "width": 18,
+            "height": 6,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 1,
+            "price": "${price}",
+            "originalPrice": "",
+            "currency": "CNY",
+            "decimals": 2,
+            "useThousandSeparator": false,
+            "showOriginalPrice": false,
+            "showDiscount": false,
+            "discountFormat": "percent",
+            "fontSize": 4,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#e74c3c",
+            "textAlign": "center",
+            "fontWeight": "bold"
+          },
+          {
+            "id": "mini_code",
+            "type": "text",
+            "name": "商品编码",
+            "x": 1,
+            "y": 8,
+            "width": 18,
+            "height": 4,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 2,
+            "content": "${itemCode}",
+            "fontSize": 2.5,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#666666",
+            "textAlign": "center"
+          },
+          {
+            "id": "mini_date",
+            "type": "date",
+            "name": "日期",
+            "x": 1,
+            "y": 13,
+            "width": 18,
+            "height": 3,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 3,
+            "dateValue": "${currentDate}",
+            "dateFormat": "MM/DD",
+            "fontSize": 2,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#999999",
+            "textAlign": "center"
+          }
+        ],
+        "canvasConfig": {
+          "width": 20,
+          "height": 18,
+          "unit": "mm",
+          "zoom": 1,
+          "showGrid": true,
+          "showRuler": true,
+          "showGuides": true
+        }
+      }
+    }
+  ])
+
+  // 加载预设模板
+  const loadPreset = (presetId: string) => {
+    const preset = presets.value.find(p => p.id === presetId)
+    if (!preset) {
+      message.error('模板不存在')
+      return false
+    }
+
+    try {
+      // 清空当前设计
+      designStore.clearCanvas()
+      
+      // 加载模板配置
+      const config = preset.config
+      
+      // 加载组件
+      if (config.components) {
+        config.components.forEach((component: any) => {
+          designStore.addComponent({ ...component })
+        })
+      }
+      
+      // 加载画布配置
+      if (config.canvasConfig) {
+        designStore.updateCanvasConfig(config.canvasConfig)
+      }
+      
+      message.success(`已加载模板：${preset.name}`)
+      return true
+    } catch (error) {
+      console.error('加载模板失败:', error)
+      message.error('加载模板失败')
+      return false
+    }
+  }
+
+  // 获取分类列表
+  const getCategories = () => {
+    try {
+      const categories = [...new Set(presets.value.map(p => p.category).filter(Boolean))]
+      return categories
+    } catch (error) {
+      console.error('获取分类失败:', error)
+      return []
+    }
+  }
+
+  // 根据分类获取模板
+  const getPresetsByCategory = (category: string) => {
+    try {
+      if (!category) return []
+      return presets.value.filter(p => p.category === category)
+    } catch (error) {
+      console.error('获取模板失败:', error)
+      return []
+    }
+  }
+
+  return {
+    presets,
+    loadPreset,
+    getCategories,
+    getPresetsByCategory
+  }
+}

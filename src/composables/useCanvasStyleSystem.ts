@@ -26,7 +26,7 @@ export function useCanvasStyleSystem() {
       xs: {
         // 超小画布 (≤1500mm²)
         text: {
-          fontSize: 2.5,
+          fontSize: 2,
           lineHeight: 1.2,
           defaultWidth: 15,
           defaultHeight: 3
@@ -60,7 +60,7 @@ export function useCanvasStyleSystem() {
       sm: {
         // 小画布 (1500-3000mm²)
         text: {
-          fontSize: 3,
+          fontSize: 2.5,
           lineHeight: 1.3,
           defaultWidth: 20,
           defaultHeight: 4
@@ -94,7 +94,7 @@ export function useCanvasStyleSystem() {
       md: {
         // 中等画布 (3000-6000mm²)
         text: {
-          fontSize: 4,
+          fontSize: 3.5,
           lineHeight: 1.4,
           defaultWidth: 25,
           defaultHeight: 5
@@ -128,7 +128,7 @@ export function useCanvasStyleSystem() {
       lg: {
         // 大画布 (6000-12000mm²)
         text: {
-          fontSize: 5,
+          fontSize: 4.5,
           lineHeight: 1.5,
           defaultWidth: 35,
           defaultHeight: 6
@@ -162,7 +162,7 @@ export function useCanvasStyleSystem() {
       xl: {
         // 超大画布 (>12000mm²)
         text: {
-          fontSize: 6,
+          fontSize: 5.5,
           lineHeight: 1.6,
           defaultWidth: 50,
           defaultHeight: 8
@@ -212,6 +212,40 @@ export function useCanvasStyleSystem() {
         color: '#000000',
         textAlign: 'left',
         lineHeight: config.text.lineHeight
+      },
+      date: {
+        dateValue: new Date().toISOString().split('T')[0],
+        dateFormat: 'YYYY-MM-DD',
+        fontSize: config.text.fontSize,
+        fontFamily: 'Microsoft YaHei, Arial',
+        fontWeight: 'normal',
+        textColor: '#000000',
+        textAlign: 'left',
+        lineHeight: config.text.lineHeight,
+        backgroundColor: 'transparent',
+        borderWidth: 0,
+        borderColor: '#000000',
+        borderRadius: 0
+      },
+      price: {
+        price: '99.99',
+        originalPrice: '',
+        currency: 'CNY',
+        decimals: 2,
+        useThousandSeparator: true,
+        showOriginalPrice: true,
+        showDiscount: true,
+        discountFormat: 'percent',
+        fontSize: config.text.fontSize,
+        fontFamily: 'Microsoft YaHei, Arial',
+        fontWeight: 'bold',
+        textColor: '#000000',
+        textAlign: 'left',
+        lineHeight: config.text.lineHeight,
+        backgroundColor: 'transparent',
+        borderWidth: 0,
+        borderColor: '#000000',
+        borderRadius: 0
       },
       input: {
         content: '${input}',
@@ -294,6 +328,14 @@ export function useCanvasStyleSystem() {
     const baseSizes: Record<string, { width: number; height: number }> = {
       text: { 
         width: Math.min(config.text.defaultWidth, canvasConfig.width * 0.6), 
+        height: config.text.defaultHeight 
+      },
+      date: { 
+        width: Math.min(config.text.defaultWidth, canvasConfig.width * 0.6), 
+        height: config.text.defaultHeight 
+      },
+      price: { 
+        width: Math.min(config.text.defaultWidth, canvasConfig.width * 0.5), 
         height: config.text.defaultHeight 
       },
       input: { 

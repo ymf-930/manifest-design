@@ -4,7 +4,7 @@
       <span>模板变量</span>
       <a-button size="small" type="primary" @click="showAddDialog = true">
         <template #icon><PlusOutlined /></template>
-        添加
+        添加变量
       </a-button>
     </div>
     
@@ -14,9 +14,27 @@
         :key="variable.name"
         class="variable-item"
       >
-        <div class="variable-info">
-          <div class="variable-name">${{ variable.name }}</div>
-          <div class="variable-desc">{{ variable.description }}</div>
+        <div class="variable-header">
+          <div class="variable-info">
+            <div class="variable-name-row">
+              <span class="variable-name">${{ variable.name }}</span>
+              <a-tag :color="getTypeColor(variable.type)" size="small" class="type-tag">
+                {{ getTypeName(variable.type) }}
+              </a-tag>
+            </div>
+            <div class="variable-desc">{{ variable.description }}</div>
+          </div>
+          <div class="variable-actions">
+            <a-button 
+              size="small" 
+              type="text" 
+              danger
+              class="delete-btn"
+              @click="removeVariable(variable.name)"
+            >
+              <DeleteOutlined />
+            </a-button>
+          </div>
         </div>
         
         <div class="variable-value">
@@ -26,30 +44,20 @@
             size="small"
             @change="onVariableChange"
           />
-          <a-input-number
+          <a-input
             v-else-if="variable.type === 'number'"
             v-model:value="variable.value"
             size="small"
+            type="number"
             @change="onVariableChange"
           />
-          <a-date-picker
+          <a-input
             v-else-if="variable.type === 'date'"
             v-model:value="variable.value"
             size="small"
-            format="YYYY-MM-DD"
+            placeholder="YYYY-MM-DD"
             @change="onVariableChange"
           />
-        </div>
-        
-        <div class="variable-actions">
-          <a-button 
-            size="small" 
-            type="text" 
-            danger
-            @click="removeVariable(variable.name)"
-          >
-            <DeleteOutlined />
-          </a-button>
         </div>
       </div>
     </div>
@@ -141,11 +149,45 @@ const newVariable = ref<Variable>({
   description: ''
 })
 
+// 防止响应式警告的初始化
+const initializeNewVariable = () => {
+  return {
+    name: '',
+    value: '',
+    type: 'text' as const,
+    description: ''
+  }
+}
+
+// 获取类型颜色
+const getTypeColor = (type: string) => {
+  const colorMap = {
+    text: 'blue',
+    number: 'green',
+    date: 'orange'
+  }
+  return colorMap[type as keyof typeof colorMap] || 'default'
+}
+
+// 获取类型名称
+const getTypeName = (type: string) => {
+  const nameMap = {
+    text: '文本',
+    number: '数字',
+    date: '日期'
+  }
+  return nameMap[type as keyof typeof nameMap] || type
+}
+
 // 变量值改变
 const onVariableChange = () => {
-  if (isPreview.value) {
-    // 在预览模式下，实时更新组件显示
-    updatePreview()
+  try {
+    if (isPreview.value) {
+      // 在预览模式下，实时更新组件显示
+      updatePreview()
+    }
+  } catch (error) {
+    console.warn('变量更新失败:', error)
   }
 }
 
@@ -162,22 +204,26 @@ const togglePreview = () => {
 
 // 更新预览
 const updatePreview = () => {
-  const previewComponents = previewWithVariables()
-  // 这里需要临时更新组件显示，但不修改原始数据
-  // 可以通过事件或者临时状态来实现
+  try {
+    const previewComponents = previewWithVariables()
+    // 这里需要临时更新组件显示，但不修改原始数据
+    // 可以通过事件或者临时状态来实现
+    console.log('预览组件数量:', previewComponents.length)
+  } catch (error) {
+    console.warn('预览更新失败:', error)
+  }
 }
 
 // 添加新变量
 const addNewVariable = () => {
-  if (newVariable.value.name && newVariable.value.value) {
-    addVariable({ ...newVariable.value })
-    newVariable.value = {
-      name: '',
-      value: '',
-      type: 'text',
-      description: ''
+  try {
+    if (newVariable.value.name && newVariable.value.value) {
+      addVariable({ ...newVariable.value })
+      newVariable.value = initializeNewVariable()
+      showAddDialog.value = false
     }
-    showAddDialog.value = false
+  } catch (error) {
+    console.warn('添加变量失败:', error)
   }
 }
 
@@ -244,37 +290,96 @@ const importVariableConfig = () => {
   .variable-list {
     flex: 1;
     overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: 16px; // 确保最后一项有足够的间距
   }
   
   .variable-item {
-    padding: 8px;
-    margin-bottom: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
     border: 1px solid @border-color-light;
     border-radius: @border-radius-base;
+    background: #fafafa;
+    transition: all 0.2s ease;
     
-    .variable-info {
-      margin-bottom: 8px;
+    &:hover {
+      border-color: @primary-color;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
       
-      .variable-name {
-        font-family: 'Courier New', monospace;
-        font-weight: 500;
-        color: @primary-color;
-        font-size: 12px;
+      .variable-actions .delete-btn {
+        opacity: 1;
+      }
+    }
+    
+    .variable-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+      
+      .variable-info {
+        flex: 1;
+        
+        .variable-name-row {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 4px;
+          
+          .variable-name {
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            color: @primary-color;
+            font-size: 13px;
+            line-height: 1.2;
+          }
+          
+          .type-tag {
+            font-size: 10px;
+            padding: 1px 6px;
+            border-radius: 10px;
+            line-height: 1.2;
+          }
+        }
+        
+        .variable-desc {
+          font-size: 11px;
+          color: @text-color-secondary;
+          line-height: 1.3;
+        }
       }
       
-      .variable-desc {
-        font-size: 11px;
-        color: @text-color-secondary;
-        margin-top: 2px;
+      .variable-actions {
+        flex-shrink: 0;
+        margin-left: 8px;
+        
+        .delete-btn {
+          opacity: 0.6;
+          transition: all 0.2s ease;
+          width: 24px;
+          height: 24px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 4px;
+          
+          &:hover {
+            opacity: 1;
+            background-color: #fff2f0;
+          }
+        }
       }
     }
     
     .variable-value {
-      margin-bottom: 8px;
-    }
-    
-    .variable-actions {
-      text-align: right;
+      :deep(.ant-input) {
+        border-radius: 6px;
+        border-color: #e1e5e9;
+        
+        &:focus, &:hover {
+          border-color: @primary-color;
+        }
+      }
     }
   }
   

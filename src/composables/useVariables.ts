@@ -20,18 +20,87 @@ export function useVariables() {
     { name: 'barcode', value: '1234567890', type: 'text', description: '条形码内容' },
     { name: 'qrcode', value: 'https://example.com', type: 'text', description: '二维码内容' },
     
+    // 工业标签常用变量
+    { name: 'productCode', value: '000000003030201234', type: 'text', description: '产品编码' },
+    { name: 'productName', value: '活塞4J/S32-175GT15-101', type: 'text', description: '产品描述' },
+    { name: 'partNumber', value: '24112801', type: 'text', description: '零件号' },
+    { name: 'supplierCode', value: '001800007S', type: 'text', description: '供应商代码' },
+    { name: 'companyName', value: '宁波善旺汽车配件有限公司', type: 'text', description: '公司名称' },
+    { name: 'quantity', value: '500', type: 'number', description: '数量' },
+    { name: 'unit', value: '个', type: 'text', description: '单位' },
+    { name: 'serialNumber', value: '2', type: 'text', description: '序号' },
+    { name: 'location', value: '', type: 'text', description: '库位' },
+    { name: 'printDate', value: '2024-11-28', type: 'date', description: '打印日期' },
+    { name: 'batchNumber', value: '', type: 'text', description: '批号' },
+    
     // 业务变量
-    { name: 'productName', value: '商品名称', type: 'text', description: '商品名称' },
     { name: 'price', value: '99.99', type: 'number', description: '商品价格' },
-    { name: 'date', value: new Date().toLocaleDateString(), type: 'date', description: '当前日期' }
+    { name: 'originalPrice', value: '129.99', type: 'number', description: '商品原价' },
+    { name: 'salePrice', value: '79.99', type: 'number', description: '促销价格' },
+    { name: 'wholesalePrice', value: '85.00', type: 'number', description: '批发价格' },
+    { name: 'memberPrice', value: '89.99', type: 'number', description: '会员价格' },
+    { name: 'date', value: '2024-11-28', type: 'date', description: '当前日期' },
+    
+    // 日期变量
+    { name: 'currentDate', value: new Date().toISOString().split('T')[0], type: 'date', description: '当前日期' },
+    { name: 'currentTime', value: new Date().toLocaleTimeString('zh-CN', { hour12: false }), type: 'text', description: '当前时间' },
+    { name: 'currentDateTime', value: new Date().toLocaleString('zh-CN'), type: 'text', description: '当前日期时间' },
+    { name: 'year', value: new Date().getFullYear().toString(), type: 'number', description: '当前年份' },
+    { name: 'month', value: (new Date().getMonth() + 1).toString().padStart(2, '0'), type: 'number', description: '当前月份' },
+    { name: 'day', value: new Date().getDate().toString().padStart(2, '0'), type: 'number', description: '当前日期' },
+    
+    // 物流变量
+    { name: 'trackingNumber', value: 'SF1234567890', type: 'text', description: '物流单号' },
+    { name: 'senderName', value: '张三', type: 'text', description: '发件人' },
+    { name: 'senderPhone', value: '138****8888', type: 'text', description: '发件人电话' },
+    { name: 'senderAddress', value: '北京市朝阳区xxx街道xxx号', type: 'text', description: '发件地址' },
+    { name: 'receiverName', value: '李四', type: 'text', description: '收件人' },
+    { name: 'receiverPhone', value: '139****9999', type: 'text', description: '收件人电话' },
+    { name: 'receiverAddress', value: '上海市浦东新区xxx路xxx号', type: 'text', description: '收件地址' },
+    { name: 'weight', value: '2.5', type: 'number', description: '包裹重量' },
+    
+    // 品牌和产品变量
+    { name: 'brandName', value: '优质品牌', type: 'text', description: '品牌名称' },
+    { name: 'productUrl', value: 'https://example.com/product/123', type: 'text', description: '产品链接' },
+    { name: 'specification', value: '500ml/瓶', type: 'text', description: '产品规格' },
+    { name: 'traceabilityCode', value: 'TR202412190001', type: 'text', description: '追溯码' },
+    { name: 'inspector', value: '王五', type: 'text', description: '检验员' },
+    { name: 'productionDate', value: '2024-12-01', type: 'date', description: '生产日期' },
+    
+    // 食品相关变量
+    { name: 'foodName', value: '有机苹果', type: 'text', description: '食品名称' },
+    { name: 'foodCode', value: '6901234567890', type: 'text', description: '食品条码' },
+    { name: 'calories', value: '52', type: 'number', description: '热量' },
+    { name: 'protein', value: '0.3', type: 'number', description: '蛋白质' },
+    { name: 'fat', value: '0.2', type: 'number', description: '脂肪' },
+    { name: 'carbs', value: '14', type: 'number', description: '碳水化合物' },
+    { name: 'safetyCode', value: 'FS202412190001', type: 'text', description: '食品安全码' },
+    { name: 'expiryDate', value: '2025-01-15', type: 'date', description: '保质期' },
+    
+    // 资产管理变量
+    { name: 'assetNumber', value: 'AS202400001', type: 'text', description: '资产编号' },
+    { name: 'assetName', value: '办公电脑', type: 'text', description: '资产名称' },
+    { name: 'responsible', value: '张经理', type: 'text', description: '责任人' },
+    { name: 'department', value: '技术部', type: 'text', description: '所属部门' },
+    { name: 'purchaseDate', value: '2024-01-15', type: 'date', description: '采购日期' },
+    { name: 'maintenanceDate', value: '2024-12-01', type: 'date', description: '维护日期' },
+    
+    // 通用商品变量
+    { name: 'itemCode', value: 'IT001', type: 'text', description: '商品编码' }
   ])
 
   // 变量映射
   const variableMap = computed(() => {
     const map: Record<string, string> = {}
-    variables.value.forEach(variable => {
-      map[variable.name] = variable.value
-    })
+    try {
+      variables.value.forEach(variable => {
+        if (variable && variable.name && variable.value !== undefined) {
+          map[variable.name] = String(variable.value)
+        }
+      })
+    } catch (error) {
+      console.warn('变量映射计算失败:', error)
+    }
     return map
   })
 
@@ -107,26 +176,37 @@ export function useVariables() {
 
   // 预览模式：替换所有组件中的变量
   const previewWithVariables = () => {
-    return designStore.components.map(component => {
-      const previewComponent = { ...component }
-      
-      // 处理文本组件
-      if (component.type === 'text' && component.content) {
-        previewComponent.content = parseVariableText(component.content)
+    try {
+      if (!designStore.components || !Array.isArray(designStore.components)) {
+        return []
       }
       
-      // 处理条形码组件
-      if (component.type === 'barcode' && component.content) {
-        previewComponent.content = parseVariableText(component.content)
-      }
-      
-      // 处理二维码组件
-      if (component.type === 'qrcode' && component.content) {
-        previewComponent.content = parseVariableText(component.content)
-      }
-      
-      return previewComponent
-    })
+      return designStore.components.map(component => {
+        if (!component) return component
+        
+        const previewComponent = { ...component }
+        
+        // 处理文本组件
+        if (component.type === 'text' && (component as any).content) {
+          (previewComponent as any).content = parseVariableText((component as any).content)
+        }
+        
+        // 处理条形码组件
+        if (component.type === 'barcode' && (component as any).content) {
+          (previewComponent as any).content = parseVariableText((component as any).content)
+        }
+        
+        // 处理二维码组件
+        if (component.type === 'qrcode' && (component as any).content) {
+          (previewComponent as any).content = parseVariableText((component as any).content)
+        }
+        
+        return previewComponent
+      })
+    } catch (error) {
+      console.warn('预览变量替换失败:', error)
+      return []
+    }
   }
 
   // 导出变量配置

@@ -32,8 +32,8 @@
           :min="0"
           :max="10"
           :step="0.1"
+          addon-after="mm"
           @change="handleUpdate"
-          placeholder="边框宽度(mm)"
         />
       </a-form-item>
       
@@ -43,8 +43,8 @@
           :min="0"
           :max="50"
           :step="1"
+          addon-after="mm"
           @change="handleUpdate"
-          placeholder="圆角半径(mm)"
         />
       </a-form-item>
     </a-form>

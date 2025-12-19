@@ -340,6 +340,8 @@ import { useMultiSelect } from '@/composables/useMultiSelect'
 import { QuestionCircleOutlined } from '@ant-design/icons-vue'
 import CanvasRuler from './CanvasRuler.vue'
 import TextRenderer from './renderers/TextRenderer.vue'
+import DateRenderer from './renderers/DateRenderer.vue'
+import PriceRenderer from './renderers/PriceRenderer.vue'
 import InputRenderer from './renderers/InputRenderer.vue'
 import ImageRenderer from './renderers/ImageRenderer.vue'
 import BarcodeRenderer from './renderers/BarcodeRenderer.vue'
@@ -672,6 +674,8 @@ const canvasStyle = computed(() => ({
 // 组件渲染器映射
 const rendererMap: Record<string, any> = {
   text: TextRenderer,
+  date: DateRenderer,
+  price: PriceRenderer,
   input: InputRenderer,
   image: ImageRenderer,
   barcode: BarcodeRenderer,

@@ -30,9 +30,9 @@
             <a-select :value="zoomSelectValue" style="width: 100px" @change="handleZoomChange">
               <a-select-option :value="0.25">25%</a-select-option>
               <a-select-option :value="0.5">50%</a-select-option>
-              <sea-select-option :value="0.75">75%</sea-select-option>
-              <a-lect-option :value="1">100%</a-lect-option>ion>
-              <a-select-oponn :value="1.5">150%</a-select-oponn>
+              <a-select-option :value="0.75">75%</a-select-option>
+              <a-select-option :value="1">100%</a-select-option>
+              <a-select-option :value="1.5">150%</a-select-option>
               <a-select-option :value="2">200%</a-select-option>
               <a-select-option :value="3">300%</a-select-option>
               <a-select-option :value="4">400%</a-select-option>
@@ -138,6 +138,9 @@ import {
 
 // 渲染器组件
 import TextRenderer from '@/views/design/components/renderers/TextRenderer.vue'
+import DateRenderer from '@/views/design/components/renderers/DateRenderer.vue'
+import PriceRenderer from '@/views/design/components/renderers/PriceRenderer.vue'
+import InputRenderer from '@/views/design/components/renderers/InputRenderer.vue'
 import ImageRenderer from '@/views/design/components/renderers/ImageRenderer.vue'
 import BarcodeRenderer from '@/views/design/components/renderers/BarcodeRenderer.vue'
 import QrcodeRenderer from '@/views/design/components/renderers/QrcodeRenderer.vue'
@@ -236,11 +239,16 @@ const visibleComponents = computed(() =>
 // 组件渲染器映射
 const rendererMap: Record<string, any> = {
   text: TextRenderer,
+  date: DateRenderer,
+  price: PriceRenderer,
+  input: InputRenderer,
   image: ImageRenderer,
   barcode: BarcodeRenderer,
   qrcode: QrcodeRenderer,
   table: TableRenderer,
   line: LineRenderer,
+  'horizontal-line': LineRenderer,
+  'vertical-line': LineRenderer,
   rectangle: RectangleRenderer,
   circle: CircleRenderer
 }

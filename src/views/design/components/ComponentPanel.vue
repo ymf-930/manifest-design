@@ -56,7 +56,9 @@ import {
   LineOutlined,
   BorderOutlined,
   RadiusSettingOutlined,
-  FormOutlined
+  FormOutlined,
+  CalendarOutlined,
+  DollarOutlined
 } from '@ant-design/icons-vue'
 
 const designStore = useDesignStore()
@@ -67,6 +69,8 @@ const activeKeys = ref(['basic', 'advanced'])
 // 基础组件
 const basicComponents = [
   { type: 'text', name: '文本', icon: FontSizeOutlined },
+  { type: 'date', name: '日期', icon: CalendarOutlined },
+  { type: 'price', name: '价格', icon: DollarOutlined },
   { type: 'input', name: '输入框', icon: FormOutlined },
   { type: 'image', name: '图片', icon: PictureOutlined },
   { type: 'horizontal-line', name: '横线', icon: LineOutlined },
@@ -170,11 +174,14 @@ const calculateSmartPosition = (componentSize: { width: number; height: number }
 <style lang="less" scoped>
 .component-panel {
   height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
   
   .component-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 8px;
+    padding-bottom: 16px; // 确保最后一行有足够的间距
   }
   
   .component-item {

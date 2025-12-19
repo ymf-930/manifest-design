@@ -83,6 +83,9 @@ import {
   EyeInvisibleOutlined,
   DeleteOutlined,
   FontSizeOutlined,
+  CalendarOutlined,
+  DollarOutlined,
+  FormOutlined,
   PictureOutlined,
   BarcodeOutlined,
   QrcodeOutlined,
@@ -101,6 +104,9 @@ const selectedComponent = computed(() => designStore.selectedComponent)
 // 组件图标映射
 const iconMap: Record<string, any> = {
   text: FontSizeOutlined,
+  date: CalendarOutlined,
+  price: DollarOutlined,
+  input: FormOutlined,
   image: PictureOutlined,
   barcode: BarcodeOutlined,
   qrcode: QrcodeOutlined,
@@ -178,6 +184,8 @@ const unlockAll = () => {
   .layer-list {
     flex: 1;
     overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: 16px; // 确保最后一项有足够的间距
   }
   
   .layer-item {

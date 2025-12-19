@@ -172,12 +172,22 @@
                 </a-button>
               </template>
               <template v-else>
-                <a-input
-                  v-model:value="record[column.key || '']"
-                  size="small"
-                  :placeholder="`单元格 ${index}-${column.dataIndex || ''}`"
-                  :bordered="false"
-                />
+                <div class="cell-editor-wrapper">
+                  <a-input
+                    v-model:value="record[column.key || '']"
+                    size="small"
+                    :placeholder="`单元格 ${index}-${column.dataIndex || ''}`"
+                    :bordered="false"
+                  />
+                  <a-button 
+                    type="text" 
+                    size="small" 
+                    @click="openCellEditor(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0)"
+                    class="cell-edit-btn"
+                  >
+                    <template #icon><EditOutlined /></template>
+                  </a-button>
+                </div>
               </template>
             </template>
           </a-table>
@@ -189,12 +199,23 @@
         <a-button type="primary" @click="saveTableData">保存</a-button>
       </template>
     </a-modal>
+
+    <!-- 单元格编辑器 -->
+    <TableCellEditor
+      :visible="showCellEditor"
+      :cell-data="currentCellData"
+      :row-index="currentRowIndex"
+      :col-index="currentColIndex"
+      @update:visible="showCellEditor = $event"
+      @save="saveCellData"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { PlusOutlined, MinusOutlined, DeleteOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, MinusOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons-vue'
+import TableCellEditor from './TableCellEditor.vue'
 
 interface Props {
   component: any
@@ -209,6 +230,10 @@ const emit = defineEmits<Emits>()
 
 const showTableEditor = ref(false)
 const editTableData = ref<any[]>([])
+const showCellEditor = ref(false)
+const currentCellData = ref<any>({})
+const currentRowIndex = ref(0)
+const currentColIndex = ref(0)
 
 // 表格数据
 const tableData = computed({
@@ -392,6 +417,25 @@ const deleteLastColumn = () => {
   }
 }
 
+// 打开单元格编辑器
+const openCellEditor = (rowIndex: number, colIndex: number) => {
+  currentRowIndex.value = rowIndex
+  currentColIndex.value = colIndex
+  const colKey = `col${colIndex}`
+  currentCellData.value = {
+    content: editTableData.value[rowIndex][colKey] || '',
+    rowIndex,
+    colIndex
+  }
+  showCellEditor.value = true
+}
+
+// 保存单元格数据
+const saveCellData = (cellData: any) => {
+  const colKey = `col${cellData.colIndex}`
+  editTableData.value[cellData.rowIndex][colKey] = cellData.content
+}
+
 const handleUpdate = () => {
   emit('update')
 }
@@ -502,6 +546,27 @@ watch(() => [props.component.rows, props.component.cols], () => {
     font-weight: 500;
     color: @text-color-secondary;
     text-align: center;
+  }
+
+  .cell-editor-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+
+    .cell-edit-btn {
+      opacity: 0;
+      transition: opacity 0.2s;
+      padding: 0;
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    &:hover .cell-edit-btn {
+      opacity: 1;
+    }
   }
 }
 </style>

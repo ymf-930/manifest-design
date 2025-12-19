@@ -47,17 +47,24 @@ const generateBarcode = () => {
     canvasRef.value.height = pixelHeight
     
     // 计算条形码参数
-    const barHeight = Math.max(40, pixelHeight - 40) // 预留文字空间
-    const barWidth = Math.max(2, pixelWidth / 100) // 根据宽度调整条宽
+    const showText = props.component.showText !== false && props.component.displayValue !== false
+    const textHeight = showText ? Math.max(20, pixelHeight * 0.25) : 0 // 为文字预留25%高度
+    const barHeight = Math.max(20, pixelHeight - textHeight - 10) // 条形码高度
+    const barWidth = Math.max(1, Math.min(4, pixelWidth / 80)) // 优化条宽计算
     
     JsBarcode(canvasRef.value, content, {
-      format: props.component.format || 'CODE128',
-      displayValue: props.component.displayValue !== false,
-      fontSize: Math.max(16, Math.min(28, pixelHeight / 6)), // 调整字体大小适应高分辨率
-      textMargin: 4,
-      margin: 0,
-      width: barWidth,
-      height: barHeight
+      format: props.component.barcodeType || props.component.format || 'CODE128',
+      displayValue: props.component.showText !== false && props.component.displayValue !== false,
+      fontSize: Math.max(6, Math.min(24, (props.component.fontSize || 4) * 2.8)), // 优化字体大小计算
+      textMargin: Math.max(4, pixelHeight / 15), // 增加文本边距
+      margin: Math.max(4, pixelWidth / 50), // 动态左右边距
+      width: Math.max(1, barWidth), // 确保条宽至少为1
+      height: barHeight, // 使用计算的条形码高度
+      font: 'Arial', // 使用标准字体
+      textAlign: 'center', // 文本居中
+      textPosition: 'bottom', // 文本在底部
+      background: 'transparent', // 透明背景
+      lineColor: '#000000' // 条形码颜色
     })
   } catch (error) {
     console.warn('条形码生成失败:', error)
@@ -68,7 +75,16 @@ onMounted(() => {
   generateBarcode()
 })
 
-watch(() => [props.component.content, props.component.format, props.component.displayValue, props.component.width, props.component.height], () => {
+watch(() => [
+  props.component.content, 
+  props.component.format, 
+  props.component.barcodeType,
+  props.component.displayValue, 
+  props.component.showText,
+  props.component.fontSize,
+  props.component.width, 
+  props.component.height
+], () => {
   generateBarcode()
 })
 </script>

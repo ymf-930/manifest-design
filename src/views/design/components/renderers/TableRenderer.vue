@@ -63,19 +63,23 @@ const tableStyle = computed(() => {
     const cellSize = Math.min(rowHeight, colWidth)
     
     // 根据单元格尺寸计算合适的字体大小
-    // 1mm ≈ 3.78px，对于小尺寸画布使用更保守的比例
-    let fontSizeRatio = 0.35 // 降低比例，让文字更小
+    // 1mm ≈ 3.78px，使用更保守的比例适合小标签
+    let fontSizeRatio = 0.25 // 降低比例，适合小标签
     
-    // 对于特别小的单元格，进一步降低比例
-    if (cellSize < 5) {
-      fontSizeRatio = 0.25
+    // 对于不同尺寸的单元格，使用不同的比例
+    if (cellSize < 3) {
+      fontSizeRatio = 0.2
+    } else if (cellSize < 5) {
+      fontSizeRatio = 0.22
     } else if (cellSize < 8) {
+      fontSizeRatio = 0.25
+    } else {
       fontSizeRatio = 0.3
     }
     
     fontSize = cellSize * 3.78 * fontSizeRatio
     
-    // 调整字体大小范围：最小4px（适合小标签），最大10px
+    // 调整字体大小范围：最小4px，最大10px，适合小标签
     fontSize = Math.max(4, Math.min(10, fontSize))
   }
   
@@ -105,13 +109,16 @@ const cellStyle = computed(() => {
   const cellSize = Math.min(rowHeight, colWidth)
   
   // 内边距根据单元格尺寸调整：尺寸越小，内边距越小
-  let paddingVertical = Math.max(0.5, Math.min(2, cellSize * 0.15))
-  let paddingHorizontal = Math.max(0.5, Math.min(3, cellSize * 0.2))
+  let paddingVertical = Math.max(1, Math.min(3, cellSize * 0.2))
+  let paddingHorizontal = Math.max(1, Math.min(4, cellSize * 0.25))
   
   // 对于特别小的单元格，使用最小内边距
   if (cellSize < 4) {
-    paddingVertical = 0.5
-    paddingHorizontal = 1
+    paddingVertical = 1
+    paddingHorizontal = 1.5
+  } else if (cellSize < 6) {
+    paddingVertical = 1.5
+    paddingHorizontal = 2
   }
   
   return {

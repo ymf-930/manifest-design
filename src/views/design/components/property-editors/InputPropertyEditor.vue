@@ -58,9 +58,10 @@
               <label class="control-label">字体大小</label>
               <a-input-number
                 v-model:value="component.labelFontSize"
-                :min="1.5"
-                :max="8"
-                :step="0.1"
+                :min="1"
+                :max="50"
+                :step="0.5"
+                addon-after="mm"
                 size="small"
                 style="width: 100%;"
                 @change="handleUpdate"
@@ -124,9 +125,10 @@
             <label class="control-label">字体大小</label>
             <a-input-number
               v-model:value="component.fontSize"
-              :min="1.5"
-              :max="8"
-              :step="0.1"
+              :min="1"
+              :max="50"
+              :step="0.5"
+              addon-after="mm"
               size="small"
               style="width: 100%;"
               @change="handleUpdate"

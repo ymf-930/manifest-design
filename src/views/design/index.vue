@@ -12,6 +12,13 @@
             </template>
           </a-button>
         </a-tooltip>
+        <a-tooltip title="模板库">
+          <a-button @click="showTemplateLibrary">
+            <template #icon>
+              <AppstoreOutlined />
+            </template>
+          </a-button>
+        </a-tooltip>
         <a-tooltip title="打开模板">
           <a-button @click="openTemplate">
             <template #icon>
@@ -278,6 +285,9 @@
           <a-tab-pane key="variables" tab="变量">
             <VariablePanel />
           </a-tab-pane>
+          <a-tab-pane key="datasource" tab="数据源">
+            <DataSourcePanel />
+          </a-tab-pane>
         </a-tabs>
       </div>
 
@@ -477,6 +487,16 @@
         </a-tabs>
       </div>
     </a-modal>
+
+    <!-- 模板库对话框 -->
+    <a-modal
+      v-model:open="showTemplateLibraryDialog"
+      title="模板库"
+      width="800px"
+      :footer="null"
+    >
+      <TemplateLibrary @close="showTemplateLibraryDialog = false" />
+    </a-modal>
   </div>
 </template>
 
@@ -517,14 +537,17 @@ import {
   ImportOutlined,
   BorderOutlined,
   GroupOutlined,
-  AimOutlined
+  AimOutlined,
+  AppstoreOutlined
 } from '@ant-design/icons-vue'
 import ComponentPanel from './components/ComponentPanel.vue'
 import LayerPanel from './components/LayerPanel.vue'
 import VariablePanel from './components/VariablePanel.vue'
+import DataSourcePanel from './components/DataSourcePanel.vue'
 import DesignCanvas from './components/DesignCanvas.vue'
 import PropertyPanel from './components/PropertyPanel.vue'
 import TemplateDialog from './components/TemplateDialog.vue'
+import TemplateLibrary from './components/TemplateLibrary.vue'
 
 const designStore = useDesignStore()
 const { copyComponent, pasteComponent } = useKeyboard()
@@ -537,6 +560,7 @@ const showSchemaDialog = ref(false)
 const schemaActiveTab = ref('current')
 const schemaFullscreen = ref(false)
 const showCustomSizeDialog = ref(false)
+const showTemplateLibraryDialog = ref(false)
 const customSizeForm = ref({
   width: 60,
   height: 40
@@ -616,6 +640,11 @@ const alignRight = () => {
 // 新建模板
 const newTemplate = () => {
   designStore.clearCanvas()
+}
+
+// 显示模板库
+const showTemplateLibrary = () => {
+  showTemplateLibraryDialog.value = true
 }
 
 // 清空画布
@@ -1275,9 +1304,19 @@ const currentConfigText = computed(() => {
   width: 280px;
   background: white;
   border-right: 1px solid @border-color;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+
+  :deep(.ant-tabs) {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
 
   :deep(.ant-tabs-nav) {
     margin: 0;
+    flex-shrink: 0;
 
     .ant-tabs-nav-wrap {
       justify-content: center;
@@ -1285,7 +1324,7 @@ const currentConfigText = computed(() => {
 
     .ant-tabs-tab {
       margin: 0 8px;
-      padding: 12px 16px;
+      padding: 12px 10px;
 
       .ant-tabs-tab-btn {
         font-weight: 500;
@@ -1294,7 +1333,25 @@ const currentConfigText = computed(() => {
   }
 
   :deep(.ant-tabs-content-holder) {
-    padding: 16px;
+    flex: 1;
+    overflow: hidden;
+    
+    .ant-tabs-content {
+      height: 100%;
+      
+      .ant-tabs-tabpane {
+        height: 100%;
+        padding: 0;
+        overflow: hidden;
+        
+        // 确保面板组件能够正确填充和滚动
+        > * {
+          height: 100%;
+          padding: 16px;
+          box-sizing: border-box;
+        }
+      }
+    }
   }
 }
 
