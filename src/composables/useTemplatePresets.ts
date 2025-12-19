@@ -709,16 +709,7 @@ export function useTemplatePresets() {
                   "textColor": "#000000",
                   "textAlign": "left",
                   "rowspan": 1,
-                  "colspan": 1
-                },
-                {
-                  "content": "",
-                  "type": "text",
-                  "fontSize": 10,
-                  "textColor": "#000000",
-                  "textAlign": "center",
-                  "rowspan": 1,
-                  "colspan": 1
+                  "colspan": 2
                 }
               ],
               [
