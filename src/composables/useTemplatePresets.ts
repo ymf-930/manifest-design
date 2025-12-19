@@ -160,60 +160,110 @@ export function useTemplatePresets() {
             "name": "产品信息表",
             "x": 2,
             "y": 10,
-            "width": 65,
+            "width": 96,
             "height": 28,
             "rotation": 0,
             "opacity": 1,
             "visible": true,
             "locked": false,
             "zIndex": 2,
-            "rows": 5,
-            "cols": 2,
+            "rows": 4,
+            "cols": 4,
             "borderWidth": 1,
             "borderColor": "#000000",
             "fontSize": 7,
             "fontFamily": "Microsoft YaHei, Arial",
             "textColor": "#000000",
+            "cellPadding": 2,
             "tableData": [
-              {
-                "col0": "产品编码",
-                "col1": "${productCode}"
-              },
-              {
-                "col0": "产品名称",
-                "col1": "${productName}"
-              },
-              {
-                "col0": "批次号",
-                "col1": "${batchNumber}"
-              },
-              {
-                "col0": "生产日期",
-                "col1": "${productionDate}"
-              },
-              {
-                "col0": "检验员",
-                "col1": "${inspector}"
-              }
+              [
+                {
+                  "content": "产品信息",
+                  "type": "text",
+                  "fontSize": 8,
+                  "textColor": "#ffffff",
+                  "backgroundColor": "#2c3e50",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 4
+                }
+              ],
+              [
+                {
+                  "content": "编码",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "backgroundColor": "#f8f9fa",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${productCode}",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "textAlign": "left",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${productCode}",
+                  "type": "qrcode",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 3,
+                  "colspan": 2,
+                  "qrcodeErrorLevel": "M"
+                }
+              ],
+              [
+                {
+                  "content": "名称",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "backgroundColor": "#f8f9fa",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${productName}",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "textAlign": "left",
+                  "rowspan": 1,
+                  "colspan": 1
+                }
+              ],
+              [
+                {
+                  "content": "批次",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "backgroundColor": "#f8f9fa",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${batchNumber}",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "textAlign": "left",
+                  "rowspan": 1,
+                  "colspan": 1
+                }
+              ]
             ]
           },
-          {
-            "id": "main_qrcode",
-            "type": "qrcode",
-            "name": "追溯二维码",
-            "x": 70,
-            "y": 10,
-            "width": 28,
-            "height": 28,
-            "rotation": 0,
-            "opacity": 1,
-            "visible": true,
-            "locked": false,
-            "zIndex": 3,
-            "content": "${traceabilityCode}",
-            "errorLevel": "M",
-            "margin": 1
-          },
+
           {
             "id": "print_timestamp",
             "type": "date",
@@ -278,111 +328,185 @@ export function useTemplatePresets() {
             "fontWeight": "bold"
           },
           {
-            "id": "sender_info",
+            "id": "shipping_info_table",
             "type": "table",
-            "name": "发件人信息",
+            "name": "物流信息表",
             "x": 2,
             "y": 12,
-            "width": 60,
-            "height": 16,
+            "width": 96,
+            "height": 34,
             "rotation": 0,
             "opacity": 1,
             "visible": true,
             "locked": false,
             "zIndex": 2,
-            "rows": 3,
-            "cols": 2,
+            "rows": 7,
+            "cols": 4,
             "borderWidth": 1,
             "borderColor": "#000000",
             "fontSize": 7,
             "fontFamily": "Microsoft YaHei, Arial",
             "textColor": "#000000",
+            "cellPadding": 2,
             "tableData": [
-              {
-                "col0": "发件人",
-                "col1": "${senderName}"
-              },
-              {
-                "col0": "电话",
-                "col1": "${senderPhone}"
-              },
-              {
-                "col0": "地址",
-                "col1": "${senderAddress}"
-              }
+              [
+                {
+                  "content": "发件人信息",
+                  "type": "text",
+                  "fontSize": 8,
+                  "textColor": "#ffffff",
+                  "backgroundColor": "#3498db",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 3
+                },
+                {
+                  "content": "${trackingNumber}",
+                  "type": "qrcode",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 6,
+                  "colspan": 1,
+                  "qrcodeErrorLevel": "M"
+                }
+              ],
+              [
+                {
+                  "content": "姓名",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "backgroundColor": "#ecf0f1",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${senderName}",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "textAlign": "left",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${senderPhone}",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "textAlign": "left",
+                  "rowspan": 1,
+                  "colspan": 1
+                }
+              ],
+              [
+                {
+                  "content": "地址",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "backgroundColor": "#ecf0f1",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${senderAddress}",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "textAlign": "left",
+                  "rowspan": 1,
+                  "colspan": 2
+                }
+              ],
+              [
+                {
+                  "content": "收件人信息",
+                  "type": "text",
+                  "fontSize": 8,
+                  "textColor": "#ffffff",
+                  "backgroundColor": "#e74c3c",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 3
+                }
+              ],
+              [
+                {
+                  "content": "姓名",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "backgroundColor": "#ecf0f1",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${receiverName}",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "textAlign": "left",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${receiverPhone}",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "textAlign": "left",
+                  "rowspan": 1,
+                  "colspan": 1
+                }
+              ],
+              [
+                {
+                  "content": "地址",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "backgroundColor": "#ecf0f1",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${receiverAddress}",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "textAlign": "left",
+                  "rowspan": 1,
+                  "colspan": 2
+                }
+              ],
+              [
+                {
+                  "content": "发货日期",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "backgroundColor": "#f39c12",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${currentDate}",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 3
+                }
+              ]
             ]
-          },
-          {
-            "id": "tracking_qr",
-            "type": "qrcode",
-            "name": "追踪二维码",
-            "x": 65,
-            "y": 12,
-            "width": 16,
-            "height": 16,
-            "rotation": 0,
-            "opacity": 1,
-            "visible": true,
-            "locked": false,
-            "zIndex": 3,
-            "content": "${trackingNumber}",
-            "errorLevel": "M",
-            "margin": 1
-          },
-          {
-            "id": "receiver_info",
-            "type": "table",
-            "name": "收件人信息",
-            "x": 2,
-            "y": 30,
-            "width": 60,
-            "height": 16,
-            "rotation": 0,
-            "opacity": 1,
-            "visible": true,
-            "locked": false,
-            "zIndex": 4,
-            "rows": 3,
-            "cols": 2,
-            "borderWidth": 1,
-            "borderColor": "#000000",
-            "fontSize": 7,
-            "fontFamily": "Microsoft YaHei, Arial",
-            "textColor": "#000000",
-            "tableData": [
-              {
-                "col0": "收件人",
-                "col1": "${receiverName}"
-              },
-              {
-                "col0": "电话",
-                "col1": "${receiverPhone}"
-              },
-              {
-                "col0": "地址",
-                "col1": "${receiverAddress}"
-              }
-            ]
-          },
-          {
-            "id": "ship_date",
-            "type": "date",
-            "name": "发货日期",
-            "x": 65,
-            "y": 30,
-            "width": 33,
-            "height": 16,
-            "rotation": 0,
-            "opacity": 1,
-            "visible": true,
-            "locked": false,
-            "zIndex": 5,
-            "dateValue": "${currentDate}",
-            "dateFormat": "YYYY年MM月DD日",
-            "fontSize": 5,
-            "fontFamily": "Microsoft YaHei, Arial",
-            "textColor": "#666666",
-            "textAlign": "center"
           },
           {
             "id": "tracking_barcode",
@@ -446,60 +570,134 @@ export function useTemplatePresets() {
             "fontWeight": "bold"
           },
           {
-            "id": "nutrition_table",
+            "id": "nutrition_safety_table",
             "type": "table",
-            "name": "营养信息",
+            "name": "营养与安全信息",
             "x": 2,
             "y": 12,
-            "width": 35,
+            "width": 56,
             "height": 20,
             "rotation": 0,
             "opacity": 1,
             "visible": true,
             "locked": false,
             "zIndex": 2,
-            "rows": 4,
-            "cols": 2,
+            "rows": 5,
+            "cols": 3,
             "borderWidth": 1,
             "borderColor": "#000000",
             "fontSize": 6.5,
             "fontFamily": "Microsoft YaHei, Arial",
             "textColor": "#000000",
+            "cellPadding": 2,
             "tableData": [
-              {
-                "col0": "热量",
-                "col1": "${calories}kcal"
-              },
-              {
-                "col0": "蛋白质",
-                "col1": "${protein}g"
-              },
-              {
-                "col0": "脂肪",
-                "col1": "${fat}g"
-              },
-              {
-                "col0": "碳水化合物",
-                "col1": "${carbs}g"
-              }
+              [
+                {
+                  "content": "营养成分表",
+                  "type": "text",
+                  "fontSize": 7,
+                  "textColor": "#ffffff",
+                  "backgroundColor": "#27ae60",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 2
+                },
+                {
+                  "content": "${safetyCode}",
+                  "type": "qrcode",
+                  "fontSize": 6.5,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 5,
+                  "colspan": 1,
+                  "qrcodeErrorLevel": "M"
+                }
+              ],
+              [
+                {
+                  "content": "热量",
+                  "type": "text",
+                  "fontSize": 6.5,
+                  "textColor": "#000000",
+                  "backgroundColor": "#ecf0f1",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${calories}kcal",
+                  "type": "text",
+                  "fontSize": 6.5,
+                  "textColor": "#e74c3c",
+                  "textAlign": "right",
+                  "rowspan": 1,
+                  "colspan": 1
+                }
+              ],
+              [
+                {
+                  "content": "蛋白质",
+                  "type": "text",
+                  "fontSize": 6.5,
+                  "textColor": "#000000",
+                  "backgroundColor": "#ecf0f1",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${protein}g",
+                  "type": "text",
+                  "fontSize": 6.5,
+                  "textColor": "#000000",
+                  "textAlign": "right",
+                  "rowspan": 1,
+                  "colspan": 1
+                }
+              ],
+              [
+                {
+                  "content": "脂肪",
+                  "type": "text",
+                  "fontSize": 6.5,
+                  "textColor": "#000000",
+                  "backgroundColor": "#ecf0f1",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${fat}g",
+                  "type": "text",
+                  "fontSize": 6.5,
+                  "textColor": "#000000",
+                  "textAlign": "right",
+                  "rowspan": 1,
+                  "colspan": 1
+                }
+              ],
+              [
+                {
+                  "content": "碳水化合物",
+                  "type": "text",
+                  "fontSize": 6.5,
+                  "textColor": "#000000",
+                  "backgroundColor": "#ecf0f1",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${carbs}g",
+                  "type": "text",
+                  "fontSize": 6.5,
+                  "textColor": "#000000",
+                  "textAlign": "right",
+                  "rowspan": 1,
+                  "colspan": 1
+                }
+              ]
             ]
-          },
-          {
-            "id": "safety_qr",
-            "type": "qrcode",
-            "name": "安全追溯码",
-            "x": 40,
-            "y": 12,
-            "width": 18,
-            "height": 18,
-            "rotation": 0,
-            "opacity": 1,
-            "visible": true,
-            "locked": false,
-            "zIndex": 3,
-            "content": "${safetyCode}",
-            "errorLevel": "M",
-            "margin": 1
           },
           {
             "id": "date_info",
@@ -522,10 +720,22 @@ export function useTemplatePresets() {
             "fontFamily": "Microsoft YaHei, Arial",
             "textColor": "#000000",
             "tableData": [
-              {
-                "col0": "生产日期: ${productionDate}",
-                "col1": "保质期至: ${expiryDate}"
-              }
+              [
+                {
+                  "content": "生产日期: ${productionDate}",
+                  "type": "text",
+                  "fontSize": 6.5,
+                  "textColor": "#000000",
+                  "textAlign": "left"
+                },
+                {
+                  "content": "保质期至: ${expiryDate}",
+                  "type": "text",
+                  "fontSize": 6.5,
+                  "textColor": "#000000",
+                  "textAlign": "right"
+                }
+              ]
             ]
           },
           {
@@ -559,12 +769,11 @@ export function useTemplatePresets() {
       }
     },
 
-    // ==================== 高级表格类 ====================
     {
       id: 'advanced-table-label',
       name: '高级表格标签',
       description: '支持单元格合并、条形码和二维码的高级表格标签',
-      category: '高级表格',
+      category: '测试模板',
       config: {
         "_type": "design-config",
         "_version": "1.0",
@@ -1182,6 +1391,191 @@ export function useTemplatePresets() {
         "canvasConfig": {
           "width": 70,
           "height": 50,
+          "unit": "mm",
+          "zoom": 1,
+          "showGrid": true,
+          "showRuler": true,
+          "showGuides": true
+        }
+      }
+    },
+
+    // ==================== 综合标签类 ====================
+    {
+      id: 'comprehensive-product-label',
+      name: '综合产品标签',
+      description: '展示单元格合并功能的综合产品标签，包含完整信息和多种码制',
+      category: '综合标签',
+      config: {
+        "_type": "design-config",
+        "_version": "1.0",
+        "components": [
+          {
+            "id": "comprehensive_table",
+            "type": "table",
+            "name": "综合信息表",
+            "x": 5,
+            "y": 5,
+            "width": 90,
+            "height": 50,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 1,
+            "rows": 6,
+            "cols": 5,
+            "borderWidth": 1,
+            "borderColor": "#000000",
+            "fontSize": 8,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#000000",
+            "cellPadding": 2,
+            "tableData": [
+              [
+                {
+                  "content": "${companyName} - 产品标签",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#ffffff",
+                  "backgroundColor": "#2c3e50",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 5
+                }
+              ],
+              [
+                {
+                  "content": "产品编码",
+                  "type": "text",
+                  "fontSize": 8,
+                  "textColor": "#000000",
+                  "backgroundColor": "#ecf0f1",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${productCode}",
+                  "type": "text",
+                  "fontSize": 8,
+                  "textColor": "#000000",
+                  "textAlign": "left",
+                  "rowspan": 1,
+                  "colspan": 2
+                },
+                {
+                  "content": "${productCode}",
+                  "type": "qrcode",
+                  "fontSize": 8,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 4,
+                  "colspan": 2,
+                  "qrcodeErrorLevel": "M"
+                }
+              ],
+              [
+                {
+                  "content": "产品名称",
+                  "type": "text",
+                  "fontSize": 8,
+                  "textColor": "#000000",
+                  "backgroundColor": "#ecf0f1",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${productName}",
+                  "type": "text",
+                  "fontSize": 8,
+                  "textColor": "#000000",
+                  "textAlign": "left",
+                  "rowspan": 1,
+                  "colspan": 2
+                }
+              ],
+              [
+                {
+                  "content": "规格型号",
+                  "type": "text",
+                  "fontSize": 8,
+                  "textColor": "#000000",
+                  "backgroundColor": "#ecf0f1",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${specification}",
+                  "type": "text",
+                  "fontSize": 8,
+                  "textColor": "#000000",
+                  "textAlign": "left",
+                  "rowspan": 1,
+                  "colspan": 2
+                }
+              ],
+              [
+                {
+                  "content": "生产批次",
+                  "type": "text",
+                  "fontSize": 8,
+                  "textColor": "#000000",
+                  "backgroundColor": "#ecf0f1",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "批次: ${batchNumber}",
+                  "type": "text",
+                  "fontSize": 8,
+                  "textColor": "#000000",
+                  "textAlign": "left",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "日期: ${productionDate}",
+                  "type": "text",
+                  "fontSize": 8,
+                  "textColor": "#000000",
+                  "textAlign": "left",
+                  "rowspan": 1,
+                  "colspan": 1
+                }
+              ],
+              [
+                {
+                  "content": "条形码",
+                  "type": "text",
+                  "fontSize": 8,
+                  "textColor": "#000000",
+                  "backgroundColor": "#f39c12",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${productBarcode}",
+                  "type": "barcode",
+                  "fontSize": 8,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 4,
+                  "barcodeFormat": "CODE128",
+                  "displayValue": true
+                }
+              ]
+            ]
+          }
+        ],
+        "canvasConfig": {
+          "width": 100,
+          "height": 60,
           "unit": "mm",
           "zoom": 1,
           "showGrid": true,

@@ -31,12 +31,12 @@ export function useVariables() {
     { name: 'quantity', value: '500', type: 'number', description: '数量' },
     { name: 'unit', value: '个', type: 'text', description: '单位' },
     { name: 'serialNumber', value: '2', type: 'text', description: '序号' },
-    { name: 'location', value: '', type: 'text', description: '库位' },
+    { name: 'location', value: 'A01-B02', type: 'text', description: '库位' },
     { name: 'printDate', value: '2024-11-28', type: 'date', description: '打印日期' },
     { name: 'batchNumber', value: 'B20241219001', type: 'text', description: '批号' },
     { name: 'supplierName', value: '宁波善旺汽车配件有限公司', type: 'text', description: '供应商名称' },
     { name: 'boxNumber', value: '2', type: 'text', description: '箱号' },
-    { name: 'color', value: '', type: 'text', description: '颜色' },
+    { name: 'color', value: '黑色', type: 'text', description: '颜色' },
     
     // 业务变量
     { name: 'price', value: '99.99', type: 'number', description: '商品价格' },
