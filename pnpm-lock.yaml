@@ -11,6 +11,9 @@ importers:
       '@ant-design/icons-vue':
         specifier: ^7.0.1
         version: 7.0.1(vue@3.5.25(typescript@5.9.3))
+      '@types/jsbarcode':
+        specifier: ^3.11.4
+        version: 3.11.4
       '@vueuse/core':
         specifier: ^11.2.0
         version: 11.3.0(vue@3.5.25(typescript@5.9.3))
@@ -780,6 +783,9 @@ packages:
   '@types/html2canvas@1.0.0':
     resolution: {integrity: sha512-BJpVf+FIN9UERmzhbtUgpXj6XBZpG67FMgBLLoj9HZKd9XifcCpSV+UnFcwTZfEyun4U/KmCrrVOG7829L589w==}
     deprecated: This is a stub types definition. html2canvas provides its own type definitions, so you do not need this installed.
+
+  '@types/jsbarcode@3.11.4':
+    resolution: {integrity: sha512-VBcpTAnEMH0Gbh8JpV14CgOtJjCYjsvR2FoDRyoYPE0gUxtApf8N4c+HKEOyz/iiIZkMzqrzBA3XX7+KgKxxsA==}
 
   '@types/json-schema@7.0.15':
     resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
@@ -2841,6 +2847,10 @@ snapshots:
   '@types/html2canvas@1.0.0':
     dependencies:
       html2canvas: 1.4.1
+
+  '@types/jsbarcode@3.11.4':
+    dependencies:
+      '@types/node': 22.19.3
 
   '@types/json-schema@7.0.15': {}
 

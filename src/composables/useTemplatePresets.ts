@@ -559,6 +559,647 @@ export function useTemplatePresets() {
       }
     },
 
+    // ==================== 高级表格类 ====================
+    {
+      id: 'advanced-table-label',
+      name: '高级表格标签',
+      description: '支持单元格合并、条形码和二维码的高级表格标签',
+      category: '高级表格',
+      config: {
+        "_type": "design-config",
+        "_version": "1.0",
+        "components": [
+          {
+            "id": "advanced_table",
+            "type": "table",
+            "name": "产品信息表格",
+            "x": 5,
+            "y": 5,
+            "width": 90,
+            "height": 50,
+            "rotation": 0,
+            "opacity": 1,
+            "visible": true,
+            "locked": false,
+            "zIndex": 1,
+            "rows": 7,
+            "cols": 4,
+            "borderWidth": 1,
+            "borderColor": "#000000",
+            "fontSize": 10,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#000000",
+            "cellPadding": 2,
+            "tableData": [
+              [
+                {
+                  "content": "编码",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${productCode}",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 2
+                },
+                {
+                  "content": "${productCode}",
+                  "type": "qrcode",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 4,
+                  "colspan": 1,
+                  "qrcodeErrorLevel": "M"
+                }
+              ],
+              [
+                {
+                  "content": "描述",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${productDescription}",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "left",
+                  "rowspan": 1,
+                  "colspan": 2
+                }
+              ],
+              [
+                {
+                  "content": "条码",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${productBarcode}",
+                  "type": "barcode",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 2,
+                  "barcodeFormat": "CODE128",
+                  "displayValue": true
+                }
+              ],
+              [
+                {
+                  "content": "批号",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${batchNumber}",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 2
+                }
+              ],
+              [
+                {
+                  "content": "供应商",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${supplierCode}",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${supplierName}",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "left",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                }
+              ],
+              [
+                {
+                  "content": "数量",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${quantity}",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "单位",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${unit}",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                }
+              ],
+              [
+                {
+                  "content": "箱号",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${boxNumber}",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "颜色",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "${color}",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                }
+              ]
+            ]
+          }
+        ],
+        "canvasConfig": {
+          "width": 100,
+          "height": 60,
+          "unit": "mm",
+          "zoom": 1,
+          "showGrid": true,
+          "showRuler": true,
+          "showGuides": true
+        }
+      }
+    },
+
+    // ==================== 测试模板类 ====================
+    {
+      id: 'simple-table-test',
+      name: '简单表格测试',
+      description: '测试基本表格功能',
+      category: '测试模板',
+      config: {
+        "_type": "design-config",
+        "_version": "1.0",
+        "components": [
+          {
+            "id": "simple-table",
+            "type": "table",
+            "name": "简单表格",
+            "x": 5,
+            "y": 5,
+            "width": 50,
+            "height": 20,
+            "rotation": 0,
+            "opacity": 1,
+            "zIndex": 1,
+            "locked": false,
+            "visible": true,
+            "rows": 2,
+            "cols": 2,
+            "borderWidth": 1,
+            "borderColor": "#000000",
+            "fontSize": 10,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#000000",
+            "cellPadding": 2,
+            "tableData": [
+              [
+                {
+                  "content": "标题1",
+                  "type": "text"
+                },
+                {
+                  "content": "标题2",
+                  "type": "text"
+                }
+              ],
+              [
+                {
+                  "content": "内容1",
+                  "type": "text"
+                },
+                {
+                  "content": "内容2",
+                  "type": "text"
+                }
+              ]
+            ]
+          }
+        ],
+        "canvasConfig": {
+          "width": 60,
+          "height": 30,
+          "unit": "mm",
+          "zoom": 1,
+          "showGrid": true,
+          "showRuler": true,
+          "showGuides": true
+        }
+      }
+    },
+    
+    {
+      id: 'simple-barcode-test',
+      name: '条码测试模板',
+      description: '测试条形码和二维码在表格中的显示',
+      category: '测试模板',
+      config: {
+        "_type": "design-config",
+        "_version": "1.0",
+        "components": [
+          {
+            "id": "test-table",
+            "type": "table",
+            "name": "测试表格",
+            "x": 5,
+            "y": 5,
+            "width": 70,
+            "height": 30,
+            "rotation": 0,
+            "opacity": 1,
+            "zIndex": 1,
+            "locked": false,
+            "visible": true,
+            "rows": 2,
+            "cols": 2,
+            "borderWidth": 1,
+            "borderColor": "#000000",
+            "fontSize": 10,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#000000",
+            "cellPadding": 2,
+            "tableData": [
+              [
+                {
+                  "content": "条形码",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "1234567890123",
+                  "type": "barcode",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "barcodeFormat": "CODE128",
+                  "displayValue": true
+                }
+              ],
+              [
+                {
+                  "content": "二维码",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "https://example.com",
+                  "type": "qrcode",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1,
+                  "qrcodeErrorLevel": "M"
+                }
+              ]
+            ]
+          }
+        ],
+        "canvasConfig": {
+          "width": 80,
+          "height": 40,
+          "unit": "mm",
+          "zoom": 1,
+          "showGrid": true,
+          "showRuler": true,
+          "showGuides": true
+        }
+      }
+    },
+    
+    {
+      id: 'qrcode-rowspan-test',
+      name: '二维码跨行测试',
+      description: '专门测试二维码跨行合并功能',
+      category: '测试模板',
+      config: {
+        "_type": "design-config",
+        "_version": "1.0",
+        "components": [
+          {
+            "id": "qrcode-rowspan-table",
+            "type": "table",
+            "name": "二维码跨行表格",
+            "x": 5,
+            "y": 5,
+            "width": 80,
+            "height": 40,
+            "rotation": 0,
+            "opacity": 1,
+            "zIndex": 1,
+            "locked": false,
+            "visible": true,
+            "rows": 3,
+            "cols": 3,
+            "borderWidth": 1,
+            "borderColor": "#000000",
+            "fontSize": 10,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#000000",
+            "cellPadding": 2,
+            "tableData": [
+              [
+                {
+                  "content": "编码",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "000000003030201234",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "000000003030201234",
+                  "type": "qrcode",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 3,
+                  "colspan": 1,
+                  "qrcodeErrorLevel": "M"
+                }
+              ],
+              [
+                {
+                  "content": "描述",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "活塞4J/S32-175GT15-101",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                }
+              ],
+              [
+                {
+                  "content": "批号",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "B20241219001",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                }
+              ]
+            ]
+          }
+        ],
+        "canvasConfig": {
+          "width": 90,
+          "height": 50,
+          "unit": "mm",
+          "zoom": 1,
+          "showGrid": true,
+          "showRuler": true,
+          "showGuides": true
+        }
+      }
+    },
+    
+    {
+      id: 'rowspan-test',
+      name: '跨行合并测试',
+      description: '测试表格单元格跨行合并功能',
+      category: '测试模板',
+      config: {
+        "_type": "design-config",
+        "_version": "1.0",
+        "components": [
+          {
+            "id": "rowspan-table",
+            "type": "table",
+            "name": "跨行测试表格",
+            "x": 5,
+            "y": 5,
+            "width": 60,
+            "height": 40,
+            "rotation": 0,
+            "opacity": 1,
+            "zIndex": 1,
+            "locked": false,
+            "visible": true,
+            "rows": 3,
+            "cols": 3,
+            "borderWidth": 1,
+            "borderColor": "#000000",
+            "fontSize": 10,
+            "fontFamily": "Microsoft YaHei, Arial",
+            "textColor": "#000000",
+            "cellPadding": 2,
+            "tableData": [
+              [
+                {
+                  "content": "标题1",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "标题2",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "https://example.com/qr",
+                  "type": "qrcode",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 3,
+                  "colspan": 1,
+                  "qrcodeErrorLevel": "M"
+                }
+              ],
+              [
+                {
+                  "content": "内容1",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "内容2",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                }
+              ],
+              [
+                {
+                  "content": "底部1",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                },
+                {
+                  "content": "底部2",
+                  "type": "text",
+                  "fontSize": 10,
+                  "textColor": "#000000",
+                  "textAlign": "center",
+                  "rowspan": 1,
+                  "colspan": 1
+                }
+              ]
+            ]
+          }
+        ],
+        "canvasConfig": {
+          "width": 70,
+          "height": 50,
+          "unit": "mm",
+          "zoom": 1,
+          "showGrid": true,
+          "showRuler": true,
+          "showGuides": true
+        }
+      }
+    },
+
     // ==================== 迷你标签类 ====================
     {
       id: 'mini-price-tag',

@@ -23,6 +23,8 @@ export function useVariables() {
     // 工业标签常用变量
     { name: 'productCode', value: '000000003030201234', type: 'text', description: '产品编码' },
     { name: 'productName', value: '活塞4J/S32-175GT15-101', type: 'text', description: '产品描述' },
+    { name: 'productDescription', value: '活塞4J/S32-175GT15-101', type: 'text', description: '产品描述' },
+    { name: 'productBarcode', value: '1234567890123', type: 'text', description: '产品条形码' },
     { name: 'partNumber', value: '24112801', type: 'text', description: '零件号' },
     { name: 'supplierCode', value: '001800007S', type: 'text', description: '供应商代码' },
     { name: 'companyName', value: '宁波善旺汽车配件有限公司', type: 'text', description: '公司名称' },
@@ -31,7 +33,10 @@ export function useVariables() {
     { name: 'serialNumber', value: '2', type: 'text', description: '序号' },
     { name: 'location', value: '', type: 'text', description: '库位' },
     { name: 'printDate', value: '2024-11-28', type: 'date', description: '打印日期' },
-    { name: 'batchNumber', value: '', type: 'text', description: '批号' },
+    { name: 'batchNumber', value: 'B20241219001', type: 'text', description: '批号' },
+    { name: 'supplierName', value: '宁波善旺汽车配件有限公司', type: 'text', description: '供应商名称' },
+    { name: 'boxNumber', value: '2', type: 'text', description: '箱号' },
+    { name: 'color', value: '', type: 'text', description: '颜色' },
     
     // 业务变量
     { name: 'price', value: '99.99', type: 'number', description: '商品价格' },

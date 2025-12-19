@@ -16,13 +16,18 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const rectangleStyle = computed(() => ({
-  width: '100%',
-  height: '100%',
-  backgroundColor: props.component.fill || 'transparent',
-  border: `${props.component.strokeWidth || 1}px solid ${props.component.stroke || '#000000'}`,
-  borderRadius: props.component.borderRadius ? `${props.component.borderRadius}px` : '0'
-}))
+const rectangleStyle = computed(() => {
+  const strokeWidth = props.component.strokeWidth ?? 1
+  const borderRadius = props.component.borderRadius ?? 0
+  
+  return {
+    width: '100%',
+    height: '100%',
+    backgroundColor: props.component.fill || 'transparent',
+    border: strokeWidth > 0 ? `${strokeWidth}px solid ${props.component.stroke || '#000000'}` : 'none',
+    borderRadius: `${borderRadius}px`
+  }
+})
 </script>
 
 <style lang="less" scoped>

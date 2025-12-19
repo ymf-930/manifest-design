@@ -173,12 +173,15 @@
               </template>
               <template v-else>
                 <div class="cell-editor-wrapper">
-                  <a-input
-                    v-model:value="record[column.key || '']"
-                    size="small"
-                    :placeholder="`单元格 ${index}-${column.dataIndex || ''}`"
-                    :bordered="false"
-                  />
+                  <div class="cell-preview">
+                    <a-tag v-if="getCellData(index, column.dataIndex).type === 'barcode'" color="blue">条形码</a-tag>
+                    <a-tag v-else-if="getCellData(index, column.dataIndex).type === 'qrcode'" color="green">二维码</a-tag>
+                    <span v-else class="cell-text">{{ getCellData(index, column.dataIndex).content || '空' }}</span>
+                    <span v-if="getCellData(index, column.dataIndex).rowspan > 1 || getCellData(index, column.dataIndex).colspan > 1" 
+                          class="merge-info">
+                      ({{ getCellData(index, column.dataIndex).rowspan }}×{{ getCellData(index, column.dataIndex).colspan }})
+                    </span>
+                  </div>
                   <a-button 
                     type="text" 
                     size="small" 
@@ -301,10 +304,17 @@ const saveTableData = () => {
 const generateTableData = (rows: number, cols: number) => {
   const data = []
   for (let i = 0; i < rows; i++) {
-    const row: Record<string, string> = {}
+    const row = []
     for (let j = 0; j < cols; j++) {
-      // 使用动态变量格式：${table_行号_列号}
-      row[`col${j}`] = `\${table_${i}_${j}}`
+      row.push({
+        content: `\${table_${i}_${j}}`,
+        type: 'text',
+        fontSize: 12,
+        textColor: '#000000',
+        textAlign: 'center',
+        rowspan: 1,
+        colspan: 1
+      })
     }
     data.push(row)
   }
@@ -319,10 +329,17 @@ const handleRowsChange = () => {
   if (newRows > currentData.length) {
     // 添加行
     for (let i = currentData.length; i < newRows; i++) {
-      const row: Record<string, string> = {}
+      const row = []
       for (let j = 0; j < props.component.cols; j++) {
-        // 使用动态变量格式：${table_行号_列号}
-        row[`col${j}`] = `\${table_${i}_${j}}`
+        row.push({
+          content: `\${table_${i}_${j}}`,
+          type: 'text',
+          fontSize: 12,
+          textColor: '#000000',
+          textAlign: 'center',
+          rowspan: 1,
+          colspan: 1
+        })
       }
       currentData.push(row)
     }
@@ -339,21 +356,25 @@ const handleColsChange = () => {
   const currentData = tableData.value
   const newCols = props.component.cols
   
-  currentData.forEach((row: any, rowIndex: number) => {
-    // 获取当前行的列数
-    const currentCols = Object.keys(row).length
+  currentData.forEach((row: any[], rowIndex: number) => {
+    const currentCols = row.length
     
     if (newCols > currentCols) {
       // 添加列
       for (let j = currentCols; j < newCols; j++) {
-        // 使用动态变量格式：${table_行号_列号}
-        row[`col${j}`] = `\${table_${rowIndex}_${j}}`
+        row.push({
+          content: `\${table_${rowIndex}_${j}}`,
+          type: 'text',
+          fontSize: 12,
+          textColor: '#000000',
+          textAlign: 'center',
+          rowspan: 1,
+          colspan: 1
+        })
       }
     } else if (newCols < currentCols) {
       // 删除列
-      for (let j = newCols; j < currentCols; j++) {
-        delete row[`col${j}`]
-      }
+      row.splice(newCols)
     }
   })
   
@@ -362,11 +383,18 @@ const handleColsChange = () => {
 
 // 添加行（弹窗内）
 const addRow = () => {
-  const row: Record<string, string> = {}
+  const row = []
   const rowIndex = editTableData.value.length
   for (let j = 0; j < props.component.cols; j++) {
-    // 使用动态变量格式：${table_行号_列号}
-    row[`col${j}`] = `\${table_${rowIndex}_${j}}`
+    row.push({
+      content: `\${table_${rowIndex}_${j}}`,
+      type: 'text',
+      fontSize: 12,
+      textColor: '#000000',
+      textAlign: 'center',
+      rowspan: 1,
+      colspan: 1
+    })
   }
   editTableData.value.push(row)
   props.component.rows++
@@ -385,23 +413,29 @@ const deleteRow = (index: number) => {
 
 // 重新编号表格变量
 const reindexTableVariables = () => {
-  editTableData.value.forEach((row: any, rowIndex: number) => {
-    for (let colIndex = 0; colIndex < props.component.cols; colIndex++) {
-      const colKey = `col${colIndex}`
-      if (row[colKey] && row[colKey].startsWith('${table_')) {
+  editTableData.value.forEach((row: any[], rowIndex: number) => {
+    row.forEach((cell: any, colIndex: number) => {
+      if (cell.content && cell.content.startsWith('${table_')) {
         // 更新为新的行号
-        row[colKey] = `\${table_${rowIndex}_${colIndex}}`
+        cell.content = `\${table_${rowIndex}_${colIndex}}`
       }
-    }
+    })
   })
 }
 
 // 添加列（弹窗内）
 const addColumn = () => {
   const colIndex = props.component.cols
-  editTableData.value.forEach((row: any, rowIndex: number) => {
-    // 使用动态变量格式：${table_行号_列号}
-    row[`col${colIndex}`] = `\${table_${rowIndex}_${colIndex}}`
+  editTableData.value.forEach((row: any[], rowIndex: number) => {
+    row.push({
+      content: `\${table_${rowIndex}_${colIndex}}`,
+      type: 'text',
+      fontSize: 12,
+      textColor: '#000000',
+      textAlign: 'center',
+      rowspan: 1,
+      colspan: 1
+    })
   })
   props.component.cols++
 }
@@ -409,9 +443,8 @@ const addColumn = () => {
 // 删除最后一列（弹窗内）
 const deleteLastColumn = () => {
   if (props.component.cols > 1) {
-    const lastColIndex = props.component.cols - 1
-    editTableData.value.forEach((row: any) => {
-      delete row[`col${lastColIndex}`]
+    editTableData.value.forEach((row: any[]) => {
+      row.pop()
     })
     props.component.cols--
   }
@@ -421,19 +454,33 @@ const deleteLastColumn = () => {
 const openCellEditor = (rowIndex: number, colIndex: number) => {
   currentRowIndex.value = rowIndex
   currentColIndex.value = colIndex
-  const colKey = `col${colIndex}`
-  currentCellData.value = {
-    content: editTableData.value[rowIndex][colKey] || '',
-    rowIndex,
-    colIndex
+  const cellData = editTableData.value[rowIndex]?.[colIndex] || {
+    content: '',
+    type: 'text',
+    fontSize: 12,
+    textColor: '#000000',
+    textAlign: 'center',
+    rowspan: 1,
+    colspan: 1
   }
+  currentCellData.value = { ...cellData, rowIndex, colIndex }
   showCellEditor.value = true
 }
 
 // 保存单元格数据
 const saveCellData = (cellData: any) => {
-  const colKey = `col${cellData.colIndex}`
-  editTableData.value[cellData.rowIndex][colKey] = cellData.content
+  const { rowIndex, colIndex, ...data } = cellData
+  editTableData.value[rowIndex][colIndex] = data
+}
+
+// 获取单元格数据
+const getCellData = (rowIndex: number, colIndex: number) => {
+  return editTableData.value[rowIndex]?.[colIndex] || {
+    content: '',
+    type: 'text',
+    rowspan: 1,
+    colspan: 1
+  }
 }
 
 const handleUpdate = () => {
@@ -442,7 +489,7 @@ const handleUpdate = () => {
 
 // 监听行列数变化
 watch(() => [props.component.rows, props.component.cols], () => {
-  if (!props.component.tableData) {
+  if (!props.component.tableData || props.component.tableData.length === 0) {
     props.component.tableData = generateTableData(props.component.rows, props.component.cols)
   }
 }, { immediate: true })
@@ -552,6 +599,26 @@ watch(() => [props.component.rows, props.component.cols], () => {
     display: flex;
     align-items: center;
     gap: 4px;
+    
+    .cell-preview {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      
+      .cell-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12px;
+      }
+      
+      .merge-info {
+        font-size: 10px;
+        color: @primary-color;
+        font-weight: 500;
+      }
+    }
 
     .cell-edit-btn {
       opacity: 0;

@@ -31,8 +31,8 @@
           v-model:value="component.strokeWidth"
           :min="0"
           :max="10"
-          :step="0.1"
-          addon-after="mm"
+          :step="0.5"
+          addon-after="px"
           @change="handleUpdate"
         />
       </a-form-item>
@@ -43,7 +43,7 @@
           :min="0"
           :max="50"
           :step="1"
-          addon-after="mm"
+          addon-after="px"
           @change="handleUpdate"
         />
       </a-form-item>

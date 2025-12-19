@@ -52,7 +52,7 @@ export function useCanvasStyleSystem() {
           defaultHeight: 4
         },
         shape: {
-          strokeWidth: 0.2,
+          strokeWidth: 0.5,
           defaultWidth: 8,
           defaultHeight: 5
         }
@@ -86,7 +86,7 @@ export function useCanvasStyleSystem() {
           defaultHeight: 5
         },
         shape: {
-          strokeWidth: 0.25,
+          strokeWidth: 0.5,
           defaultWidth: 12,
           defaultHeight: 8
         }
@@ -120,7 +120,7 @@ export function useCanvasStyleSystem() {
           defaultHeight: 6
         },
         shape: {
-          strokeWidth: 0.3,
+          strokeWidth: 1,
           defaultWidth: 15,
           defaultHeight: 10
         }
@@ -154,7 +154,7 @@ export function useCanvasStyleSystem() {
           defaultHeight: 8
         },
         shape: {
-          strokeWidth: 0.4,
+          strokeWidth: 1.5,
           defaultWidth: 20,
           defaultHeight: 12
         }
@@ -188,7 +188,7 @@ export function useCanvasStyleSystem() {
           defaultHeight: 10
         },
         shape: {
-          strokeWidth: 0.5,
+          strokeWidth: 2,
           defaultWidth: 25,
           defaultHeight: 15
         }

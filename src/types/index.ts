@@ -69,14 +69,33 @@ export interface QrcodeComponent extends BaseComponent {
   errorCorrectionLevel: 'L' | 'M' | 'Q' | 'H'
 }
 
+// 表格单元格数据
+export interface TableCellData {
+  content: string
+  type: 'text' | 'barcode' | 'qrcode' | 'variable'
+  fontSize?: number
+  textColor?: string
+  textAlign?: 'left' | 'center' | 'right'
+  backgroundColor?: string
+  // 单元格合并
+  rowspan?: number
+  colspan?: number
+  // 条形码/二维码特殊属性
+  barcodeFormat?: string
+  qrcodeErrorLevel?: 'L' | 'M' | 'Q' | 'H'
+  displayValue?: boolean
+}
+
 export interface TableComponent extends BaseComponent {
   type: 'table'
   rows: number
   cols: number
-  tableData: Record<string, string>[]
+  tableData: TableCellData[][]
   borderWidth: number
   borderColor: string
   fontSize: number
+  fontFamily: string
+  textColor: string
   cellPadding: number
 }
 
