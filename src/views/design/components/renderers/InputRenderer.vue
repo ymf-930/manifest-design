@@ -22,6 +22,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useVariables } from '@/composables/useVariables'
+import { useDesignStore } from '@/stores'
 
 interface Props {
   component: any
@@ -29,11 +30,21 @@ interface Props {
 
 const props = defineProps<Props>()
 const { parseVariableText } = useVariables()
+const designStore = useDesignStore()
 
 // 处理输入框内容
 const displayContent = computed(() => {
   const content = props.component.content || ''
-  return parseVariableText(content) || props.component.placeholder || '输入内容'
+  
+  // 根据预览模式决定是否解析变量
+  if (designStore.previewMode) {
+    // 编辑模式：显示原始内容（包含变量占位符）
+    return content || props.component.placeholder || '输入内容'
+  } else {
+    // 预览模式（默认）：解析变量，显示实际值
+    const parsed = parseVariableText(content)
+    return parsed || props.component.placeholder || '输入内容'
+  }
 })
 
 // 容器样式类

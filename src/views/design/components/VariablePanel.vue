@@ -2,10 +2,29 @@
   <div class="variable-panel">
     <div class="variable-header">
       <span>模板变量</span>
-      <a-button size="small" type="primary" @click="showAddDialog = true">
-        <template #icon><PlusOutlined /></template>
-        添加变量
-      </a-button>
+      <div class="header-actions">
+        <a-button size="small" type="primary" @click="showAddDialog = true">
+          <template #icon><PlusOutlined /></template>
+          添加变量
+        </a-button>
+        <a-dropdown>
+          <template #overlay>
+            <a-menu @click="handleMenuClick">
+              <a-menu-item key="export">
+                <ExportOutlined />
+                导出变量
+              </a-menu-item>
+              <a-menu-item key="import">
+                <ImportOutlined />
+                导入变量
+              </a-menu-item>
+            </a-menu>
+          </template>
+          <a-button size="small">
+            <MoreOutlined />
+          </a-button>
+        </a-dropdown>
+      </div>
     </div>
     
     <div class="variable-list">
@@ -61,26 +80,6 @@
         </div>
       </div>
     </div>
-    
-    <div class="variable-footer">
-      <a-space>
-        <a-button size="small" @click="togglePreview">
-          <template #icon><EyeOutlined /></template>
-          {{ isPreview ? '编辑模式' : '预览模式' }}
-        </a-button>
-        <a-dropdown>
-          <template #overlay>
-            <a-menu @click="handleMenuClick">
-              <a-menu-item key="export">导出变量</a-menu-item>
-              <a-menu-item key="import">导入变量</a-menu-item>
-            </a-menu>
-          </template>
-          <a-button size="small">
-            更多 <DownOutlined />
-          </a-button>
-        </a-dropdown>
-      </a-space>
-    </div>
 
     <!-- 添加变量对话框 -->
     <a-modal
@@ -128,8 +127,9 @@ import { useDesignStore } from '@/stores'
 import {
   PlusOutlined,
   DeleteOutlined,
-  EyeOutlined,
-  DownOutlined
+  ExportOutlined,
+  ImportOutlined,
+  MoreOutlined
 } from '@ant-design/icons-vue'
 
 const designStore = useDesignStore()
@@ -143,7 +143,6 @@ const {
 } = useVariables()
 
 const showAddDialog = ref(false)
-const isPreview = ref(false)
 const newVariable = ref<Variable>({
   name: '',
   value: '',
@@ -184,23 +183,10 @@ const getTypeName = (type: string) => {
 // 变量值改变
 const onVariableChange = () => {
   try {
-    if (isPreview.value) {
-      // 在预览模式下，实时更新组件显示
-      updatePreview()
-    }
+    // 变量值改变时的处理逻辑
+    console.log('变量值已更新')
   } catch (error) {
     console.warn('变量更新失败:', error)
-  }
-}
-
-// 切换预览模式
-const togglePreview = () => {
-  isPreview.value = !isPreview.value
-  if (isPreview.value) {
-    updatePreview()
-  } else {
-    // 恢复原始组件
-    // 这里可以保存原始状态并恢复
   }
 }
 
@@ -229,7 +215,8 @@ const addNewVariable = () => {
 }
 
 // 处理菜单点击
-const handleMenuClick = ({ key }: { key: string }) => {
+const handleMenuClick = (info: any) => {
+  const key = info.key.toString()
   switch (key) {
     case 'export':
       exportVariableConfig()
@@ -286,6 +273,28 @@ const importVariableConfig = () => {
     border-bottom: 1px solid @border-color-light;
     margin-bottom: 8px;
     font-weight: 500;
+    
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      
+      .ant-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        
+        &:not(.ant-btn-primary) {
+          color: @text-color-secondary;
+          border-color: @border-color-light;
+          
+          &:hover {
+            color: @primary-color;
+            border-color: @primary-color;
+          }
+        }
+      }
+    }
   }
   
   .variable-list {
@@ -382,11 +391,6 @@ const importVariableConfig = () => {
         }
       }
     }
-  }
-  
-  .variable-footer {
-    padding: 8px 0;
-    border-top: 1px solid @border-color-light;
   }
 }
 </style>

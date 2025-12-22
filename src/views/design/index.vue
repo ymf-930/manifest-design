@@ -224,6 +224,15 @@
 
         <a-divider type="vertical" />
 
+        <!-- 预览/编辑模式切换 -->
+        <a-button @click="togglePreviewMode" :type="previewMode ? 'primary' : 'default'">
+          <template #icon>
+            <EyeOutlined v-if="!previewMode" />
+            <EditOutlined v-else />
+          </template>
+          {{ previewMode ? '编辑模式' : '预览模式' }}
+        </a-button>
+
         <!-- 视图控制组 -->
         <a-button @click="openPreview" type="primary">
           <template #icon>
@@ -561,7 +570,8 @@ import {
   GroupOutlined,
   AimOutlined,
   AppstoreOutlined,
-  InboxOutlined
+  InboxOutlined,
+  EditOutlined
 } from '@ant-design/icons-vue'
 
 // 组件导入
@@ -594,7 +604,7 @@ const customSizeForm = ref({
   width: 75,
   height: 50
 })
-const previewMode = ref(false)
+const previewMode = computed(() => designStore.previewMode)
 
 // ==================== 计算属性 ====================
 // 缩放比例（与 store 同步）
@@ -1211,8 +1221,8 @@ const openReceivingManagement = () => {
 
 // 保持原有的预览模式切换（用于内部预览）
 const togglePreviewMode = () => {
-  previewMode.value = !previewMode.value
-  designStore.setPreviewMode(previewMode.value)
+  const newMode = !designStore.previewMode
+  designStore.setPreviewMode(newMode)
 }
 
 // 打印画布内容

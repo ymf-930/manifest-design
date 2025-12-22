@@ -10,6 +10,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useVariables } from '@/composables/useVariables'
+import { useDesignStore } from '@/stores'
 
 interface Props {
   component: any
@@ -17,6 +18,7 @@ interface Props {
 
 const props = defineProps<Props>()
 const { parseVariableText } = useVariables()
+const designStore = useDesignStore()
 
 // 格式化日期显示
 const formattedDate = computed(() => {
@@ -28,8 +30,18 @@ const formattedDate = computed(() => {
     const dateValue = props.component.dateValue || props.component.content || new Date().toISOString().split('T')[0]
     const format = props.component.dateFormat || 'YYYY-MM-DD'
     
-    // 解析变量
-    const parsedValue = parseVariableText(dateValue)
+    // 根据预览模式决定是否解析变量
+    if (designStore.previewMode) {
+      // 编辑模式：显示原始内容（包含变量占位符）
+      if (dateValue.toString().includes('${')) {
+        return dateValue
+      }
+      // 如果不包含变量，继续正常处理
+    }
+    
+    // 预览模式（默认）：解析变量并格式化
+    const parsedValue = parseVariableText(dateValue.toString())
+    
     let dateToFormat: Date
     
     if (parsedValue && parsedValue !== dateValue) {

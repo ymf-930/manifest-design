@@ -17,6 +17,7 @@
 import { computed } from 'vue'
 import { PictureOutlined } from '@ant-design/icons-vue'
 import { useVariables } from '@/composables/useVariables'
+import { useDesignStore } from '@/stores'
 
 interface Props {
   component: any
@@ -24,14 +25,25 @@ interface Props {
 
 const props = defineProps<Props>()
 const { parseVariableText, hasVariables } = useVariables()
+const designStore = useDesignStore()
 
 // 处理图片源
 const actualImageSrc = computed(() => {
   const src = props.component.src || ''
   
-  // 如果是变量格式，不显示图片
+  // 如果是变量格式，根据预览模式决定处理方式
   if (hasVariables(src)) {
-    return ''
+    if (designStore.previewMode) {
+      // 编辑模式：不显示图片，显示变量占位符
+      return ''
+    } else {
+      // 预览模式：尝试解析变量
+      const parsed = parseVariableText(src)
+      if (parsed && (parsed.startsWith('http') || parsed.startsWith('data:image') || parsed.startsWith('/'))) {
+        return parsed
+      }
+      return ''
+    }
   }
   
   // 如果是有效的图片URL或base64，显示图片
@@ -46,10 +58,16 @@ const actualImageSrc = computed(() => {
 const placeholderText = computed(() => {
   const src = props.component.src || ''
   
-  // 如果是变量格式，显示解析后的文本
+  // 如果是变量格式，根据预览模式显示不同内容
   if (hasVariables(src)) {
-    const parsed = parseVariableText(src)
-    return parsed || '图片'
+    if (designStore.previewMode) {
+      // 编辑模式：显示变量占位符
+      return src
+    } else {
+      // 预览模式：显示解析后的文本或默认文本
+      const parsed = parseVariableText(src)
+      return parsed || '图片'
+    }
   }
   
   return '图片'

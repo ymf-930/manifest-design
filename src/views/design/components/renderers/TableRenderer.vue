@@ -51,6 +51,7 @@ import type { ComponentPublicInstance } from 'vue'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 import { useVariables } from '@/composables/useVariables'
+import { useDesignStore } from '@/stores'
 import type { TableComponent } from '@/types'
 
 interface Props {
@@ -59,6 +60,7 @@ interface Props {
 
 const props = defineProps<Props>()
 const { parseVariableText } = useVariables()
+const designStore = useDesignStore()
 
 // 表格样式
 const tableStyle = computed(() => ({
@@ -180,8 +182,18 @@ const getCellStyle = (cell: any) => {
 // 获取单元格显示内容
 const getCellDisplayContent = (cell: any) => {
   if (!cell) return ''
-  const result = parseVariableText(cell.content || '')
-  return result
+  
+  const content = cell.content || ''
+  
+  // 根据预览模式决定是否解析变量
+  if (designStore.previewMode) {
+    // 编辑模式：显示原始内容（包含变量占位符）
+    return content
+  } else {
+    // 预览模式（默认）：解析变量，显示实际值
+    const result = parseVariableText(content)
+    return result
+  }
 }
 
 // 条形码引用管理

@@ -3,21 +3,29 @@
     class="price-renderer"
     :style="priceStyle"
   >
-    <span v-if="showOriginalPrice && originalPrice" class="original-price">
-      {{ formatPrice(originalPrice, currency) }}
-    </span>
-    <span class="current-price" :class="{ 'discount-price': showOriginalPrice && originalPrice }">
-      {{ formatPrice(currentPrice, currency) }}
-    </span>
-    <span v-if="showDiscount && discountText" class="discount-text">
-      {{ discountText }}
-    </span>
+    <!-- 编辑模式下显示变量占位符 -->
+    <template v-if="designStore.previewMode && isVariablePrice">
+      <span class="variable-placeholder">{{ rawPriceValue }}</span>
+    </template>
+    <!-- 预览模式下显示格式化价格 -->
+    <template v-else>
+      <span v-if="showOriginalPrice && originalPrice" class="original-price">
+        {{ formatPrice(originalPrice, currency) }}
+      </span>
+      <span class="current-price" :class="{ 'discount-price': showOriginalPrice && originalPrice }">
+        {{ formatPrice(currentPrice, currency) }}
+      </span>
+      <span v-if="showDiscount && discountText" class="discount-text">
+        {{ discountText }}
+      </span>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useVariables } from '@/composables/useVariables'
+import { useDesignStore } from '@/stores'
 
 interface Props {
   component: any
@@ -25,6 +33,18 @@ interface Props {
 
 const props = defineProps<Props>()
 const { parseVariableText } = useVariables()
+const designStore = useDesignStore()
+
+// 原始价格值（用于编辑模式显示）
+const rawPriceValue = computed(() => {
+  return props.component.price || props.component.currentPrice || '0'
+})
+
+// 是否是变量价格
+const isVariablePrice = computed(() => {
+  const priceValue = rawPriceValue.value
+  return priceValue.toString().includes('${')
+})
 
 // 解析价格值
 const currentPrice = computed(() => {
@@ -32,7 +52,14 @@ const currentPrice = computed(() => {
     if (!props.component) return 0
     
     const priceValue = props.component.price || props.component.currentPrice || '0'
-    const parsed = parseVariableText(priceValue)
+    
+    // 在编辑模式下，如果是变量，直接返回0（因为我们会显示占位符文本）
+    if (designStore.previewMode && priceValue.toString().includes('${')) {
+      return 0
+    }
+    
+    // 如果包含变量，解析变量
+    const parsed = parseVariableText(priceValue.toString())
     return parseFloat(parsed) || 0
   } catch (error) {
     console.warn('价格解析失败:', error)
@@ -46,7 +73,14 @@ const originalPrice = computed(() => {
     if (!props.component || !props.component.originalPrice) return null
     
     const priceValue = props.component.originalPrice
-    const parsed = parseVariableText(priceValue)
+    
+    // 在编辑模式下，如果是变量，直接返回null
+    if (designStore.previewMode && priceValue.toString().includes('${')) {
+      return null
+    }
+    
+    // 如果包含变量，解析变量
+    const parsed = parseVariableText(priceValue.toString())
     const price = parseFloat(parsed)
     return price > currentPrice.value ? price : null
   } catch (error) {
@@ -171,6 +205,17 @@ const priceStyle = computed(() => {
     padding: 1px 4px;
     border-radius: 2px;
     white-space: nowrap;
+  }
+  
+  .variable-placeholder {
+    background: #f5f5f5;
+    border: 1px dashed #d9d9d9;
+    border-radius: 4px;
+    color: #666;
+    font-size: 10px;
+    font-family: 'Courier New', monospace;
+    padding: 2px 4px;
+    display: inline-block;
   }
 }
 </style>

@@ -214,7 +214,7 @@ export function useCanvasStyleSystem() {
         lineHeight: config.text.lineHeight
       },
       date: {
-        dateValue: new Date().toISOString().split('T')[0],
+        dateValue: '${date}',
         dateFormat: 'YYYY-MM-DD',
         fontSize: config.text.fontSize,
         fontFamily: 'Microsoft YaHei, Arial',
@@ -228,7 +228,7 @@ export function useCanvasStyleSystem() {
         borderRadius: 0
       },
       price: {
-        price: '99.99',
+        price: '${price}',
         originalPrice: '',
         currency: 'CNY',
         decimals: 2,

@@ -1,6 +1,9 @@
 <template>
   <div class="barcode-renderer">
-    <canvas ref="canvasRef" :style="canvasStyle"></canvas>
+    <div v-if="designStore.previewMode && props.component.content && props.component.content.includes('${')" class="variable-placeholder">
+      {{ props.component.content }}
+    </div>
+    <canvas v-else ref="canvasRef" :style="canvasStyle"></canvas>
   </div>
 </template>
 
@@ -8,6 +11,7 @@
 import { ref, onMounted, watch, computed } from 'vue'
 import JsBarcode from 'jsbarcode'
 import { useVariables } from '@/composables/useVariables'
+import { useDesignStore } from '@/stores'
 
 interface Props {
   component: any
@@ -16,6 +20,7 @@ interface Props {
 const props = defineProps<Props>()
 const canvasRef = ref<HTMLCanvasElement>()
 const { parseVariableText } = useVariables()
+const designStore = useDesignStore()
 
 const canvasStyle = computed(() => {
   // 计算显示尺寸（不使用高分辨率缩放）
@@ -33,9 +38,26 @@ const canvasStyle = computed(() => {
 const generateBarcode = () => {
   if (!canvasRef.value) return
   
+  // 如果是编辑模式且包含变量，不生成条形码
+  if (designStore.previewMode && props.component.content && props.component.content.includes('${')) {
+    return
+  }
+  
   try {
-    // 解析变量
-    const content = parseVariableText(props.component.content || '123456789')
+    // 根据预览模式决定显示内容
+    let content: string
+    console.log('BarcodeRenderer - previewMode:', designStore.previewMode)
+    console.log('BarcodeRenderer - original content:', props.component.content)
+    
+    if (designStore.previewMode) {
+      // 编辑模式：显示原始内容或默认值
+      content = props.component.content || 'DEFAULT-BARCODE'
+      console.log('BarcodeRenderer - 编辑模式，显示内容:', content)
+    } else {
+      // 预览模式（默认）：解析变量，显示实际值
+      content = parseVariableText(props.component.content || '123456789')
+      console.log('BarcodeRenderer - 预览模式，解析后内容:', content)
+    }
     
     // 计算实际像素尺寸（1mm ≈ 3.78px），使用2倍分辨率提高清晰度
     const scale = 2
@@ -79,7 +101,8 @@ watch(() => [
   props.component.content, 
   props.component.format, 
   props.component.barcodeType,
-  props.component.displayValue, 
+  props.component.displayValue,
+  designStore.previewMode, // 监听预览模式变化 
   props.component.showText,
   props.component.fontSize,
   props.component.width, 
@@ -96,5 +119,22 @@ watch(() => [
   display: flex;
   align-items: center;
   justify-content: center;
+  
+  .variable-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f5f5f5;
+    border: 1px dashed #d9d9d9;
+    border-radius: 4px;
+    color: #666;
+    font-size: 10px;
+    font-family: 'Courier New', monospace;
+    text-align: center;
+    word-break: break-all;
+    padding: 4px;
+  }
 }
 </style>
