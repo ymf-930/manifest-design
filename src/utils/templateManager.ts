@@ -404,32 +404,35 @@ class TemplateManagerService {
     const compactReceivingTemplate: Template = {
       id: 'system_receiving_compact',
       name: '小尺寸完整收货标签',
-      description: '参考图1布局的紧凑版本，包含完整收货信息，适配75mm×50mm标签纸',
+      description: '参考图1布局的紧凑版本，包含完整收货信息，适配75mm×50mm标签纸，无条形码',
       category: 'receiving',
       components: [
         {
           id: 'compact_receiving_table',
           type: 'table',
           name: '紧凑收货信息表格',
-          x: 2,  // 2mm边距
-          y: 2,  // 2mm边距
-          width: 71, // 75-4=71mm 可用宽度
+          // 保持表格在画布中的边距，便于设计器显示
+          x: 1,  // 左边距 1mm
+          y: 2,  // 上边距 2mm  
+          width: 73, // 75-2=73mm 可用宽度
           height: 46, // 50-4=46mm 可用高度
           rotation: 0,
           opacity: 1,
           visible: true,
           locked: false,
           zIndex: 1,
-          rows: 6, // 调整为6行（减少了一行，因为物料编码标签和值合并到同一行）
+          rows: 6, // 保持6行
           cols: 4,
           borderWidth: 1,
           borderColor: '#000000',
-          fontSize: 6, // 适中的字体大小
+          fontSize: 6, // 小尺寸模板的基础字体
           fontFamily: 'Microsoft YaHei, Arial',
           textColor: '#000000',
           cellPadding: 1, // 小内边距
-          // 自定义列宽配置（百分比）- 参考图1布局
-          columnWidths: [18, 40, 22, 20], // 标签列、主内容列、次内容列、二维码列
+          // 自定义列宽配置（百分比）- 第一列和第三列保持一致
+          columnWidths: [20, 35, 20, 25], // 标签列、主内容列、次标签列（与标签列一致）、二维码列
+          // 自定义行高配置（单位：mm），适配46mm总高度
+          rowHeights: [7.67, 7.67, 7.67, 7.67, 7.67, 7.65], // 46mm ÷ 6行 ≈ 7.67mm，最后一行稍微调整
           tableData: [
             // 第一行：物料编码标签 + 物料编码值（跨2列） + 二维码（跨2行）
             [
@@ -441,33 +444,33 @@ class TemplateManagerService {
             // 第二行：供应商标签 + 供应商值（跨2列） + 二维码继续（被rowspan占用）
             [
               { content: '供应商', type: 'text', fontSize: 6, textAlign: 'center' },
-              { content: '${supplier}', type: 'text', fontSize: 5, textAlign: 'center', colspan: 2 }
+              { content: '${supplier}', type: 'text', fontSize: 6, textAlign: 'center', colspan: 2 }
             ],
-            // 第三行：令号和批次号 + 第四列可用
+            // 第三行：令号（跨4列）
             [
               { content: '令号', type: 'text', fontSize: 6, textAlign: 'center' },
-              { content: '${orderNumber}', type: 'text', fontSize: 5, textAlign: 'center' },
-              { content: '批次号', type: 'text', fontSize: 6, textAlign: 'center' },
-              { content: '${batchNumber}', type: 'text', fontSize: 5, textAlign: 'center' }
+              { content: '${orderNumber}', type: 'text', fontSize: 6, textAlign: 'center', colspan: 3 },
+              { content: '', type: 'text', fontSize: 6, textAlign: 'center' }, // 被colspan占用
+              { content: '', type: 'text', fontSize: 6, textAlign: 'center' }  // 被colspan占用
             ],
-            // 第四行：数量和单位
+            // 第四行：批次号（跨4列）
+            [
+              { content: '批次号', type: 'text', fontSize: 6, textAlign: 'center' },
+              { content: '${batchNumber}', type: 'text', fontSize: 6, textAlign: 'center', colspan: 3 },
+              { content: '', type: 'text', fontSize: 6, textAlign: 'center' }, // 被colspan占用
+              { content: '', type: 'text', fontSize: 6, textAlign: 'center' }  // 被colspan占用
+            ],
+            // 第五行：数量和单位
             [
               { content: '数量', type: 'text', fontSize: 6, textAlign: 'center' },
               { content: '${quantity}', type: 'text', fontSize: 6, textAlign: 'center' },
               { content: '单位', type: 'text', fontSize: 6, textAlign: 'center' },
               { content: '${unit}', type: 'text', fontSize: 6, textAlign: 'center' }
             ],
-            // 第五行：物料描述（跨4列）
+            // 第六行：物料描述（跨4列）
             [
               { content: '物料描述', type: 'text', fontSize: 6, textAlign: 'center' },
-              { content: '${materialDescription}', type: 'text', fontSize: 5, textAlign: 'center', colspan: 3 },
-              { content: '', type: 'text', fontSize: 5, textAlign: 'center' }, // 被colspan占用
-              { content: '', type: 'text', fontSize: 5, textAlign: 'center' }  // 被colspan占用
-            ],
-            // 第六行：条形码（跨4列）
-            [
-              { content: '条形码', type: 'text', fontSize: 6, textAlign: 'center' },
-              { content: '${barcodeContent}', type: 'barcode', barcodeFormat: 'CODE128', displayValue: true, barcodeHeight: 12, colspan: 3 },
+              { content: '${materialDescription}', type: 'text', fontSize: 6, textAlign: 'center', colspan: 3 },
               { content: '', type: 'text', fontSize: 6, textAlign: 'center' }, // 被colspan占用
               { content: '', type: 'text', fontSize: 6, textAlign: 'center' }  // 被colspan占用
             ]

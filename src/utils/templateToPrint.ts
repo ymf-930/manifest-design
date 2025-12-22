@@ -4,6 +4,7 @@
  */
 
 import type { Component, Template, TableComponent, TextComponent, BarcodeComponent, QrcodeComponent } from '@/types'
+import { layoutTable } from '@/utils/tableLayout'
 import GBK from 'gbk.js'
 
 export interface PrintData {
@@ -11,10 +12,17 @@ export interface PrintData {
 }
 
 export class TemplateToPrintConverter {
-  private mmToDots = 8 // 基于简化模板成功经验调整：110mm对应约880点
-  // 简化模板使用 BOX 24,24,800,500 成功打印，说明：
-  // 实际可用宽度：800-24=776点 ≈ 104mm，所以 1mm ≈ 7.46点
-  // 但为了兼容性，我们使用 8 点/mm，并调整坐标计算
+  // 打印机 DPI 转换率（mm → dots）
+  // 实测 110mm 标签在佳博 GP-M322 上略偏大，因此这里使用略小于 8 的系数
+  // 你可以通过 setDPI(实际DPI) 在运行时进一步调节
+  private mmToDots = 7.2
+  
+  // 标签纸边距设置（单位：mm）
+  // 在标签纸上下左右各留2mm边距，避免内容打印到边缘
+  private readonly MARGIN_LEFT = 2    // 左边距 2mm
+  private readonly MARGIN_TOP = 2     // 上边距 2mm
+  private readonly MARGIN_RIGHT = 2   // 右边距 2mm  
+  private readonly MARGIN_BOTTOM = 2  // 下边距 2mm
 
   /**
    * 设置DPI转换率（用于调试不同打印机）
@@ -22,6 +30,21 @@ export class TemplateToPrintConverter {
   setDPI(dpi: number): void {
     this.mmToDots = dpi / 25.4
     console.log(`DPI设置更新: ${dpi} DPI = ${this.mmToDots.toFixed(2)} dots/mm`)
+  }
+
+  /**
+   * 将毫米坐标转换为打印机点坐标，并添加边距
+   */
+  private mmToDotsWithMargin(mmValue: number, isX: boolean = true): number {
+    const margin = isX ? this.MARGIN_LEFT : this.MARGIN_TOP
+    return Math.round((mmValue + margin) * this.mmToDots)
+  }
+
+  /**
+   * 将毫米尺寸转换为打印机点尺寸（不添加边距）
+   */
+  private mmToDotsSize(mmValue: number): number {
+    return Math.round(mmValue * this.mmToDots)
   }
 
   /**
@@ -175,23 +198,38 @@ export class TemplateToPrintConverter {
   private convertTextComponent(component: TextComponent, data: PrintData): string[] {
     const commands: string[] = []
     
-    const x = Math.round(component.x * this.mmToDots)
-    const y = Math.round(component.y * this.mmToDots)
+    const x = this.mmToDotsWithMargin(component.x, true)   // X坐标添加左边距
+    const y = this.mmToDotsWithMargin(component.y, false)  // Y坐标添加上边距
     const content = this.replaceVariables(component.content, data)
     
     // 计算字体大小（TSC字体大小参数）
-    const fontSizeParam = Math.max(1, Math.round(component.fontSize / 8))
+    // 使用统一的字体大小转换逻辑，确保所有文本大小一致
+    // 调整映射比例，使打印字体更小
+    const designerFontSize = component.fontSize
+    let fontSizeParam: number
+    
+    // 统一转换为更小的字体大小
+    if (designerFontSize <= 6) {
+      fontSizeParam = 1  // 很小字体
+    } else if (designerFontSize <= 8) {
+      fontSizeParam = 2  // 小字体
+    } else {
+      fontSizeParam = 3  // 中等字体（最大不超过3）
+    }
+    
+    console.log(`文本字体转换: 设计器${designerFontSize}mm -> 统一TSC参数${fontSizeParam}`)
     
     // 文本对齐转换
     let rotation = component.rotation || 0
     
     // 检查是否包含中文字符
     if (this.containsChinese(content)) {
-      // 使用中文字体
+      // 中文使用较大的点阵字体
       commands.push(`TEXT ${x},${y},"TSS24.BF2",${rotation},${fontSizeParam},${fontSizeParam},"${this.escapeText(content)}"\r\n`)
     } else {
-      // 使用英文字体
-      commands.push(`TEXT ${x},${y},"3",${rotation},${fontSizeParam},${fontSizeParam},"${this.escapeText(content)}"\r\n`)
+      // 英文/数字使用更小的内置字体 "2"，在同一缩放系数下比 "3" 更细、更小一档
+      const latinFont = '2'
+      commands.push(`TEXT ${x},${y},"${latinFont}",${rotation},${fontSizeParam},${fontSizeParam},"${this.escapeText(content)}"\r\n`)
     }
     
     return commands
@@ -203,10 +241,31 @@ export class TemplateToPrintConverter {
   private convertTableComponent(component: TableComponent, data: PrintData, template: Template): string[] {
     const commands: string[] = []
     
-    const startX = Math.round(component.x * this.mmToDots)
-    const startY = Math.round(component.y * this.mmToDots)
-    const totalWidth = Math.round(component.width * this.mmToDots)
-    const totalHeight = Math.round(component.height * this.mmToDots)
+    const startX = this.mmToDotsWithMargin(component.x, true)   // X坐标添加左边距
+    const startY = this.mmToDotsWithMargin(component.y, false)  // Y坐标添加上边距
+    const totalWidth = this.mmToDotsSize(component.width)       // 宽度不添加边距
+    
+    // 计算行高（支持 rowHeights，自定义行高与画布保持一致）
+    const rows = component.rows
+    const rawRowHeights = (component as any).rowHeights as number[] | undefined
+    const rowHeightsMm: number[] = []
+    
+    if (rawRowHeights && rawRowHeights.length === rows) {
+      // 使用模板中定义的行高（单位：mm）
+      for (let i = 0; i < rows; i++) {
+        rowHeightsMm[i] = rawRowHeights[i] > 0 ? rawRowHeights[i] : component.height / rows
+      }
+    } else {
+      // 没有定义行高时，均分总高度
+      const avg = component.height / rows
+      for (let i = 0; i < rows; i++) {
+        rowHeightsMm[i] = avg
+      }
+    }
+    
+    // mm -> dots
+    const rowHeightsDots = rowHeightsMm.map(h => Math.round(h * this.mmToDots))
+    const totalHeight = rowHeightsDots.reduce((sum, h) => sum + h, 0)
     
     console.log(`========== 表格转换调试（支持单元格合并） ==========`)
     console.log(`表格位置: x=${component.x}mm, y=${component.y}mm`)
@@ -239,145 +298,84 @@ export class TemplateToPrintConverter {
       columnStartX[i] = columnStartX[i - 1] + cellWidths[i - 1]
     }
     
-    const cellHeight = Math.round(totalHeight / component.rows)
+    // 计算每一行的起始 Y 位置
+    const rowStartY: number[] = [startY]
+    for (let i = 1; i < rows; i++) {
+      rowStartY[i] = rowStartY[i - 1] + rowHeightsDots[i - 1]
+    }
     
-    console.log(`单元格高度: ${cellHeight}, 行数:${component.rows}, 列数:${component.cols}`)
+    console.log(`行高(点):`, rowHeightsDots, '行数:', rows, '列数:', component.cols)
     console.log(`列宽度:`, cellWidths)
     console.log(`列起始位置:`, columnStartX)
+
+    // 使用统一布局（与画布共用）来计算边框线段
+    const layout = layoutTable(component)
     
     // 创建单元格合并映射
     const mergeMap = new Map<string, {colspan: number, rowspan: number}>()
     const occupiedCells = new Set<string>()
     
     if (component.tableData) {
-      for (let row = 0; row < Math.min(component.rows, component.tableData.length); row++) {
+      // 使用与画布渲染相同的“智能列映射”来处理 colspan/rowspan，确保网格坐标一致
+      for (let row = 0; row < Math.min(rows, component.tableData.length); row++) {
         const rowData = component.tableData[row]
-        for (let col = 0; col < Math.min(component.cols, rowData.length); col++) {
-          const cellData = rowData[col]
+        
+        let tableCol = 0  // 实际表格中的列索引
+        let dataIndex = 0 // 行数据数组中的索引
+        
+        while (tableCol < component.cols && dataIndex < rowData.length) {
+          const cellData = rowData[dataIndex]
+          
           if (cellData && typeof cellData === 'object' && 'content' in cellData) {
             const colspan = cellData.colspan || 1
             const rowspan = cellData.rowspan || 1
             
             if (colspan > 1 || rowspan > 1) {
-              mergeMap.set(`${row}-${col}`, {colspan, rowspan})
+              const key = `${row}-${tableCol}`
+              mergeMap.set(key, { colspan, rowspan })
               
-              // 标记被占用的单元格
-              for (let r = row; r < row + rowspan && r < component.rows; r++) {
-                for (let c = col; c < col + colspan && c < component.cols; c++) {
-                  if (r !== row || c !== col) {
+              // 标记被合并占用的网格单元
+              for (let r = row; r < row + rowspan && r < rows; r++) {
+                for (let c = tableCol; c < tableCol + colspan && c < component.cols; c++) {
+                  if (r !== row || c !== tableCol) {
                     occupiedCells.add(`${r}-${c}`)
                   }
                 }
               }
             }
+            
+            tableCol += colspan
+          } else {
+            tableCol++
           }
+          
+          dataIndex++
         }
       }
     }
     
     console.log('单元格合并映射:', Array.from(mergeMap.entries()))
     console.log('被占用的单元格:', Array.from(occupiedCells))
-    
-    // 绘制表格边框 - 智能处理单元格合并
+
+    // 使用统一布局的边框线段绘制边框，保证与画布一致
     if (component.borderWidth > 0) {
-      // 绘制外边框 - 使用分别绘制的方式确保显示
-      const endX = startX + totalWidth
-      const endY = startY + totalHeight
-      const borderWidth = component.borderWidth
-      
-      // 上边框
-      commands.push(`BAR ${startX},${startY},${totalWidth},${borderWidth}\r\n`)
-      // 下边框
-      commands.push(`BAR ${startX},${endY - borderWidth},${totalWidth},${borderWidth}\r\n`)
-      // 左边框
-      commands.push(`BAR ${startX},${startY},${borderWidth},${totalHeight}\r\n`)
-      // 右边框
-      commands.push(`BAR ${endX - borderWidth},${startY},${borderWidth},${totalHeight}\r\n`)
-      
-      // 绘制内部分隔线 - 考虑单元格合并
-      
-      // 水平分隔线（行分隔线）
-      for (let row = 1; row < component.rows; row++) {
-        const y = startY + row * cellHeight
-        
-        // 检查这一行的每一列是否需要水平分隔线
-        let currentX = startX
-        for (let col = 0; col < component.cols; col++) {
-          const cellWidth = cellWidths[col]
-          let needsLine = true
-          
-          // 检查上方单元格是否跨行到当前行
-          const aboveCellKey = `${row - 1}-${col}`
-          if (mergeMap.has(aboveCellKey)) {
-            const merge = mergeMap.get(aboveCellKey)!
-            if (merge.rowspan > 1) {
-              needsLine = false // 上方单元格跨行，不需要分隔线
-            }
-          }
-          
-          // 检查当前单元格是否被上方的跨行单元格占用
-          if (occupiedCells.has(`${row}-${col}`)) {
-            // 查找占用此位置的原始单元格
-            for (let checkRow = 0; checkRow < row; checkRow++) {
-              const checkKey = `${checkRow}-${col}`
-              if (mergeMap.has(checkKey)) {
-                const merge = mergeMap.get(checkKey)!
-                if (checkRow + merge.rowspan > row) {
-                  needsLine = false
-                  break
-                }
-              }
-            }
-          }
-          
-          if (needsLine) {
-            commands.push(`BAR ${currentX},${y},${cellWidth},${borderWidth}\r\n`)
-          }
-          
-          currentX += cellWidth
-        }
-      }
-      
-      // 垂直分隔线（列分隔线）
-      for (let col = 1; col < component.cols; col++) {
-        const x = columnStartX[col]
-        
-        // 检查这一列的每一行是否需要垂直分隔线
-        let currentY = startY
-        for (let row = 0; row < component.rows; row++) {
-          let needsLine = true
-          
-          // 检查左侧单元格是否跨列到当前列
-          const leftCellKey = `${row}-${col - 1}`
-          if (mergeMap.has(leftCellKey)) {
-            const merge = mergeMap.get(leftCellKey)!
-            if (merge.colspan > 1) {
-              needsLine = false // 左侧单元格跨列，不需要分隔线
-            }
-          }
-          
-          // 检查当前单元格是否被左侧的跨列单元格占用
-          if (occupiedCells.has(`${row}-${col}`)) {
-            // 查找占用此位置的原始单元格
-            for (let checkCol = 0; checkCol < col; checkCol++) {
-              const checkKey = `${row}-${checkCol}`
-              if (mergeMap.has(checkKey)) {
-                const merge = mergeMap.get(checkKey)!
-                if (checkCol + merge.colspan > col) {
-                  needsLine = false
-                  break
-                }
-              }
-            }
-          }
-          
-          if (needsLine) {
-            commands.push(`BAR ${x},${currentY},${borderWidth},${cellHeight}\r\n`)
-          }
-          
-          currentY += cellHeight
-        }
-      }
+      const borderWidthDots = component.borderWidth
+
+      // 水平线
+      layout.horizontalBorders.forEach(seg => {
+        const x = startX + this.mmToDotsSize(seg.xMm)
+        const y = startY + this.mmToDotsSize(seg.yMm)
+        const width = this.mmToDotsSize(seg.widthMm)
+        commands.push(`BAR ${x},${y},${width},${borderWidthDots}\r\n`)
+      })
+
+      // 垂直线
+      layout.verticalBorders.forEach(seg => {
+        const x = startX + this.mmToDotsSize(seg.xMm)
+        const y = startY + this.mmToDotsSize(seg.yMm)
+        const height = this.mmToDotsSize(seg.heightMm)
+        commands.push(`BAR ${x},${y},${borderWidthDots},${height}\r\n`)
+      })
     }
     
     // 填充表格内容 - 处理所有单元格，包括跨行跨列
@@ -387,7 +385,7 @@ export class TemplateToPrintConverter {
       // 创建已处理单元格的映射，避免重复处理合并单元格
       const processedCells = new Set<string>()
       
-      for (let row = 0; row < Math.min(component.rows, component.tableData.length); row++) {
+      for (let row = 0; row < Math.min(rows, component.tableData.length); row++) {
         const rowData = component.tableData[row]
         
         // 使用智能映射来处理 colspan 和 rowspan
@@ -426,7 +424,11 @@ export class TemplateToPrintConverter {
                 }
               }
               
-              const actualCellHeight = cellHeight * rowspan
+              // 计算跨行的实际高度（点），按 rowHeightsDots 叠加
+              let actualCellHeight = 0
+              for (let r = row; r < row + rowspan && r < rows; r++) {
+                actualCellHeight += rowHeightsDots[r]
+              }
               
               // 标记所有被合并的单元格为已处理
               for (let r = row; r < row + rowspan && r < component.rows; r++) {
@@ -437,7 +439,7 @@ export class TemplateToPrintConverter {
               
               const cellStartX = columnStartX[tableCol]
               const textX = cellStartX + 8 // 8点内边距
-              const textY = startY + row * cellHeight + Math.round(actualCellHeight / 3) // 简单的垂直定位
+              const textY = rowStartY[row] + Math.round(actualCellHeight / 2) // 垂直居中定位
               
               if (cellData.type === 'barcode') {
                 // 条形码 - 使用模板中定义的高度和跨列宽度
@@ -445,33 +447,67 @@ export class TemplateToPrintConverter {
                 const barcodeHeight = Math.min(customHeight, Math.round(actualCellHeight * 0.7))
                 const escapedContent = this.escapeText(cellContent)
                 const barcodeX = cellStartX + 4
-                const barcodeY = startY + row * cellHeight + Math.round((actualCellHeight - barcodeHeight) / 2)
+                const barcodeY = rowStartY[row] + Math.round((actualCellHeight - barcodeHeight) / 2)
                 
-                console.log(`生成条形码: 位置(${barcodeX},${barcodeY}), 高度${barcodeHeight}, 宽度${actualCellWidth}, 内容: ${escapedContent}`)
-                commands.push(`BARCODE ${barcodeX},${barcodeY},"128",${barcodeHeight},1,0,2,2,"${escapedContent}"\r\n`)
+                // 根据配置决定是否显示条形码文字
+                // 配置了 displayValue: true 就显示，没配置或为 false 就不显示
+                const displayValue = cellData.displayValue === true ? 1 : 0
+                
+                console.log(`生成条形码: 位置(${barcodeX},${barcodeY}), 高度${barcodeHeight}, 宽度${actualCellWidth}, 显示文字=${displayValue}, 内容: ${escapedContent}`)
+                commands.push(`BARCODE ${barcodeX},${barcodeY},"128",${barcodeHeight},${displayValue},0,2,2,"${escapedContent}"\r\n`)
                 
               } else if (cellData.type === 'qrcode') {
-                // 二维码 - 使用模板中定义的尺寸和跨行高度
-                const customSize = cellData.qrcodeSize || 64 // 使用自定义尺寸或默认值
-                const qrSize = Math.min(customSize, actualCellWidth - 8, actualCellHeight - 8)
+                // 二维码 - 将设计器中的像素尺寸换算为物理尺寸，再映射到 TSC 模块大小
+                // 设计器中 qrcodeSize 以像素为单位，画布渲染时使用 1mm ≈ 3.78px
+                const qrcodeSizePx = cellData.qrcodeSize || 60
+                const qrcodeSizeMm = qrcodeSizePx / 3.78
+
+                // 如果没有设置 qrcodeSize，则退回到单元格的物理高度
+                const effectiveSizeMm = qrcodeSizeMm > 0 ? qrcodeSizeMm : (actualCellHeight / this.mmToDots)
+
+                // 按照与独立二维码相同的逻辑估算模块大小，保证预览与打印的相对尺寸接近
+                const estimatedModules = 33
+                const moduleDots = (effectiveSizeMm > 0 && this.mmToDots > 0)
+                  ? Math.round((effectiveSizeMm * this.mmToDots) / estimatedModules)
+                  : 4
+
+                const sizeParam = Math.max(1, Math.min(10, moduleDots || 4))
+
                 const escapedContent = this.escapeText(cellContent)
                 const qrCodeX = cellStartX + 4
-                const qrCodeY = startY + row * cellHeight + 4
+                // 二维码垂直居中：估算二维码实际高度并居中放置
+                const estimatedQrHeight = sizeParam * estimatedModules // 估算二维码高度（点）
+                const qrCodeY = rowStartY[row] + Math.round((actualCellHeight - estimatedQrHeight) / 2)
                 
-                console.log(`生成二维码: 位置(${qrCodeX},${qrCodeY}), 尺寸${qrSize}, 跨行高度${actualCellHeight}, 内容: ${escapedContent}`)
-                commands.push(`QRCODE ${qrCodeX},${qrCodeY},M,${Math.max(1, Math.round(qrSize / 8))},A,0,"${escapedContent}"\r\n`)
+                console.log(`生成二维码: 位置(${qrCodeX},${qrCodeY}), 预期物理尺寸≈${effectiveSizeMm.toFixed(2)}mm, 模块参数=${sizeParam}, 跨行高度${actualCellHeight}, 估算高度${estimatedQrHeight}, 内容: ${escapedContent}`)
+                commands.push(`QRCODE ${qrCodeX},${qrCodeY},M,${sizeParam},A,0,"${escapedContent}"\r\n`)
                 
               } else {
-                // 文本 - 简化字体处理
-                let fontSize = Math.max(1, Math.round((cellData.fontSize || component.fontSize || 8) / 8))
+                // 文本 - 统一字体大小转换逻辑
+                // 忽略模板中设置的不同字体大小，所有文本使用统一的字体大小
+                // 使用表格组件的基础字体大小作为统一标准
+                const unifiedFontSize = component.fontSize || 8  // 使用表格的基础字体大小
+                let fontSize: number
+                
+                // 统一转换为更小的字体大小，确保标签和值都一样大
+                if (unifiedFontSize <= 6) {
+                  fontSize = 1  // 小表格用很小字体
+                } else if (unifiedFontSize <= 8) {
+                  fontSize = 2  // 中等表格用小字体
+                } else {
+                  fontSize = 3  // 大表格用中等字体（最大不超过3）
+                }
+                
                 const escapedContent = this.escapeText(cellContent)
                 
-                console.log(`生成文本: 位置(${textX},${textY}), 字体${fontSize}, 跨列宽度${actualCellWidth}, 跨行高度${actualCellHeight}, 内容: ${escapedContent}`)
+                console.log(`生成文本: 位置(${textX},${textY}), 统一字体大小TSC参数${fontSize}, 跨列宽度${actualCellWidth}, 跨行高度${actualCellHeight}, 内容: ${escapedContent}`)
                 
                 if (this.containsChinese(escapedContent)) {
                   commands.push(`TEXT ${textX},${textY},"TSS24.BF2",0,${fontSize},${fontSize},"${escapedContent}"\r\n`)
                 } else {
-                  commands.push(`TEXT ${textX},${textY},"3",0,${fontSize},${fontSize},"${escapedContent}"\r\n`)
+                  // 表格中的英文/数字同样使用更小的字体 "2"
+                  const latinFont = '2'
+                  commands.push(`TEXT ${textX},${textY},"${latinFont}",0,${fontSize},${fontSize},"${escapedContent}"\r\n`)
                 }
               }
               
@@ -500,9 +536,9 @@ export class TemplateToPrintConverter {
   private convertBarcodeComponent(component: BarcodeComponent, data: PrintData): string[] {
     const commands: string[] = []
     
-    const x = Math.round(component.x * this.mmToDots)
-    const y = Math.round(component.y * this.mmToDots)
-    const height = Math.round(component.height * this.mmToDots)
+    const x = this.mmToDotsWithMargin(component.x, true)   // X坐标添加左边距
+    const y = this.mmToDotsWithMargin(component.y, false)  // Y坐标添加上边距
+    const height = this.mmToDotsSize(component.height)     // 高度不添加边距
     const content = this.replaceVariables(component.content, data)
     const escapedContent = this.escapeText(content)
     
@@ -519,18 +555,30 @@ export class TemplateToPrintConverter {
    */
   private convertQrcodeComponent(component: QrcodeComponent, data: PrintData): string[] {
     const commands: string[] = []
-    
-    const x = Math.round(component.x * this.mmToDots)
-    const y = Math.round(component.y * this.mmToDots)
-    const size = Math.min(component.width, component.height)
-    const sizeParam = Math.max(1, Math.round(size / 8))
+
+    const x = this.mmToDotsWithMargin(component.x, true)   // X坐标添加左边距
+    const y = this.mmToDotsWithMargin(component.y, false)  // Y坐标添加上边距
+
+    // 以组件在画布上的尺寸（mm）作为二维码物理尺寸的依据
+    // 通过“期望物理尺寸(mm) → 打印点(dot) → 模块大小”来计算 TSC 的 size 参数
+    const sizeMm = Math.min(component.width, component.height)
+
+    // 典型二维码大约 25~33 个模块，这里略偏向更细的模块（33），让二维码整体更小更精细
+    const estimatedModules = 33
+    const moduleDots = (sizeMm > 0 && this.mmToDots > 0)
+      ? Math.round((sizeMm * this.mmToDots) / estimatedModules)
+      : 4
+
+    // TSC 允许的模块尺寸一般在 1~10 之间，这里做一下夹紧
+    const sizeParam = Math.max(1, Math.min(10, moduleDots || 4))
+
     const content = this.replaceVariables(component.content, data)
     const escapedContent = this.escapeText(content)
-    
+
     const errorLevel = component.errorCorrectionLevel || 'M'
-    
+
     commands.push(`QRCODE ${x},${y},"${errorLevel}",${sizeParam},A,0,"${escapedContent}"\r\n`)
-    
+
     return commands
   }
 
@@ -540,10 +588,10 @@ export class TemplateToPrintConverter {
   private convertShapeComponent(component: Component, data: PrintData): string[] {
     const commands: string[] = []
     
-    const x = Math.round(component.x * this.mmToDots)
-    const y = Math.round(component.y * this.mmToDots)
-    const width = Math.round(component.width * this.mmToDots)
-    const height = Math.round(component.height * this.mmToDots)
+    const x = this.mmToDotsWithMargin(component.x, true)   // X坐标添加左边距
+    const y = this.mmToDotsWithMargin(component.y, false)  // Y坐标添加上边距
+    const width = this.mmToDotsSize(component.width)       // 宽度不添加边距
+    const height = this.mmToDotsSize(component.height)     // 高度不添加边距
     
     if (component.type === 'horizontal-line') {
       commands.push(`BAR ${x},${y},${width},${height}\r\n`)

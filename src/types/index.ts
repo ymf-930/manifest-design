@@ -100,6 +100,7 @@ export interface TableComponent extends BaseComponent {
   textColor: string
   cellPadding: number
   columnWidths?: number[] // 可选的列宽配置（百分比数组）
+  rowHeights?: number[]   // 可选的行高配置（mm 或百分比，由具体使用方解释）
 }
 
 export interface ShapeComponent extends BaseComponent {
