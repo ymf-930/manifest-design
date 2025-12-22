@@ -400,11 +400,11 @@ class TemplateManagerService {
 
     this.saveTemplate(receivingTemplate)
 
-    // 小尺寸完整收货标签模板 - 70mm×50mm，参考图1布局
+    // 小尺寸完整收货标签模板 - 75mm×50mm，参考图1布局
     const compactReceivingTemplate: Template = {
       id: 'system_receiving_compact',
       name: '小尺寸完整收货标签',
-      description: '参考图1布局的紧凑版本，包含完整收货信息，适配70mm×50mm标签纸',
+      description: '参考图1布局的紧凑版本，包含完整收货信息，适配75mm×50mm标签纸',
       category: 'receiving',
       components: [
         {
@@ -413,7 +413,7 @@ class TemplateManagerService {
           name: '紧凑收货信息表格',
           x: 2,  // 2mm边距
           y: 2,  // 2mm边距
-          width: 66, // 70-4=66mm 可用宽度
+          width: 71, // 75-4=71mm 可用宽度
           height: 46, // 50-4=46mm 可用高度
           rotation: 0,
           opacity: 1,
@@ -466,7 +466,7 @@ class TemplateManagerService {
             // 第六行：条形码（跨4列）
             [
               { content: '条形码', type: 'text', fontSize: 6, textAlign: 'center' },
-              { content: '${barcodeContent}', type: 'barcode', barcodeFormat: 'CODE128', displayValue: true, barcodeHeight: 12, barcodeWidth: 1.5, colspan: 3 },
+              { content: '${barcodeContent}', type: 'barcode', barcodeFormat: 'CODE128', displayValue: true, barcodeHeight: 12, colspan: 3 },
               { content: '', type: 'text', fontSize: 6, textAlign: 'center' }, // 被colspan占用
               { content: '', type: 'text', fontSize: 6, textAlign: 'center' }  // 被colspan占用
             ]
@@ -474,7 +474,7 @@ class TemplateManagerService {
         }
       ],
       canvasConfig: {
-        width: 70,  // 70mm标签纸宽度
+        width: 75,  // 75mm标签纸宽度
         height: 50,  // 50mm标签纸高度
         unit: 'mm',
         zoom: 1,
@@ -505,6 +505,99 @@ class TemplateManagerService {
     }
 
     this.saveTemplate(compactReceivingTemplate)
+
+    // 单元格合并演示模板 - 75mm×50mm，模拟图中的合并效果
+    const cellMergeDemo: Template = {
+      id: 'system_receiving_merge_demo',
+      name: '单元格合并演示模板',
+      description: '简单的单元格合并测试模板，75mm×50mm，仅文本内容',
+      category: 'receiving',
+      components: [
+        {
+          id: 'merge_demo_table',
+          type: 'table',
+          name: '合并演示表格',
+          x: 2,  // 2mm边距
+          y: 2,  // 2mm边距
+          width: 71, // 75-4=71mm 可用宽度
+          height: 46, // 50-4=46mm 可用高度
+          rotation: 0,
+          opacity: 1,
+          visible: true,
+          locked: false,
+          zIndex: 1,
+          rows: 5, // 5行
+          cols: 4, // 4列
+          borderWidth: 1,
+          borderColor: '#000000',
+          fontSize: 8,
+          fontFamily: 'Microsoft YaHei, Arial',
+          textColor: '#000000',
+          cellPadding: 1,
+          // 列宽配置（百分比）
+          columnWidths: [25, 25, 25, 25], // 4列均分
+          tableData: [
+            // 第1行：标题跨4列
+            [
+              { content: '单元格合并测试标签', type: 'text', fontSize: 10, textAlign: 'center', colspan: 4 },
+              { content: '', type: 'text', fontSize: 8, textAlign: 'center' }, // 被colspan占用
+              { content: '', type: 'text', fontSize: 8, textAlign: 'center' }, // 被colspan占用
+              { content: '', type: 'text', fontSize: 8, textAlign: 'center' }  // 被colspan占用
+            ],
+            // 第2行：物料编码 + 物料编码值（跨2列） + 状态（跨1行）
+            [
+              { content: '物料编码', type: 'text', fontSize: 8, textAlign: 'center' },
+              { content: 'MT00123456789', type: 'text', fontSize: 8, textAlign: 'center', colspan: 2 },
+              { content: '状态', type: 'text', fontSize: 8, textAlign: 'center', rowspan: 2 }
+            ],
+            // 第3行：供应商 + 供应商值（跨2列） + 状态继续
+            [
+              { content: '供应商', type: 'text', fontSize: 8, textAlign: 'center' },
+              { content: '优质供应商有限公司', type: 'text', fontSize: 7, textAlign: 'center', colspan: 2 }
+            ],
+            // 第4行：令号 + 令号值 + 批次号 + 批次号值
+            [
+              { content: '令号', type: 'text', fontSize: 8, textAlign: 'center' },
+              { content: 'PO20241219001', type: 'text', fontSize: 7, textAlign: 'center' },
+              { content: '批次号', type: 'text', fontSize: 8, textAlign: 'center' },
+              { content: 'B20241219001', type: 'text', fontSize: 7, textAlign: 'center' }
+            ],
+            // 第5行：备注标签 + 备注内容（跨3列）
+            [
+              { content: '备注', type: 'text', fontSize: 8, textAlign: 'center' },
+              { content: '这是一个单元格合并测试标签，用于验证打印效果', type: 'text', fontSize: 6, textAlign: 'center', colspan: 3 },
+              { content: '', type: 'text', fontSize: 6, textAlign: 'center' }, // 被colspan占用
+              { content: '', type: 'text', fontSize: 6, textAlign: 'center' }  // 被colspan占用
+            ]
+          ]
+        }
+      ],
+      canvasConfig: {
+        width: 75,  // 75mm标签纸宽度
+        height: 50,  // 50mm标签纸高度
+        unit: 'mm',
+        zoom: 1,
+        showGrid: true,
+        showRuler: true,
+        showGuides: true
+      },
+      variables: [
+        { key: 'materialCode', name: '物料编码', type: 'text', required: true, description: '物料的唯一编码' },
+        { key: 'supplier', name: '供应商', type: 'text', required: true, description: '供应商名称' },
+        { key: 'orderNumber', name: '令号', type: 'text', required: true, description: '订单号或令号' },
+        { key: 'batchNumber', name: '批次号', type: 'text', required: false, description: '生产批次号' },
+        { key: 'quantity', name: '数量', type: 'number', required: false, description: '物料数量' },
+        { key: 'unit', name: '单位', type: 'text', required: false, defaultValue: '个', description: '计量单位' },
+        { key: 'materialDescription', name: '物料描述', type: 'text', required: false, description: '物料的详细描述' }
+      ],
+      isSystem: true,
+      isActive: true,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      usageCount: 0
+    }
+
+    this.saveTemplate(cellMergeDemo)
   }
 
   /**

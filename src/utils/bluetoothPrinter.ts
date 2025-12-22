@@ -324,7 +324,10 @@ class BluetoothPrinterService {
         unit: labelData.unit || '个',
         boxNumber: labelData.boxNumber || '1',
         color: labelData.color || '黑色',
-        orderNumber: labelData.orderNumber
+        orderNumber: labelData.orderNumber,
+        // 添加条码和二维码内容
+        barcodeContent: this.generateBarcodeContent(labelData),
+        qrcodeContent: this.generateQrcodeContent(labelData)
       }
 
       // 生成打印指令
@@ -360,7 +363,10 @@ class BluetoothPrinterService {
         unit: labelData.unit || '个',
         boxNumber: labelData.boxNumber || '1',
         color: labelData.color || '黑色',
-        orderNumber: labelData.orderNumber
+        orderNumber: labelData.orderNumber,
+        // 添加条码和二维码内容
+        barcodeContent: this.generateBarcodeContent(labelData),
+        qrcodeContent: this.generateQrcodeContent(labelData)
       }
 
       // 生成图片
@@ -473,7 +479,10 @@ class BluetoothPrinterService {
         unit: labelData.unit || '个',
         boxNumber: labelData.boxNumber || '1',
         color: labelData.color || '黑色',
-        orderNumber: labelData.orderNumber
+        orderNumber: labelData.orderNumber,
+        // 添加条码和二维码内容
+        barcodeContent: this.generateBarcodeContent(labelData),
+        qrcodeContent: this.generateQrcodeContent(labelData)
       }
 
       // 生成图片
@@ -538,8 +547,194 @@ class BluetoothPrinterService {
     }
   }
 
+  /**
+   * 打印单元格合并测试表格（直接TSC指令）
+   */
+  async printMergeTableTest(): Promise<void> {
+    if (!this.connected) {
+      throw new Error('打印机未连接')
+    }
+
+    try {
+      console.log('开始生成单元格合并测试指令...')
+      
+      // 75mm×50mm标签的TSC指令
+      const commands: string[] = []
+      
+      // 基本设置
+      commands.push('SIZE 75 mm,50 mm\r\n')
+      commands.push('GAP 2 mm,0 mm\r\n')
+      commands.push('CLS\r\n')
+      commands.push('DIRECTION 0\r\n')
+      commands.push('SPEED 4\r\n')
+      commands.push('DENSITY 10\r\n')
+      commands.push('REFERENCE 0,0\r\n')
+      
+      // 计算表格参数（基于75mm×50mm，使用更保守的设置确保右边框显示）
+      const margin = 24   // 3mm边距 = 24点，进一步增加边距
+      const startX = margin  // 左边距3mm
+      const startY = margin  // 上边距3mm
+      const tableWidth = 75 * 8 - 2 * margin   // (75mm - 6mm边距) × 8点/mm = 552点
+      const tableHeight = 50 * 8 - 2 * margin  // (50mm - 6mm边距) × 8点/mm = 352点
+      const rowHeight = Math.floor(tableHeight / 5) // 5行，每行约70点
+      const colWidth = Math.floor(tableWidth / 4)   // 4列，每列约138点
+      
+      console.log(`表格参数: 起始(${startX},${startY}), 尺寸${tableWidth}×${tableHeight}`)
+      console.log(`行高: ${rowHeight}点, 列宽: ${colWidth}点`)
+      console.log(`四周边距: ${margin}点 (3mm)`)
+      console.log(`表格右边界: ${startX + tableWidth}点 (标签宽度=${75 * 8}点)`)
+      console.log(`表格下边界: ${startY + tableHeight}点 (标签高度=${50 * 8}点)`)
+      
+      // 分别绘制四条外框线，而不是使用BOX指令
+      const endX = startX + tableWidth
+      const endY = startY + tableHeight
+      
+      // 上边框
+      commands.push(`BAR ${startX},${startY},${tableWidth},2\r\n`)
+      // 下边框
+      commands.push(`BAR ${startX},${endY},${tableWidth},2\r\n`)
+      // 左边框
+      commands.push(`BAR ${startX},${startY},2,${tableHeight}\r\n`)
+      // 右边框
+      commands.push(`BAR ${endX - 2},${startY},2,${tableHeight}\r\n`)
+      
+      console.log(`外框线坐标: 上(${startX},${startY}), 下(${startX},${endY}), 左(${startX},${startY}), 右(${endX - 2},${startY})`)
+      
+      // 根据图片精确绘制分隔线
+      
+      // === 水平分隔线（行分隔线）===
+      // 第1行和第2行之间：完整的线
+      const row1Bottom = startY + rowHeight
+      commands.push(`BAR ${startX},${row1Bottom},${tableWidth},1\r\n`)
+      
+      // 第2行和第3行之间：完整的线
+      const row2Bottom = startY + 2 * rowHeight
+      commands.push(`BAR ${startX},${row2Bottom},${tableWidth},1\r\n`)
+      
+      // 第3行和第4行之间：完整的线
+      const row3Bottom = startY + 3 * rowHeight
+      commands.push(`BAR ${startX},${row3Bottom},${tableWidth},1\r\n`)
+      
+      // 第4行和第5行之间：完整的线
+      const row4Bottom = startY + 4 * rowHeight
+      commands.push(`BAR ${startX},${row4Bottom},${tableWidth},1\r\n`)
+      
+      // === 垂直分隔线（列分隔线）===
+      // 第1列和第2列之间：完整的线（所有行都需要）
+      const col1Right = startX + colWidth
+      commands.push(`BAR ${col1Right},${startY},1,${tableHeight}\r\n`)
+      
+      // 第2列和第3列之间：只画第3行的部分（第1-2行合并，第4-5行合并）
+      const col2Right = startX + 2 * colWidth
+      commands.push(`BAR ${col2Right},${row2Bottom},1,${rowHeight}\r\n`)
+      
+      // 第3列和第4列之间：画第1-3行的部分（第1-2行右侧有竖线，第3行有竖线，第4-5行合并无竖线）
+      const col3Right = startX + 3 * colWidth
+      commands.push(`BAR ${col3Right},${startY},1,${3 * rowHeight}\r\n`)
+      
+      // 添加文本内容
+      const textOffsetX = 8  // 文本左边距
+      const textOffsetY = Math.floor(rowHeight / 2) - 8 // 垂直居中
+      
+      // 第1行左：标签1
+      const row1TextY = startY + textOffsetY
+      commands.push(`TEXT ${startX + textOffsetX},${row1TextY},"TSS24.BF2",0,1,1,"物料编码"\r\n`)
+      
+      // 第1行中：值1（跨2列，居中）
+      const row1ValueX = startX + colWidth + colWidth - 40
+      commands.push(`TEXT ${row1ValueX},${row1TextY},"TSS24.BF2",0,1,1,"MT12345678"\r\n`)
+      
+      // 第1行右：状态（跨2行，垂直居中）
+      const statusX = startX + 3 * colWidth + textOffsetX
+      const statusY = startY + rowHeight / 2 - 8
+      commands.push(`TEXT ${statusX},${statusY},"TSS24.BF2",0,1,1,"正常"\r\n`)
+      
+      // 第2行左：标签2
+      const row2TextY = startY + rowHeight + textOffsetY
+      commands.push(`TEXT ${startX + textOffsetX},${row2TextY},"TSS24.BF2",0,1,1,"供应商"\r\n`)
+      
+      // 第2行中：值2（跨2列，居中）
+      const row2ValueX = startX + colWidth + colWidth - 60
+      commands.push(`TEXT ${row2ValueX},${row2TextY},"TSS24.BF2",0,1,1,"测试供应商"\r\n`)
+      
+      // 第3行：4个独立单元格
+      const row3TextY = startY + 2 * rowHeight + textOffsetY
+      commands.push(`TEXT ${startX + textOffsetX},${row3TextY},"TSS24.BF2",0,1,1,"令号"\r\n`)
+      commands.push(`TEXT ${startX + colWidth + textOffsetX},${row3TextY},"TSS24.BF2",0,1,1,"PO123"\r\n`)
+      commands.push(`TEXT ${startX + 2 * colWidth + textOffsetX},${row3TextY},"TSS24.BF2",0,1,1,"批次"\r\n`)
+      commands.push(`TEXT ${startX + 3 * colWidth + textOffsetX},${row3TextY},"TSS24.BF2",0,1,1,"B001"\r\n`)
+      
+      // 第4行左：标签3
+      const row4TextY = startY + 3 * rowHeight + textOffsetY
+      commands.push(`TEXT ${startX + textOffsetX},${row4TextY},"TSS24.BF2",0,1,1,"数量"\r\n`)
+      
+      // 第4行中：值3（跨3列，居中）
+      const row4ValueX = startX + colWidth + colWidth
+      commands.push(`TEXT ${row4ValueX},${row4TextY},"TSS24.BF2",0,1,1,"100个"\r\n`)
+      
+      // 第5行左：标签4
+      const row5TextY = startY + 4 * rowHeight + textOffsetY
+      commands.push(`TEXT ${startX + textOffsetX},${row5TextY},"TSS24.BF2",0,1,1,"备注"\r\n`)
+      
+      // 第5行中：值4（跨3列，居中）
+      const row5ValueX = startX + colWidth + colWidth - 60
+      commands.push(`TEXT ${row5ValueX},${row5TextY},"TSS24.BF2",0,1,1,"合并测试成功"\r\n`)
+      
+      // 打印指令
+      commands.push('PRINT 1,1\r\n')
+      
+      const commandString = commands.join('')
+      console.log('单元格合并测试指令生成完成')
+      console.log('指令总长度:', commandString.length, '字符')
+      console.log('合并效果说明:')
+      console.log('- 第1行: 物料编码值跨2列，状态跨2行')
+      console.log('- 第2行: 供应商值跨2列，状态继续')
+      console.log('- 第3行: 正常4列')
+      console.log('- 第4行: 数量值跨3列')
+      console.log('- 第5行: 备注值跨3列')
+      
+      // 使用GBK编码发送
+      const testData = new Uint8Array(GBK.encode(commandString))
+      await this.sendPrintData(testData)
+      console.log('单元格合并测试打印完成')
+    } catch (error) {
+      console.error('单元���合并测试打印失败:', error)
+      throw error
+    }
+  }
+
   get isConnected(): boolean {
     return this.connected && this.device?.gatt?.connected === true
+  }
+
+  /**
+   * 生成条码内容
+   */
+  private generateBarcodeContent(labelData: LabelData): string {
+    // 生成条码内容：物料编码+供应商编号+令号+批次号
+    const parts = [
+      labelData.materialCode || '',
+      labelData.supplierCode || labelData.supplier.substring(0, 6) || '',
+      labelData.orderNumber || '',
+      labelData.batchNumber || ''
+    ]
+    return parts.filter(part => part.length > 0).join('')
+  }
+
+  /**
+   * 生成二维码内容
+   */
+  private generateQrcodeContent(labelData: LabelData): string {
+    // 生成包含完整信息的JSON格式二维码内容
+    const qrData = {
+      materialCode: labelData.materialCode,
+      supplier: labelData.supplier,
+      orderNumber: labelData.orderNumber,
+      batchNumber: labelData.batchNumber,
+      quantity: labelData.quantity,
+      unit: labelData.unit || '个'
+    }
+    return JSON.stringify(qrData)
   }
 }
 

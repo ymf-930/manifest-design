@@ -56,10 +56,10 @@ export const useDesignStore = defineStore('design', () => {
   // 多选组件
   const selectedComponents = ref<string[]>([])
   
-  // 画布配置（默认使用常用标签尺寸 60×40mm）
+  // 画布配置（默认使用常用标签尺寸 75×50mm）
   const canvasConfig = ref<CanvasConfig>({
-    width: 60,
-    height: 40,
+    width: 75,
+    height: 50,
     unit: 'mm',
     zoom: 1,
     showGrid: true,

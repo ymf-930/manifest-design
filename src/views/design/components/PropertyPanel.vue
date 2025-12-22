@@ -255,7 +255,7 @@ const designStore = useDesignStore()
 const { canvasSizeLevel, styleConfig } = useCanvasStyleSystem()
 const activeKeys = ref(['basic', 'style'])
 const canvasActiveKeys = ref(['canvas'])
-const pageSize = ref('label-60x40') // 默认使用常用物流标签尺寸
+const pageSize = ref('label-75x50') // 默认使用收货标签尺寸
 
 // 计算属性
 const selectedComponent = computed(() => designStore.selectedComponent)

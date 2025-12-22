@@ -51,112 +51,199 @@
     <a-modal
       v-model:open="printDialogVisible"
       title="条码打印配置"
-      width="900px"
+      width="1200px"
       @ok="handlePrint"
       @cancel="closePrintDialog"
       :confirm-loading="printing"
       :ok-text="printing ? '打印中...' : '开始打印'"
       cancel-text="取消"
+      class="print-config-modal"
     >
-      <a-form
-        ref="printFormRef"
-        :model="printForm"
-        :label-col="{ span: 6 }"
-        :wrapper-col="{ span: 18 }"
-      >
-        <!-- 简化的连接提示信息 -->
-        <a-alert
-          v-if="!printerConnected"
-          message="请先连接打印机，建议使用Chrome浏览器"
-          type="warning"
-          :closable="false"
-          style="margin-bottom: 16px"
-        />
-        <a-alert
-          v-if="printerConnected"
-          message="打印机已连接，可以开始打印"
-          type="success"
-          :closable="false"
-          style="margin-bottom: 16px"
-        />
+      <div class="print-config-container">
+        <!-- 标签数据区域 -->
+        <div class="config-section">
+          <div class="section-header">
+            <h3>标签数据</h3>
+            <span class="section-desc">配置要打印的标签内容信息</span>
+          </div>
+          <a-form
+            ref="printFormRef"
+            :model="printForm"
+            :label-col="{ span: 6 }"
+            :wrapper-col="{ span: 18 }"
+            class="label-data-form"
+          >
+            <a-row :gutter="24">
+              <a-col :span="8">
+                <a-form-item label="物料编码" name="materialCode" :rules="[{ required: true, message: '请输入物料编码' }]">
+                  <a-input v-model:value="printForm.materialCode" placeholder="请输入物料编码" />
+                </a-form-item>
+              </a-col>
+              <a-col :span="8">
+                <a-form-item label="供应商" name="supplier" :rules="[{ required: true, message: '请输入供应商' }]">
+                  <a-input v-model:value="printForm.supplier" placeholder="请输入供应商" />
+                </a-form-item>
+              </a-col>
+              <a-col :span="8">
+                <a-form-item label="令号" name="orderNumber" :rules="[{ required: true, message: '请输入令号' }]">
+                  <a-input v-model:value="printForm.orderNumber" placeholder="请输入令号" />
+                </a-form-item>
+              </a-col>
+            </a-row>
 
-        <!-- 打印机配置 -->
-        <a-row :gutter="16">
-          <a-col :span="8">
-            <a-form-item label="打印机" name="printer">
-              <a-select
-                v-model:value="printForm.printer"
-                placeholder="选择打印机"
-                :options="printerOptions"
-                size="small"
+            <a-row :gutter="24">
+              <a-col :span="8">
+                <a-form-item label="批次号" name="batchNumber">
+                  <a-input v-model:value="printForm.batchNumber" placeholder="可选" />
+                </a-form-item>
+              </a-col>
+              <a-col :span="8">
+                <a-form-item label="数量" name="quantity" :rules="[{ required: true, message: '请输入数量' }]">
+                  <a-input-number
+                    v-model:value="printForm.quantity"
+                    :min="1"
+                    placeholder="请输入数量"
+                    style="width: 100%"
+                  />
+                </a-form-item>
+              </a-col>
+              <a-col :span="8">
+                <a-form-item label="单位" name="unit">
+                  <a-input v-model:value="printForm.unit" placeholder="个" />
+                </a-form-item>
+              </a-col>
+            </a-row>
+
+            <a-row :gutter="24">
+              <a-col :span="8">
+                <a-form-item label="供应商代码" name="supplierCode">
+                  <a-input v-model:value="printForm.supplierCode" placeholder="可选" />
+                </a-form-item>
+              </a-col>
+              <a-col :span="12">
+                <a-form-item label="箱号" name="boxNumber">
+                  <a-input v-model:value="printForm.boxNumber" placeholder="1" />
+                </a-form-item>
+              </a-col>
+            </a-row>
+
+            <a-row :gutter="24">
+              <a-col :span="24">
+                <a-form-item label="物料描述" name="materialDescription" :label-col="{ span: 2 }" :wrapper-col="{ span: 22 }">
+                  <a-textarea 
+                    v-model:value="printForm.materialDescription" 
+                    :rows="2" 
+                    placeholder="请输入物料描述（可选）"
+                    :maxlength="200"
+                    show-count
+                  />
+                </a-form-item>
+              </a-col>
+            </a-row>
+          </a-form>
+        </div>
+
+        <!-- 打印配置区域 -->
+        <div class="config-section">
+          <div class="section-header">
+            <h3>打印配置</h3>
+            <span class="section-desc">设置打印机连接、模板和打印参数</span>
+          </div>
+          <a-form
+            :model="printForm"
+            :label-col="{ span: 3 }"
+            :wrapper-col="{ span: 21 }"
+            class="print-config-form"
+          >
+            <!-- 模板提示 -->
+            <div v-if="selectedTemplate" style="margin-bottom: 16px;">
+              <a-alert 
+                :message="`已选择模板：${selectedTemplate.name}，尺寸: ${selectedTemplate.canvasConfig.width}×${selectedTemplate.canvasConfig.height}mm`"
+                type="success"
+                :closable="false"
+                show-icon
+                style="border-radius: 6px;"
+              />
+            </div>
+
+            <!-- 打印机连接 -->
+            <a-form-item label="打印机">
+              <div class="printer-config">
+                <a-select
+                  v-model:value="printForm.printer"
+                  placeholder="选择打印机"
+                  :options="printerOptions"
+                  style="width: 240px;"
+                />
+                <a-tag :color="printerConnected ? 'success' : 'error'" class="connection-status">
+                  {{ printerConnected ? '已连接' : '未连接' }}
+                </a-tag>
+                <div class="printer-actions">
+                  <a-button
+                    :loading="connecting"
+                    @click="connectPrinter"
+                    :type="printerConnected ? 'default' : 'primary'"
+                  >
+                    {{ printerConnected ? '断开连接' : '连接打印机' }}
+                  </a-button>
+                  <a-button
+                    :disabled="!printerConnected"
+                    @click="printTest"
+                  >
+                    测试打印
+                  </a-button>
+                  <a-button
+                    :disabled="!printerConnected"
+                    @click="printMergeTableTest"
+                    type="dashed"
+                  >
+                    合并表格测试
+                  </a-button>
+                </div>
+              </div>
+            </a-form-item>
+
+            <!-- 模板选择 -->
+            <a-form-item label="模板选择">
+              <TemplateSelector
+                v-model="printForm.templateId"
+                category="receiving"
+                @template-change="handleTemplateChange"
+                style="width: 400px;"
               />
             </a-form-item>
-          </a-col>
-          <a-col :span="5">
-            <a-form-item label="状态">
-              <a-tag :color="printerConnected ? 'green' : 'red'" size="small">
-                {{ printerConnected ? '已连接' : '未连接' }}
-              </a-tag>
-            </a-form-item>
-          </a-col>
-          <a-col :span="5">
-            <a-form-item label="连接">
-              <a-button
-                size="small"
-                :loading="connecting"
-                @click="connectPrinter"
-              >
-                {{ printerConnected ? '断开' : '连接' }}
-              </a-button>
-            </a-form-item>
-          </a-col>
-          <a-col :span="6">
-            <a-form-item label="测试">
-              <a-button
-                size="small"
-                :disabled="!printerConnected"
-                @click="printTest"
-              >
-                测试打印
-              </a-button>
-            </a-form-item>
-          </a-col>
-        </a-row>
 
-        <a-divider style="margin: 16px 0" />
-
-        <!-- 模板选择 -->
-        <TemplateSelector
-          v-model="printForm.templateId"
-          category="receiving"
-          @template-change="handleTemplateChange"
-        />
-
-        <a-divider style="margin: 16px 0" />
-
-        <!-- 打印方式选择 -->
-        <a-row :gutter="16">
-          <a-col :span="12">
-            <a-form-item label="打印方式" name="printMode">
+            <!-- 打印方式 -->
+            <a-form-item label="打印方式">
               <a-radio-group v-model:value="printForm.printMode" @change="handlePrintModeChange">
-                <a-radio value="command">指令方式</a-radio>
-                <a-radio value="image">图片方式</a-radio>
-                <a-radio value="smart">智能选择</a-radio>
+                <a-radio-button value="command">指令方式</a-radio-button>
+                <a-radio-button value="image">图片方式</a-radio-button>
               </a-radio-group>
             </a-form-item>
-          </a-col>
-          <a-col :span="12">
-            <a-form-item label="操作">
+
+            <!-- 标签个数 -->
+            <a-form-item label="标签个数">
+              <a-input-number
+                v-model:value="printForm.labelCount"
+                :min="1"
+                :max="100"
+                placeholder="1"
+                style="width: 120px;"
+              />
+            </a-form-item>
+
+            <!-- 预览操作 -->
+            <a-form-item label="预览操作">
               <a-space>
                 <a-button 
-                  size="small" 
                   :disabled="!selectedTemplate || !printForm.materialCode"
                   @click="generatePreview"
+                  type="primary"
+                  ghost
                 >
                   生成预览
                 </a-button>
                 <a-button 
-                  size="small" 
                   :disabled="!previewImageUrl"
                   @click="downloadPreview"
                 >
@@ -164,128 +251,74 @@
                 </a-button>
               </a-space>
             </a-form-item>
-          </a-col>
-        </a-row>
-
-        <!-- 图片预览 -->
-        <div v-if="previewImageUrl" style="margin: 16px 0;">
-          <a-divider style="margin: 16px 0">打印预览</a-divider>
-          <div style="text-align: center; padding: 16px; border: 1px dashed #d9d9d9; border-radius: 6px;">
-            <img 
-              :src="previewImageUrl" 
-              alt="打印预览" 
-              style="max-width: 100%; max-height: 400px; border: 1px solid #f0f0f0;"
-            />
-            <div style="margin-top: 8px; color: #666; font-size: 12px;">
-              预览图片 - {{ 
-                printForm.printMode === 'image' ? '图片方式' : 
-                printForm.printMode === 'smart' ? '智能选择' : 
-                '指令方式' 
-              }}
-            </div>
-          </div>
+          </a-form>
         </div>
 
-        <a-divider style="margin: 16px 0" />
+        <!-- 打印进度 -->
+        <div v-if="printing" class="config-section">
+          <div class="section-header">
+            <h3>打印进度</h3>
+            <span class="section-desc">正在发送数据到打印机</span>
+          </div>
+          <div class="progress-container">
+            <a-spin size="small" />
+            <span class="progress-text">正在发送数据到打印机...</span>
+            <a-progress 
+              :percent="printTotal > 0 ? Math.round((printProgress / printTotal) * 100) : 0"
+              :show-info="true"
+              size="small"
+              class="progress-bar"
+            />
+            <span class="progress-info">
+              {{ printProgress }}/{{ printTotal }} 字节
+            </span>
+          </div>
+        </div>
+      </div>
+    </a-modal>
 
-        <!-- 核心信息 - 统一布局 -->
-        <a-row :gutter="16">
-          <a-col :span="8">
-            <a-form-item label="物料编码" name="materialCode">
-              <a-input v-model:value="printForm.materialCode" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item label="供应商" name="supplier">
-              <a-input v-model:value="printForm.supplier" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item label="令号" name="orderNumber">
-              <a-input v-model:value="printForm.orderNumber" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-
-        <a-row :gutter="16">
-          <a-col :span="8">
-            <a-form-item label="批次号" name="batchNumber">
-              <a-input v-model:value="printForm.batchNumber" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item label="数量" name="quantity">
-              <a-input-number
-                v-model:value="printForm.quantity"
-                :min="1"
-                style="width: 100%"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item label="单位" name="unit">
-              <a-input v-model:value="printForm.unit" placeholder="个" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-
-        <a-row :gutter="16">
-          <a-col :span="8">
-            <a-form-item label="供应商代码" name="supplierCode">
-              <a-input v-model:value="printForm.supplierCode" placeholder="可选" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item label="箱号" name="boxNumber">
-              <a-input v-model:value="printForm.boxNumber" placeholder="1" />
-            </a-form-item>
-          </a-col>
-          <a-col :span="8">
-            <a-form-item label="颜色" name="color">
-              <a-input v-model:value="printForm.color" placeholder="黑色" />
-            </a-form-item>
-          </a-col>
-        </a-row>
-
-        <a-row :gutter="16">
-          <a-col :span="8">
-            <a-form-item label="标签个数" name="labelCount">
-              <a-input-number
-                v-model:value="printForm.labelCount"
-                :min="1"
-                style="width: 100%"
-              />
-            </a-form-item>
-          </a-col>
-          <a-col :span="16">
-            <a-form-item label="物料描述" name="materialDescription">
-              <a-textarea 
-                v-model:value="printForm.materialDescription" 
-                :rows="2" 
-                placeholder="请输入物料描述"
-                :maxlength="200"
-                show-count
-              />
-            </a-form-item>
-          </a-col>
-        </a-row>
-      </a-form>
-
-      <!-- 打印进度条 -->
-      <div v-if="printing" style="margin-top: 16px;">
-        <a-divider style="margin: 16px 0" />
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <a-spin size="small" />
-          <span>正在发送数据到打印机...</span>
-          <a-progress 
-            :percent="printTotal > 0 ? Math.round((printProgress / printTotal) * 100) : 0"
-            :show-info="true"
-            size="small"
-            style="flex: 1"
-          />
-          <span style="font-size: 12px; color: #666;">
-            {{ printProgress }}/{{ printTotal }} 字节
+    <!-- 打印预览弹窗 -->
+    <a-modal
+      v-model:open="previewDialogVisible"
+      title="打印预览"
+      width="600px"
+      :footer="null"
+      centered
+    >
+      <div class="preview-modal-content">
+        <div class="preview-info">
+          <a-tag color="blue">
+            {{ printForm.printMode === 'image' ? '图片方式' : '指令方式' }}
+          </a-tag>
+          <span style="margin-left: 8px;">
+            {{ selectedTemplate?.name || '未选择模板' }}
           </span>
+        </div>
+        <div class="preview-image-container">
+          <img 
+            v-if="previewImageUrl"
+            :src="previewImageUrl" 
+            alt="打印预览" 
+            class="preview-modal-image"
+          />
+          <div v-else class="preview-loading">
+            <a-spin size="large" />
+            <p>正在生成预览...</p>
+          </div>
+        </div>
+        <div class="preview-actions">
+          <a-space>
+            <a-button 
+              :disabled="!previewImageUrl"
+              @click="downloadPreview"
+              type="primary"
+            >
+              下载预览
+            </a-button>
+            <a-button @click="closePreviewDialog">
+              关闭
+            </a-button>
+          </a-space>
         </div>
       </div>
     </a-modal>
@@ -392,7 +425,7 @@ interface ReceivingRecord {
 interface PrintForm {
   printer: string
   templateId: string
-  printMode: 'command' | 'image' | 'smart' // 新增打印方式选择：指令、图片、智能选择
+  printMode: 'command' | 'image' // 打印方式选择：指令、图片
   orderNumber: string
   supplier: string
   materialCode: string
@@ -411,6 +444,7 @@ interface PrintForm {
 const loading = ref(false)
 const receivingData = ref<ReceivingRecord[]>([])
 const printDialogVisible = ref(false)
+const previewDialogVisible = ref(false)
 const editDialogVisible = ref(false)
 const editingRecord = ref<ReceivingRecord | null>(null)
 const printerConnected = ref(false)
@@ -617,9 +651,6 @@ const handlePrint = async () => {
       if (printForm.printMode === 'image') {
         await bluetoothPrinter.printWithTemplateAsImage(selectedTemplate.value, labelData, onProgress)
         message.success(`使用图片方式打印成功！已发送 ${labelData.labelCount} 张标签到打印机`)
-      } else if (printForm.printMode === 'smart') {
-        await bluetoothPrinter.printWithTemplateSmart(selectedTemplate.value, labelData, onProgress)
-        message.success(`使用智能选择打印成功！已发送 ${labelData.labelCount} 张标签到打印机`)
       } else {
         await bluetoothPrinter.printWithTemplate(selectedTemplate.value, labelData, onProgress)
         message.success(`使用指令方式打印成功！已发送 ${labelData.labelCount} 张标签到打印机`)
@@ -654,6 +685,10 @@ const generatePreview = async () => {
     return
   }
 
+  // 打开预览弹窗
+  previewDialogVisible.value = true
+  previewImageUrl.value = '' // 清空之前的预览
+
   try {
     const labelData: LabelData = {
       orderNumber: printForm.orderNumber || 'RO202412200001',
@@ -674,11 +709,6 @@ const generatePreview = async () => {
       const imageUrl = await bluetoothPrinter.previewTemplateAsImage(selectedTemplate.value, labelData)
       previewImageUrl.value = imageUrl
       message.success('图片预览生成成功')
-    } else if (printForm.printMode === 'smart') {
-      // 智能选择预览（暂时也用图片方式显示）
-      const imageUrl = await bluetoothPrinter.previewTemplateAsImage(selectedTemplate.value, labelData)
-      previewImageUrl.value = imageUrl
-      message.success('智能选择预览生成成功（以图片形式显示）')
     } else {
       // 指令方式预览（暂时也用图片方式显示）
       const imageUrl = await bluetoothPrinter.previewTemplateAsImage(selectedTemplate.value, labelData)
@@ -688,6 +718,7 @@ const generatePreview = async () => {
   } catch (error) {
     console.error('预览生成失败:', error)
     message.error('预览生成失败: ' + (error as Error).message)
+    previewDialogVisible.value = false // 出错时关闭弹窗
   }
 }
 
@@ -731,6 +762,21 @@ const printTest = async () => {
   }
 }
 
+// 测试单元格合并表格打印
+const printMergeTableTest = async () => {
+  try {
+    message.info('开始测试单元格合并打印（直接TSC指令，无需模板）...')
+    
+    // 直接调用蓝牙打印服务的合并表格测试方法
+    await bluetoothPrinter.printMergeTableTest()
+    
+    message.success('单元格合并测试打印成功！标签尺寸：75mm×50mm，使用直接TSC指令')
+  } catch (error) {
+    console.error('合并表格测试打印失败:', error)
+    message.error('合并表格测试打印失败: ' + (error as Error).message)
+  }
+}
+
 // 表格操作方法
 const openPrintDialog = (record: ReceivingRecord) => {
   // 填充打印表单数据
@@ -758,6 +804,10 @@ const openPrintDialog = (record: ReceivingRecord) => {
 
 const closePrintDialog = () => {
   printDialogVisible.value = false
+}
+
+const closePreviewDialog = () => {
+  previewDialogVisible.value = false
 }
 
 const addReceivingRecord = () => {
@@ -946,6 +996,219 @@ onMounted(() => {
   // 表单项间距调整
   :deep(.ant-form-item) {
     margin-bottom: 16px;
+  }
+}
+
+// 打印配置弹窗样式
+.print-config-modal {
+  :deep(.ant-modal-body) {
+    padding: 20px 24px;
+  }
+}
+
+.print-config-container {
+  .config-section {
+    margin-bottom: 32px;
+    
+    &:last-child {
+      margin-bottom: 0;
+    }
+    
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #f0f0f0;
+      
+      h3 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: #262626;
+      }
+      
+      .section-desc {
+        font-size: 13px;
+        color: #8c8c8c;
+      }
+    }
+  }
+  
+  // 标签数据表单样式
+  .label-data-form {
+    :deep(.ant-form-item-label) {
+      font-weight: 500;
+    }
+    
+    :deep(.ant-input), :deep(.ant-input-number), :deep(.ant-select-selector) {
+      border-radius: 6px;
+    }
+    
+    :deep(.ant-form-item) {
+      margin-bottom: 20px;
+    }
+  }
+  
+  // 打印配置表单样式
+  .print-config-form {
+    .printer-config {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      
+      .connection-status {
+        font-weight: 500;
+      }
+      
+      .printer-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+    }
+    
+    // 表单项样式优化
+    :deep(.ant-form-item) {
+      margin-bottom: 20px;
+      
+      .ant-form-item-label {
+        font-weight: 500;
+      }
+    }
+    
+    // 输入框样式
+    :deep(.ant-input-number) {
+      border-radius: 6px;
+      
+      &:hover {
+        border-color: #40a9ff;
+      }
+      
+      &:focus {
+        border-color: #40a9ff;
+        box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+      }
+    }
+  }
+  
+  // 预览区域样式
+  .preview-container {
+    text-align: center;
+    padding: 24px;
+    background: #fafafa;
+    border-radius: 8px;
+    border: 1px solid #f0f0f0;
+    
+    .preview-image {
+      max-width: 100%;
+      max-height: 400px;
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      background: white;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+  }
+  
+  // 打印进度样式
+  .progress-container {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    background: #f6ffed;
+    border: 1px solid #b7eb8f;
+    border-radius: 8px;
+    
+    .progress-text {
+      font-weight: 500;
+      color: #389e0d;
+    }
+    
+    .progress-bar {
+      flex: 1;
+      margin: 0;
+    }
+    
+    .progress-info {
+      font-size: 12px;
+      color: #52c41a;
+      font-weight: 500;
+    }
+  }
+}
+
+// 预览弹窗样式
+.preview-modal-content {
+  .preview-info {
+    text-align: center;
+    margin-bottom: 16px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  
+  .preview-image-container {
+    text-align: center;
+    padding: 20px;
+    background: #fafafa;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    
+    .preview-modal-image {
+      max-width: 100%;
+      max-height: 400px;
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      background: white;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    .preview-loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      color: #666;
+      
+      p {
+        margin: 0;
+        font-size: 14px;
+      }
+    }
+  }
+  
+  .preview-actions {
+    text-align: center;
+  }
+}
+
+// 响应式优化
+@media (max-width: 1400px) {
+  .print-config-modal {
+    :deep(.ant-modal) {
+      width: 95% !important;
+      max-width: 1000px;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .print-config-container {
+    .printer-config {
+      flex-direction: column;
+      align-items: flex-start;
+      
+      .printer-actions {
+        width: 100%;
+        justify-content: flex-start;
+      }
+    }
   }
 }
 </style>

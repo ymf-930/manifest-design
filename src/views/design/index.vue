@@ -157,6 +157,7 @@
                 <a-select-option value="label-50x30" title="标签 50×30mm - 适用于价格标签">标签 50×30mm (价格标签)</a-select-option>
                 <a-select-option value="label-60x40" title="标签 60×40mm - 适用于物流标签">标签 60×40mm (物流标签)</a-select-option>
                 <a-select-option value="label-70x50" title="标签 70×50mm - 适用于大型标签">标签 70×50mm (大型标签)</a-select-option>
+                <a-select-option value="label-75x50" title="标签 75×50mm - 适用于收货标签">标签 75×50mm (收货标签)</a-select-option>
                 <a-select-option value="label-100x50" title="标签 100×50mm - 适用于快递标签">标签 100×50mm (快递标签)</a-select-option>
                 <a-select-option value="label-100x100" title="标签 100×100mm - 适用于正方形标签">标签 100×100mm (正方形标签)</a-select-option>
               </a-select-opt-group>
@@ -590,8 +591,8 @@ const schemaFullscreen = ref(false)
 const showCustomSizeDialog = ref(false)
 const showTemplateLibraryDialog = ref(false)
 const customSizeForm = ref({
-  width: 60,
-  height: 40
+  width: 75,
+  height: 50
 })
 const previewMode = ref(false)
 
@@ -611,6 +612,7 @@ const canvasSizePresets: Record<string, { width: number; height: number }> = {
   'label-50x30': { width: 50, height: 30 },
   'label-60x40': { width: 60, height: 40 },
   'label-70x50': { width: 70, height: 50 },
+  'label-75x50': { width: 75, height: 50 },
   'label-100x50': { width: 100, height: 50 },
   'label-100x100': { width: 100, height: 100 },
 
@@ -1079,8 +1081,8 @@ const loadJSONConfig = (jsonData: any) => {
       const templateData = {
         components: jsonData.data,
         canvasConfig: jsonData.canvasConfig || {
-          width: 60,
-          height: 40,
+          width: 75,
+          height: 50,
           unit: 'mm',
           zoom: 1,
           showGrid: true,
@@ -1097,8 +1099,8 @@ const loadJSONConfig = (jsonData: any) => {
       const configData = {
         components: jsonData,
         canvasConfig: {
-          width: 60,
-          height: 40,
+          width: 75,
+          height: 50,
           unit: 'mm',
           zoom: 1,
           showGrid: true,

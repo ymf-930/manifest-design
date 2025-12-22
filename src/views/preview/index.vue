@@ -169,7 +169,7 @@ const previewData = computed(() => {
 })
 
 const components = computed(() => previewData.value?.components || [])
-const canvasConfig = computed(() => previewData.value?.canvasConfig || { width: 60, height: 40 })
+const canvasConfig = computed(() => previewData.value?.canvasConfig || { width: 75, height: 50 })
 
 // 计算画布尺寸等级
 const canvasSizeLevel = computed(() => {
