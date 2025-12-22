@@ -45,8 +45,8 @@ export function useVariables() {
     { name: 'orderNumber', value: 'PO202412190001', type: 'text', description: '令号' },
     { name: 'inspectionStatus', value: '合格', type: 'text', description: '检验状态' },
     { name: 'receiveDate', value: '2024-12-19', type: 'date', description: '入库日期' },
-    { name: 'barcodeContent', value: 'MT001234567890001800007SPO202412190001B20241219001500', type: 'text', description: '动态条码内容' },
-    { name: 'qrcodeContent', value: 'MT001234567890001800007SPO202412190001B20241219001500', type: 'text', description: '动态二维码内容' },
+    { name: 'barcodeContent', value: 'MT001234567890', type: 'text', description: '动态条码内容' },
+    { name: 'qrcodeContent', value: 'MT001234567890', type: 'text', description: '动态二维码内容' },
     
     // 医疗相关变量
     { name: 'sampleId', value: 'SP202412190001', type: 'text', description: '样本编号' },

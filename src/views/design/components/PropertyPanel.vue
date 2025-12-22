@@ -11,6 +11,7 @@
                   <a-select-option value="label-50x30">标签 50×30mm (价格标签)</a-select-option>
                   <a-select-option value="label-60x40">标签 60×40mm (物流标签)</a-select-option>
                   <a-select-option value="label-70x50">标签 70×50mm (大型标签)</a-select-option>
+                  <a-select-option value="label-75x50">标签 75×50mm (收货标签)</a-select-option>
                   <a-select-option value="label-100x50">标签 100×50mm (快递标签)</a-select-option>
                   <a-select-option value="label-100x100">标签 100×100mm (正方形标签)</a-select-option>
                 </a-select-opt-group>
@@ -346,6 +347,7 @@ const handlePageSizeChange = (value: any) => {
     'label-50x30': { width: 50, height: 30 },
     'label-60x40': { width: 60, height: 40 },
     'label-70x50': { width: 70, height: 50 },
+    'label-75x50': { width: 75, height: 50 },
     'label-100x50': { width: 100, height: 50 },
     'label-100x100': { width: 100, height: 100 },
     

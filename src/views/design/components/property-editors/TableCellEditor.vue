@@ -233,7 +233,7 @@ const textContent = ref('')
 const selectedVariable = ref('')
 const barcodeContent = ref('')
 const barcodeFormat = ref('CODE128')
-const barcodeHeight = ref(25)
+const barcodeHeight = ref(15)
 const barcodeWidth = ref(1.5)
 const displayValue = ref(true)
 const qrcodeContent = ref('')
@@ -263,7 +263,7 @@ watch(() => props.cellData, (newData) => {
         case 'barcode':
           barcodeContent.value = newData.content || ''
           barcodeFormat.value = newData.barcodeFormat || 'CODE128'
-          barcodeHeight.value = Number(newData.barcodeHeight) || 25
+          barcodeHeight.value = Number(newData.barcodeHeight) || 15
           barcodeWidth.value = Number(newData.barcodeWidth) || 1.5
           displayValue.value = newData.displayValue !== false
           break
@@ -331,7 +331,7 @@ const handleOk = () => {
     colspan: props.cellData?.colspan || 1,
     // 条形码特殊属性 - 确保数值类型
     barcodeFormat: barcodeFormat.value,
-    barcodeHeight: Number(barcodeHeight.value) || 25,
+    barcodeHeight: Number(barcodeHeight.value) || 15,
     barcodeWidth: Number(barcodeWidth.value) || 1.5,
     displayValue: displayValue.value,
     // 二维码特殊属性 - 确保数值类型

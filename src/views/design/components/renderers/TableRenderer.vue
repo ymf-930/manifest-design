@@ -97,7 +97,7 @@ const renderData = computed(() => {
         rowspan: 1,
         colspan: 1,
         barcodeFormat: 'CODE128',
-        barcodeHeight: 25,    // 默认条形码高度
+        barcodeHeight: 15,    // 默认条形码高度（降低）
         barcodeWidth: 1.5,    // 默认条形码宽度
         displayValue: true,
         qrcodeErrorLevel: 'M',
@@ -234,7 +234,7 @@ const renderBarcode = (canvas: HTMLCanvasElement, cell: any) => {
       if (format === 'EAN8') format = 'EAN8'
       
       // 确保数据类型正确，强制转换为数字
-      const barcodeHeight = cell.barcodeHeight ? Number(cell.barcodeHeight) : (cell.displayValue ? 20 : 25)
+      const barcodeHeight = cell.barcodeHeight ? Number(cell.barcodeHeight) : (cell.displayValue ? 12 : 15)
       const barcodeWidth = cell.barcodeWidth ? Number(cell.barcodeWidth) : 1.5
       
       JsBarcode(canvas, content, {
@@ -426,15 +426,18 @@ onMounted(() => {
           .barcode-canvas {
             width: 100%;
             height: auto;
-            min-height: 40px;
+            min-height: 15px;
+            max-height: 30px;
             max-width: 100%;
             display: block;
+            object-fit: contain;
           }
           
           .barcode-text {
-            font-size: 10px;
-            margin-top: 2px;
+            font-size: 8px;
+            margin-top: 1px;
             text-align: center;
+            line-height: 1;
           }
         }
         
