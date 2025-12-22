@@ -411,11 +411,11 @@ class TemplateManagerService {
           id: 'compact_receiving_table',
           type: 'table',
           name: '紧凑收货信息表格',
-          // 保持表格在画布中的边距，便于设计器显示
-          x: 1,  // 左边距 1mm
+          // 保持表格在画布中的标准边距，便于设计器显示
+          x: 2,  // 左边距 2mm
           y: 2,  // 上边距 2mm  
-          width: 73, // 75-2=73mm 可用宽度
-          height: 46, // 50-4=46mm 可用高度
+          width: 71, // 75-4=71mm 可用宽度（左右各2mm边距）
+          height: 46, // 50-4=46mm 可用高度（上下各2mm边距）
           rotation: 0,
           opacity: 1,
           visible: true,

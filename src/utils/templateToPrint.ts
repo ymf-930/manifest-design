@@ -242,22 +242,51 @@ export class TemplateToPrintConverter {
     const commands: string[] = []
     
     const startX = this.mmToDotsWithMargin(component.x, true)   // X坐标添加左边距
-    const startY = this.mmToDotsWithMargin(component.y, false)  // Y坐标添加上边距
-    const totalWidth = this.mmToDotsSize(component.width)       // 宽度不添加边距
+    let startY = this.mmToDotsWithMargin(component.y, false)    // Y坐标添加上边距
+    let totalWidth = this.mmToDotsSize(component.width)         // 宽度不添加边距
+    
+    // 特殊处理：小尺寸收货模板打印时优化空间利用，但保持居中
+    let adjustedHeight = component.height
+    let adjustedY = component.y
+    if (template.id === 'system_receiving_compact') {
+      // 标签纸尺寸：75×50mm
+      // 模板表格尺寸：71×46mm（设计时）
+      // 目标：在50mm高度内居中显示，适当扩展表格高度
+      
+      const labelHeight = 50  // 标签纸高度
+      const designHeight = component.height  // 设计时表格高度 46mm
+      
+      // 适度扩展表格高度，但不完全占满，保持美观
+      adjustedHeight = Math.min(48, designHeight + 4)  // 最大48mm，给上下各留1mm
+      
+      // 计算居中位置：(标签纸高度 - 表格高度) / 2 - 打印边距
+      const centerY = (labelHeight - adjustedHeight) / 2  // 居中位置
+      adjustedY = centerY - 2  // 减去打印边距补偿
+      
+      startY = this.mmToDotsWithMargin(adjustedY, false)
+      console.log(`小尺寸模板居中优化: 高度 ${component.height}mm -> ${adjustedHeight}mm, Y位置 ${component.y}mm -> ${adjustedY}mm, 实际打印Y=${adjustedY + 2}mm (居中)`)
+    }
     
     // 计算行高（支持 rowHeights，自定义行高与画布保持一致）
     const rows = component.rows
     const rawRowHeights = (component as any).rowHeights as number[] | undefined
     const rowHeightsMm: number[] = []
     
-    if (rawRowHeights && rawRowHeights.length === rows) {
-      // 使用模板中定义的行高（单位：mm）
+    if (rawRowHeights && rawRowHeights.length === rows && template.id !== 'system_receiving_compact') {
+      // 普通模板使用模板中定义的行高（单位：mm）
       for (let i = 0; i < rows; i++) {
-        rowHeightsMm[i] = rawRowHeights[i] > 0 ? rawRowHeights[i] : component.height / rows
+        rowHeightsMm[i] = rawRowHeights[i] > 0 ? rawRowHeights[i] : adjustedHeight / rows
       }
+    } else if (template.id === 'system_receiving_compact') {
+      // 小尺寸模板打印时：均分50mm高度，忽略模板中的行高配置
+      const printRowHeight = adjustedHeight / rows  // 50mm ÷ 6行 ≈ 8.33mm
+      for (let i = 0; i < rows; i++) {
+        rowHeightsMm[i] = printRowHeight
+      }
+      console.log(`小尺寸模板行高优化: 打印时每行高度 ${printRowHeight.toFixed(2)}mm（模板设计中为 ${rawRowHeights ? rawRowHeights[0]?.toFixed(2) : 'N/A'}mm）`)
     } else {
-      // 没有定义行高时，均分总高度
-      const avg = component.height / rows
+      // 其他情况：均分总高度
+      const avg = adjustedHeight / rows
       for (let i = 0; i < rows; i++) {
         rowHeightsMm[i] = avg
       }
@@ -270,8 +299,13 @@ export class TemplateToPrintConverter {
     console.log(`========== 表格转换调试（支持单元格合并） ==========`)
     console.log(`表格位置: x=${component.x}mm, y=${component.y}mm`)
     console.log(`表格尺寸: ${component.width}mm x ${component.height}mm`)
+    if (template.id === 'system_receiving_compact') {
+      console.log(`小尺寸模板调整: 实际Y=${adjustedY}mm, 实际高度=${adjustedHeight}mm`)
+    }
     console.log(`转换后位置: (${startX}, ${startY}) 点`)
     console.log(`转换后尺寸: ${totalWidth} x ${totalHeight} 点`)
+    console.log(`行高(mm):`, rowHeightsMm)
+    console.log(`行高(点):`, rowHeightsDots)
     
     // 支持自定义列宽，如果没有定义则均分
     const columnWidths = (component as any).columnWidths || []
@@ -309,7 +343,19 @@ export class TemplateToPrintConverter {
     console.log(`列起始位置:`, columnStartX)
 
     // 使用统一布局（与画布共用）来计算边框线段
-    const layout = layoutTable(component)
+    // 对于小尺寸模板，需要使用调整后的高度来计算边框
+    let layoutComponent = component
+    if (template.id === 'system_receiving_compact') {
+      // 创建一个调整后高度的组件副本用于边框计算
+      layoutComponent = {
+        ...component,
+        height: adjustedHeight,
+        // 同时调整行高配置，确保边框计算正确
+        rowHeights: rowHeightsMm
+      } as any
+      console.log(`小尺寸模板边框调整: 使用高度 ${adjustedHeight}mm 计算边框`)
+    }
+    const layout = layoutTable(layoutComponent)
     
     // 创建单元格合并映射
     const mergeMap = new Map<string, {colspan: number, rowspan: number}>()
@@ -439,7 +485,8 @@ export class TemplateToPrintConverter {
               
               const cellStartX = columnStartX[tableCol]
               const textX = cellStartX + 8 // 8点内边距
-              const textY = rowStartY[row] + Math.round(actualCellHeight / 2) // 垂直居中定位
+              // 调整文字垂直位置：考虑TSC字体的基线特性，向上偏移一些
+              const textY = rowStartY[row] + Math.round(actualCellHeight / 2) - Math.round(actualCellHeight * 0.15) // 向上偏移15%的单元格高度
               
               if (cellData.type === 'barcode') {
                 // 条形码 - 使用模板中定义的高度和跨列宽度
