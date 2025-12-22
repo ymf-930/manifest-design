@@ -273,17 +273,120 @@ export const useDesignStore = defineStore('design', () => {
 
   // 加载模板
   const loadTemplate = (template: Template) => {
-    components.value = template.components || []
-    // 确保 showGuides 有默认值，防止旧模板覆盖
-    const templateCanvasConfig = {
-      ...template.canvasConfig,
-      showGuides: template.canvasConfig?.showGuides ?? true
+    console.log('开始加载模板:', template.name)
+    
+    // 清空当前组件
+    components.value = []
+    
+    // 首先更新画布配置
+    if (template.canvasConfig) {
+      const templateCanvasConfig = {
+        ...template.canvasConfig,
+        showGuides: template.canvasConfig?.showGuides ?? true
+      }
+      canvasConfig.value = { ...canvasConfig.value, ...templateCanvasConfig }
+      console.log('画布配置已更新:', canvasConfig.value.width, 'x', canvasConfig.value.height)
     }
-    canvasConfig.value = { ...canvasConfig.value, ...templateCanvasConfig }
+    
+    // 加载模板组件并检查边界
+    if (template.components && template.components.length > 0) {
+      const templateComponents = JSON.parse(JSON.stringify(template.components))
+      const canvasWidth = canvasConfig.value.width
+      const canvasHeight = canvasConfig.value.height
+      
+      console.log('画布尺寸:', canvasWidth, 'x', canvasHeight, 'mm')
+      
+      // 检查并调整组件位置和尺寸
+      templateComponents.forEach((component: any, index: number) => {
+        const originalX = component.x
+        const originalY = component.y
+        const originalWidth = component.width
+        const originalHeight = component.height
+        const rightEdge = component.x + component.width
+        const bottomEdge = component.y + component.height
+        
+        console.log(`组件${index + 1} [${component.name}]:`, 
+          `原始位置(${originalX}, ${originalY})`, 
+          `原始尺寸${originalWidth}x${originalHeight}`,
+          `右边界${rightEdge}, 下边界${bottomEdge}`,
+          `画布边界(${canvasWidth}x${canvasHeight})`
+        )
+        
+        let needsAdjustment = false
+        
+        // 检查是否超出画布边界
+        if (rightEdge > canvasWidth || bottomEdge > canvasHeight || component.x < 0 || component.y < 0) {
+          needsAdjustment = true
+          console.warn(`组件 ${component.name} 超出画布边界，需要调整`)
+          
+          // 确保组件位置不为负数
+          component.x = Math.max(0, component.x)
+          component.y = Math.max(0, component.y)
+          
+          // 如果组件宽度超出画布，调整宽度
+          if (component.width > canvasWidth) {
+            component.width = Math.max(5, canvasWidth - 2) // 最小5mm，留2mm边距
+            component.x = 1 // 左边距1mm
+            console.log(`组件宽度超出，调整为: ${component.width}mm`)
+          }
+          
+          // 如果组件高度超出画布，调整高度
+          if (component.height > canvasHeight) {
+            component.height = Math.max(5, canvasHeight - 2) // 最小5mm，留2mm边距
+            component.y = 1 // 上边距1mm
+            console.log(`组件高度超出，调整为: ${component.height}mm`)
+          }
+          
+          // 重新计算边界
+          const newRightEdge = component.x + component.width
+          const newBottomEdge = component.y + component.height
+          
+          // 如果右边界仍然超出，调整X位置
+          if (newRightEdge > canvasWidth) {
+            component.x = Math.max(0, canvasWidth - component.width)
+            console.log(`右边界超出，调整X位置为: ${component.x}mm`)
+          }
+          
+          // 如果下边界仍然超出，调整Y位置
+          if (newBottomEdge > canvasHeight) {
+            component.y = Math.max(0, canvasHeight - component.height)
+            console.log(`下边界超出，调整Y位置为: ${component.y}mm`)
+          }
+          
+          console.log(`调整后: 位置(${component.x}, ${component.y}) 尺寸${component.width}x${component.height}`)
+          console.log(`新边界: 右${component.x + component.width}, 下${component.y + component.height}`)
+        }
+        
+        // 特殊处理表格组件的单元格数据
+        if (component.type === 'table' && component.tableData) {
+          console.log(`表格组件 ${component.name}: ${component.rows}行 x ${component.cols}列`)
+          
+          // 确保表格数据结构完整
+          if (!Array.isArray(component.tableData) || component.tableData.length !== component.rows) {
+            console.warn(`表格数据行数不匹配，期望${component.rows}行，实际${component.tableData?.length || 0}行`)
+          }
+        }
+        
+        if (needsAdjustment) {
+          console.log(`组件 ${component.name} 调整完成`)
+        } else {
+          console.log(`组件 ${component.name} 位置正常，无需调整`)
+        }
+      })
+      
+      components.value = templateComponents
+      console.log('所有组件加载完成，共', templateComponents.length, '个组件')
+    }
+    
+    // 清除选择状态
     selectedComponent.value = null
     selectedComponents.value = []
+    
+    // 清除历史记录
     history.value = []
     historyIndex.value = -1
+    
+    console.log('模板加载完成:', template.name, '组件数量:', components.value.length, '画布尺寸:', canvasConfig.value.width, 'x', canvasConfig.value.height)
   }
 
   // 导出模板
@@ -291,10 +394,16 @@ export const useDesignStore = defineStore('design', () => {
     return {
       id: generateId(),
       name: `模板_${new Date().toLocaleDateString()}`,
+      description: '从设计器导出的模板',
+      category: 'custom',
       components: deepClone(components.value),
       canvasConfig: deepClone(canvasConfig.value),
+      variables: [], // 空变量列表，用户可以后续添加
+      isSystem: false,
+      isActive: true,
       createdAt: Date.now(),
-      updatedAt: Date.now()
+      updatedAt: Date.now(),
+      usageCount: 0
     }
   }
 

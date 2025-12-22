@@ -87,6 +87,8 @@
       v-model:open="showAddDialog"
       title="添加变量"
       @ok="addNewVariable"
+      ok-text="确定"
+      cancel-text="取消"
     >
       <a-form layout="vertical">
         <a-form-item label="变量名" required>
@@ -208,7 +210,6 @@ const updatePreview = () => {
     const previewComponents = previewWithVariables()
     // 这里需要临时更新组件显示，但不修改原始数据
     // 可以通过事件或者临时状态来实现
-    console.log('预览组件数量:', previewComponents.length)
   } catch (error) {
     console.warn('预览更新失败:', error)
   }

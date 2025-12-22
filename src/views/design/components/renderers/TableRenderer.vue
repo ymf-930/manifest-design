@@ -51,7 +51,7 @@ import type { ComponentPublicInstance } from 'vue'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 import { useVariables } from '@/composables/useVariables'
-import type { TableComponent, TableCellData } from '@/types'
+import type { TableComponent } from '@/types'
 
 interface Props {
   component: TableComponent
@@ -75,8 +75,6 @@ const renderData = computed(() => {
   const rows = props.component.rows || 0
   const cols = props.component.cols || 0
   
-  console.log('TableRenderer - 表格数据:', { tableData, rows, cols })
-  
   if (rows === 0 || cols === 0) {
     return []
   }
@@ -97,8 +95,11 @@ const renderData = computed(() => {
         rowspan: 1,
         colspan: 1,
         barcodeFormat: 'CODE128',
+        barcodeHeight: 25,    // 默认条形码高度
+        barcodeWidth: 1.5,    // 默认条形码宽度
         displayValue: true,
         qrcodeErrorLevel: 'M',
+        qrcodeSize: 60,       // 默认二维码尺寸
         hidden: false
       }
     }
@@ -122,14 +123,12 @@ const renderData = computed(() => {
           rowspan: cellData.rowspan || 1,
           colspan: cellData.colspan || 1,
           barcodeFormat: cellData.barcodeFormat || 'CODE128',
+          barcodeHeight: cellData.barcodeHeight, // 传递条形码高度
+          barcodeWidth: cellData.barcodeWidth,   // 传递条形码宽度
           displayValue: cellData.displayValue !== false,
           qrcodeErrorLevel: cellData.qrcodeErrorLevel || 'M',
+          qrcodeSize: cellData.qrcodeSize,       // 传递二维码尺寸
           hidden: false
-        }
-        
-        // 调试特殊类型的单元格
-        if (result[i][colIndex].type === 'barcode' || result[i][colIndex].type === 'qrcode') {
-          console.log(`发现${result[i][colIndex].type}单元格 [${i},${colIndex}]:`, result[i][colIndex])
         }
         
         // 跳过被 colspan 占用的位置
@@ -146,12 +145,10 @@ const renderData = computed(() => {
     for (let j = 0; j < cols; j++) {
       const cell = result[i][j]
       if (cell && (cell.rowspan > 1 || cell.colspan > 1)) {
-        console.log(`处理合并单元格 [${i},${j}]:`, cell, `rowspan: ${cell.rowspan}, colspan: ${cell.colspan}`)
         // 标记被合并的单元格为隐藏
         for (let r = i; r < i + cell.rowspan && r < rows; r++) {
           for (let c = j; c < j + cell.colspan && c < cols; c++) {
             if (r !== i || c !== j) {
-              console.log(`隐藏被合并的单元格 [${r},${c}]`)
               result[r][c].hidden = true
             }
           }
@@ -159,8 +156,6 @@ const renderData = computed(() => {
       }
     }
   }
-  
-  // console.log('处理后的表格数据:', result)
   
   return result
 })
@@ -185,7 +180,8 @@ const getCellStyle = (cell: any) => {
 // 获取单元格显示内容
 const getCellDisplayContent = (cell: any) => {
   if (!cell) return ''
-  return parseVariableText(cell.content || '')
+  const result = parseVariableText(cell.content || '')
+  return result
 }
 
 // 条形码引用管理
@@ -216,24 +212,62 @@ const setQrcodeRef = (el: Element | ComponentPublicInstance | null, cell: any, r
 const renderBarcode = (canvas: HTMLCanvasElement, cell: any) => {
   try {
     const content = getCellDisplayContent(cell)
-    // console.log('渲染条形码:', { content, cell })
-    if (content) {
+    
+    if (content && content !== '${' + cell.content?.replace(/^\$\{|\}$/g, '') + '}') {
+      // 修复条形码格式映射
+      let format = cell.barcodeFormat || 'CODE128'
+      if (format === '128') format = 'CODE128'
+      if (format === '39') format = 'CODE39'
+      if (format === 'EAN13') format = 'EAN13'
+      if (format === 'EAN8') format = 'EAN8'
+      
+      // 确保数据类型正确，强制转换为数字
+      const barcodeHeight = cell.barcodeHeight ? Number(cell.barcodeHeight) : (cell.displayValue ? 20 : 25)
+      const barcodeWidth = cell.barcodeWidth ? Number(cell.barcodeWidth) : 1.5
+      
       JsBarcode(canvas, content, {
-        format: cell.barcodeFormat || 'CODE128',
-        width: 2,
-        height: 40,
+        format: format,
+        width: barcodeWidth,
+        height: barcodeHeight,
         displayValue: false, // 文字单独显示
-        margin: 2,
-        fontSize: 12,
+        margin: 1,
+        fontSize: 10,
         textAlign: 'center',
-        textPosition: 'bottom'
+        textPosition: 'bottom',
+        background: '#ffffff',
+        lineColor: '#000000'
       })
-      // console.log('条形码渲染成功')
     } else {
-      console.warn('条形码内容为空')
+      console.warn('条形码内容为空或未解析:', content)
+      // 如果内容是变量格式，显示占位符
+      const ctx = canvas.getContext('2d')
+      if (ctx) {
+        canvas.width = 120
+        canvas.height = 50
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        ctx.fillStyle = '#f0f0f0'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+        ctx.fillStyle = '#666'
+        ctx.font = '12px Arial'
+        ctx.textAlign = 'center'
+        ctx.fillText('条形码', canvas.width / 2, canvas.height / 2)
+      }
     }
   } catch (error) {
     console.warn('条形码渲染失败:', error)
+    // 渲染失败时显示错误占位符
+    const ctx = canvas.getContext('2d')
+    if (ctx) {
+      canvas.width = 120
+      canvas.height = 50
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.fillStyle = '#ffe6e6'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.fillStyle = '#cc0000'
+      ctx.font = '12px Arial'
+      ctx.textAlign = 'center'
+      ctx.fillText('条形码错误', canvas.width / 2, canvas.height / 2)
+    }
   }
 }
 
@@ -241,23 +275,56 @@ const renderBarcode = (canvas: HTMLCanvasElement, cell: any) => {
 const renderQrcode = async (canvas: HTMLCanvasElement, cell: any) => {
   try {
     const content = getCellDisplayContent(cell)
-    // console.log('渲染二维码:', { content, cell })
-    if (content) {
+    
+    if (content && content !== '${' + cell.content?.replace(/^\$\{|\}$/g, '') + '}') {
+      // 确保数据类型正确，强制转换为数字
+      const qrcodeSize = cell.qrcodeSize ? Number(cell.qrcodeSize) : 60
+      
+      canvas.width = qrcodeSize + 20  // 留一些边距
+      canvas.height = qrcodeSize + 20
+      
       await QRCode.toCanvas(canvas, content, {
         errorCorrectionLevel: cell.qrcodeErrorLevel || 'M',
-        width: 80,
-        margin: 1,
+        width: qrcodeSize,
+        margin: 0,
         color: {
           dark: '#000000',
           light: '#FFFFFF'
         }
       })
-      // console.log('二维码渲染成功')
     } else {
-      console.warn('二维码内容为空')
+      console.warn('二维码内容为空或未解析:', content)
+      // 如果内容是变量格式，显示占位符
+      const ctx = canvas.getContext('2d')
+      if (ctx) {
+        const qrcodeSize = cell.qrcodeSize ? Number(cell.qrcodeSize) : 60
+        canvas.width = qrcodeSize + 20
+        canvas.height = qrcodeSize + 20
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        ctx.fillStyle = '#f0f0f0'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+        ctx.fillStyle = '#666'
+        ctx.font = '12px Arial'
+        ctx.textAlign = 'center'
+        ctx.fillText('二维码', canvas.width / 2, canvas.height / 2)
+      }
     }
   } catch (error) {
     console.warn('二维码渲染失败:', error)
+    // 渲染失败时显示错误占位符
+    const ctx = canvas.getContext('2d')
+    if (ctx) {
+      const qrcodeSize = cell.qrcodeSize ? Number(cell.qrcodeSize) : 60
+      canvas.width = qrcodeSize + 20
+      canvas.height = qrcodeSize + 20
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.fillStyle = '#ffe6e6'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.fillStyle = '#cc0000'
+      ctx.font = '12px Arial'
+      ctx.textAlign = 'center'
+      ctx.fillText('二维码错误', canvas.width / 2, canvas.height / 2)
+    }
   }
 }
 
@@ -285,12 +352,8 @@ watch(() => [props.component.tableData, renderData.value], () => {
 }, { deep: true })
 
 onMounted(() => {
-  // console.log('TableRenderer mounted, JsBarcode:', typeof JsBarcode, 'QRCode:', typeof QRCode)
-  
   // 初始渲染
   nextTick(() => {
-    // console.log('TableRenderer nextTick, barcodeRefs size:', barcodeRefs.size, 'qrcodeRefs size:', qrcodeRefs.size)
-    
     barcodeRefs.forEach((canvas, key) => {
       const [rowIndex, colIndex] = key.split('-').map(Number)
       const cell = renderData.value[rowIndex]?.[colIndex]
@@ -318,10 +381,15 @@ onMounted(() => {
     border-collapse: collapse;
     table-layout: fixed;
     
+    tr {
+      height: auto; /* 让行高自动适应内容 */
+    }
+    
     .table-cell {
       position: relative;
       overflow: hidden;
       word-wrap: break-word;
+      vertical-align: middle; /* 垂直居中对齐 */
       
       .cell-content {
         width: 100%;
@@ -330,16 +398,24 @@ onMounted(() => {
         align-items: center;
         justify-content: center;
         flex-direction: column;
+        min-height: 6mm; /* 设置最小行高为6mm，确保内容不会太拥挤 */
         
         &.text-content {
-          white-space: pre-wrap;
+          white-space: normal;
           word-break: break-all;
+          word-wrap: break-word;
+          overflow-wrap: break-word;
+          hyphens: auto;
+          line-height: 1.2;
+          padding: 1px;
         }
         
         &.barcode-content {
           .barcode-canvas {
+            width: 100%;
+            height: auto;
+            min-height: 40px;
             max-width: 100%;
-            max-height: 70%;
             display: block;
           }
           
@@ -352,6 +428,10 @@ onMounted(() => {
         
         &.qrcode-content {
           .qrcode-canvas {
+            width: auto;
+            height: auto;
+            min-width: 40px;
+            min-height: 40px;
             max-width: 100%;
             max-height: 100%;
             display: block;

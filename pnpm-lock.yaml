@@ -11,9 +11,6 @@ importers:
       '@ant-design/icons-vue':
         specifier: ^7.0.1
         version: 7.0.1(vue@3.5.25(typescript@5.9.3))
-      '@types/jsbarcode':
-        specifier: ^3.11.4
-        version: 3.11.4
       '@vueuse/core':
         specifier: ^11.2.0
         version: 11.3.0(vue@3.5.25(typescript@5.9.3))
@@ -32,6 +29,9 @@ importers:
       file-saver:
         specifier: ^2.0.5
         version: 2.0.5
+      gbk.js:
+        specifier: ^0.3.0
+        version: 0.3.0
       html2canvas:
         specifier: ^1.4.1
         version: 1.4.1
@@ -69,6 +69,9 @@ importers:
       '@types/html2canvas':
         specifier: ^1.0.0
         version: 1.0.0
+      '@types/jsbarcode':
+        specifier: ^3.11.4
+        version: 3.11.4
       '@types/lodash-es':
         specifier: ^4.17.12
         version: 4.17.12
@@ -1428,6 +1431,9 @@ packages:
 
   function-bind@1.1.2:
     resolution: {integrity: sha512-7XHNxH7qX9xG5mIwxkhumTox/MIRNcOgDrxWsMt2pAr23WHp6MrRlN7FBSFpCpr+oVO0F744iUgR82nJMfG2SA==}
+
+  gbk.js@0.3.0:
+    resolution: {integrity: sha512-rFEmSBm7/wSWXI5hq3CC4M55bFapT24Gj2hQfNK2Sy2rBs1snHWUCwRX2dg9jmy/LnR36xm+/ZLhycLWTI4Ilw==}
 
   gensync@1.0.0-beta.2:
     resolution: {integrity: sha512-3hN7NaskYvMDLQY55gnW3NQ+mesEAepTqlg+VEbj7zzqEMBVNhzcGYYeqFo/TlYz6eQiFcp1HcsCZO+nGgS8zg==}
@@ -3621,6 +3627,8 @@ snapshots:
     optional: true
 
   function-bind@1.1.2: {}
+
+  gbk.js@0.3.0: {}
 
   gensync@1.0.0-beta.2: {}
 

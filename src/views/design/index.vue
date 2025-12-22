@@ -185,7 +185,7 @@
                 <a-select-option value="A6" title="A6纸张 105×148mm - 明信片尺寸">A6 (105×148mm)</a-select-option>
               </a-select-opt-group>
               <a-select-opt-group label="其他">
-                <a-select-option value="custom" :title="`自定义尺寸 ${canvasConfig.width}×${canvasConfig.height}mm`">
+                <a-select-option value="custom" :title="'自定义尺寸 ' + canvasConfig.width + '×' + canvasConfig.height + 'mm'">
                   {{ customSizeLabel }}
                 </a-select-option>
               </a-select-opt-group>
@@ -230,6 +230,16 @@
           </template>
           预览
         </a-button>
+
+        <!-- 收货需求入口 -->
+        <a-tooltip title="收货需求管理">
+          <a-button @click="openReceivingManagement" type="primary">
+            <template #icon>
+              <InboxOutlined />
+            </template>
+            收货需求
+          </a-button>
+        </a-tooltip>
 
         <!-- 打印按钮 -->
         <a-tooltip title="打印模板">
@@ -492,21 +502,32 @@
     <a-modal
       v-model:open="showTemplateLibraryDialog"
       title="模板库"
-      width="800px"
+      width="1000px"
       :footer="null"
     >
-      <TemplateLibrary @close="showTemplateLibraryDialog = false" />
+      <TemplateLibrary 
+        @close="showTemplateLibraryDialog = false" 
+        @template-select="handleTemplateSelect"
+      />
     </a-modal>
   </div>
 </template>
 
 <script setup lang="ts">
+// Vue 核心导入
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { Modal, message } from 'ant-design-vue'
+
+// 类型导入
+import type { Template } from '@/types'
+
+// Store 和 Composables 导入
 import { useDesignStore } from '@/stores'
 import { useKeyboard } from '@/composables/useKeyboard'
 import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
 import { useSnapGuides } from '@/composables/useSnapGuides'
+
+// 图标导入
 import {
   UndoOutlined,
   RedoOutlined,
@@ -538,8 +559,11 @@ import {
   BorderOutlined,
   GroupOutlined,
   AimOutlined,
-  AppstoreOutlined
+  AppstoreOutlined,
+  InboxOutlined
 } from '@ant-design/icons-vue'
+
+// 组件导入
 import ComponentPanel from './components/ComponentPanel.vue'
 import LayerPanel from './components/LayerPanel.vue'
 import VariablePanel from './components/VariablePanel.vue'
@@ -547,12 +571,16 @@ import DataSourcePanel from './components/DataSourcePanel.vue'
 import DesignCanvas from './components/DesignCanvas.vue'
 import PropertyPanel from './components/PropertyPanel.vue'
 import TemplateDialog from './components/TemplateDialog.vue'
-import TemplateLibrary from './components/TemplateLibrary.vue'
+import TemplateLibrary from '@/components/TemplateLibrary.vue'
+
+// ==================== Store 和 Composables 初始化 ====================
 
 const designStore = useDesignStore()
 const { copyComponent, pasteComponent } = useKeyboard()
 const { canvasSizeLevel } = useCanvasStyleSystem()
 const { snapConfig, toggleSnap, toggleGridSnap, toggleComponentSnap } = useSnapGuides()
+
+// ==================== 响应式数据定义 ====================
 const leftActiveTab = ref('components')
 const clipboard = ref(null)
 const showTemplateDialog = ref(false)
@@ -567,100 +595,15 @@ const customSizeForm = ref({
 })
 const previewMode = ref(false)
 
+// ==================== 计算属性 ====================
 // 缩放比例（与 store 同步）
 const zoom = computed(() => designStore.canvasConfig.zoom || 1)
-
-// 检查剪贴板状态
-const checkClipboard = () => {
-  const clipboardData = localStorage.getItem('clipboard_component')
-  clipboard.value = clipboardData ? JSON.parse(clipboardData) : null
-}
-
-// 定期检查剪贴板状态（处理键盘快捷键复制的情况）
-const startClipboardWatcher = () => {
-  setInterval(() => {
-    checkClipboard()
-  }, 500) // 每500ms检查一次
-}
-
-// 计算属性
 const selectedComponent = computed(() => designStore.selectedComponent)
 const canvasConfig = computed(() => designStore.canvasConfig)
 const canUndo = computed(() => designStore.historyIndex > 0)
 const canRedo = computed(() => designStore.historyIndex < designStore.history.length - 1)
 
-// 方法
-const undo = () => {
-  designStore.undo()
-}
-
-const redo = () => {
-  designStore.redo()
-}
-
-const copy = () => {
-  if (selectedComponent.value) {
-    copyComponent()
-    clipboard.value = selectedComponent.value as any
-  }
-}
-
-const paste = () => {
-  pasteComponent()
-  // 粘贴后重新检查剪贴板状态
-  checkClipboard()
-}
-
-const deleteSelected = () => {
-  if (selectedComponent.value) {
-    designStore.removeComponent(selectedComponent.value.id)
-  }
-}
-
-const alignLeft = () => {
-  if (selectedComponent.value) {
-    designStore.updateComponent(selectedComponent.value.id, { x: 0 })
-  }
-}
-
-const alignCenter = () => {
-  if (selectedComponent.value) {
-    const centerX = (canvasConfig.value.width - selectedComponent.value.width) / 2
-    designStore.updateComponent(selectedComponent.value.id, { x: centerX })
-  }
-}
-
-const alignRight = () => {
-  if (selectedComponent.value) {
-    const rightX = canvasConfig.value.width - selectedComponent.value.width
-    designStore.updateComponent(selectedComponent.value.id, { x: rightX })
-  }
-}
-
-// 新建模板
-const newTemplate = () => {
-  designStore.clearCanvas()
-}
-
-// 显示模板库
-const showTemplateLibrary = () => {
-  showTemplateLibraryDialog.value = true
-}
-
-// 清空画布
-const clearCanvas = () => {
-  Modal.confirm({
-    title: '确定要清空画布吗？',
-    content: '此操作将删除画布上的所有组件，且无法撤销。',
-    okText: '确定',
-    cancelText: '取消',
-    okType: 'danger',
-    onOk() {
-      designStore.clearCanvas()
-    }
-  })
-}
-
+// ==================== 画布尺寸配置 ====================
 // 画布尺寸预设配置（与 PropertyPanel 保持一致）
 const canvasSizePresets: Record<string, { width: number; height: number }> = {
   // 常用标签尺寸
@@ -719,6 +662,153 @@ const customSizeLabel = computed(() => {
   return `自定义尺寸 (${width}×${height}mm)`
 })
 
+// 缩放下拉框的回显值：根据当前 zoom 选择最近的预设值
+const zoomPresets = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 8]
+const zoomSelectValue = computed(() => {
+  const current = zoom.value
+  let nearest = zoomPresets[0]
+  let minDiff = Math.abs(current - nearest)
+  for (const v of zoomPresets) {
+    const diff = Math.abs(current - v)
+    if (diff < minDiff) {
+      minDiff = diff
+      nearest = v
+    }
+  }
+  return nearest
+})
+
+// ==================== Schema 计算属性 ====================
+// 画布配置 Schema
+const canvasSchemaText = computed(() => {
+  const schema = {
+    type: 'object',
+    description: '画布配置',
+    properties: {
+      width: {
+        type: 'number',
+        description: '画布宽度（单位：mm）',
+        minimum: 10,
+        maximum: 1000
+      },
+      height: {
+        type: 'number',
+        description: '画布高度（单位：mm）',
+        minimum: 10,
+        maximum: 1000
+      },
+      unit: {
+        type: 'string',
+        description: '单位',
+        enum: ['mm', 'px']
+      },
+      zoom: {
+        type: 'number',
+        description: '缩放比例',
+        minimum: 0.25,
+        maximum: 8
+      },
+      showGrid: {
+        type: 'boolean',
+        description: '显示网格'
+      },
+      showRuler: {
+        type: 'boolean',
+        description: '显示标尺'
+      },
+      showGuides: {
+        type: 'boolean',
+        description: '显示参考线'
+      }
+    },
+    required: ['width', 'height', 'unit', 'zoom']
+  }
+  return JSON.stringify(schema, null, 2)
+})
+
+// 组件配置 Schema
+const componentsSchemaText = computed(() => {
+  const schema = {
+    type: 'array',
+    description: '组件列表',
+    items: {
+      type: 'object',
+      description: '组件配置',
+      properties: {
+        id: { type: 'string', description: '组件唯一标识' },
+        type: { 
+          type: 'string', 
+          description: '组件类型',
+          enum: ['text', 'image', 'barcode', 'qrcode', 'table', 'horizontal-line', 'vertical-line', 'rectangle', 'circle', 'input']
+        },
+        name: { type: 'string', description: '组件名称' },
+        x: { type: 'number', description: 'X坐标（单位：mm）' },
+        y: { type: 'number', description: 'Y坐标（单位：mm）' },
+        width: { type: 'number', description: '宽度（单位：mm）' },
+        height: { type: 'number', description: '高度（单位：mm）' },
+        rotation: { type: 'number', description: '旋转角度' },
+        opacity: { type: 'number', description: '透明度', minimum: 0, maximum: 1 },
+        zIndex: { type: 'number', description: '层级' },
+        locked: { type: 'boolean', description: '是否锁定' },
+        visible: { type: 'boolean', description: '是否可见' }
+      },
+      required: ['id', 'type', 'x', 'y', 'width', 'height']
+    }
+  }
+  return JSON.stringify(schema, null, 2)
+})
+
+// 模板配置 Schema
+const templateSchemaText = computed(() => {
+  const schema = {
+    type: 'object',
+    description: '模板配置',
+    properties: {
+      id: { type: 'string', description: '模板唯一标识' },
+      name: { type: 'string', description: '模板名称' },
+      description: { type: 'string', description: '模板描述' },
+      thumbnail: { type: 'string', description: '缩略图' },
+      components: {
+        type: 'array',
+        description: '组件列表',
+        items: { type: 'object' }
+      },
+      canvasConfig: {
+        type: 'object',
+        description: '画布配置'
+      },
+      createdAt: { type: 'number', description: '创建时间戳' },
+      updatedAt: { type: 'number', description: '更新时间戳' }
+    },
+    required: ['id', 'name', 'components', 'canvasConfig']
+  }
+  return JSON.stringify(schema, null, 2)
+})
+
+// 当前配置
+const currentConfigText = computed(() => {
+  const config = {
+    canvasConfig: designStore.canvasConfig,
+    components: designStore.components,
+    componentCount: designStore.components.length
+  }
+  return JSON.stringify(config, null, 2)
+})
+
+// ==================== 工具函数 ====================
+// 检查剪贴板状态
+const checkClipboard = () => {
+  const clipboardData = localStorage.getItem('clipboard_component')
+  clipboard.value = clipboardData ? JSON.parse(clipboardData) : null
+}
+
+// 定期检查剪贴板状态（处理键盘快捷键复制的情况）
+const startClipboardWatcher = () => {
+  setInterval(() => {
+    checkClipboard()
+  }, 500) // 每500ms检查一次
+}
+
 // 获取尺寸等级名称
 const getSizeLevelName = (level: string) => {
   const names = {
@@ -743,6 +833,103 @@ const getSizeLevelColor = (level: string) => {
   return colors[level as keyof typeof colors] || 'default'
 }
 
+// ==================== 编辑操作方法 ====================
+const undo = () => {
+  designStore.undo()
+}
+
+const redo = () => {
+  designStore.redo()
+}
+
+const copy = () => {
+  if (selectedComponent.value) {
+    copyComponent()
+    clipboard.value = selectedComponent.value as any
+  }
+}
+
+const paste = () => {
+  pasteComponent()
+  // 粘贴后重新检查剪贴板状态
+  checkClipboard()
+}
+
+const deleteSelected = () => {
+  if (selectedComponent.value) {
+    designStore.removeComponent(selectedComponent.value.id)
+  }
+}
+
+const alignLeft = () => {
+  if (selectedComponent.value) {
+    designStore.updateComponent(selectedComponent.value.id, { x: 0 })
+  }
+}
+
+const alignCenter = () => {
+  if (selectedComponent.value) {
+    const centerX = (canvasConfig.value.width - selectedComponent.value.width) / 2
+    designStore.updateComponent(selectedComponent.value.id, { x: centerX })
+  }
+}
+
+const alignRight = () => {
+  if (selectedComponent.value) {
+    const rightX = canvasConfig.value.width - selectedComponent.value.width
+    designStore.updateComponent(selectedComponent.value.id, { x: rightX })
+  }
+}
+
+// ==================== 模板操作方法 ====================
+// 新建模板
+const newTemplate = () => {
+  designStore.clearCanvas()
+}
+
+// 显示模板库
+const showTemplateLibrary = () => {
+  showTemplateLibraryDialog.value = true
+}
+
+// 处理模板选择
+const handleTemplateSelect = (template: Template) => {
+  if (template) {
+    // 使用 store 中的 loadTemplate 方法
+    designStore.loadTemplate(template)
+    
+    // 关闭模板库对话框
+    showTemplateLibraryDialog.value = false
+    
+    message.success(`模板 "${template.name}" 已加载到设计器`)
+  }
+}
+
+// 保存模板
+const saveTemplate = () => {
+  showTemplateDialog.value = true
+}
+
+// 打开模板
+const openTemplate = () => {
+  showTemplateDialog.value = true
+}
+
+// 清空画布
+const clearCanvas = () => {
+  Modal.confirm({
+    title: '确定要清空画布吗？',
+    content: '此操作将删除画布上的所有组件，且无法撤销。',
+    okText: '确定',
+    cancelText: '取消',
+    okType: 'danger',
+    onOk() {
+      designStore.clearCanvas()
+    }
+  })
+}
+
+// ==================== 画布尺寸和缩放方法 ====================
 // 打开自定义尺寸配置弹窗
 const openCustomSizeDialog = () => {
   // 使用当前画布尺寸作为初始值
@@ -751,6 +938,28 @@ const openCustomSizeDialog = () => {
     height: canvasConfig.value.height
   }
   showCustomSizeDialog.value = true
+}
+
+// 处理画布尺寸变化
+const handleCanvasSizeChange = (value: any) => {
+  const sizeValue = String(value || '')
+  if (sizeValue === 'custom') {
+    // 自定义尺寸：打开配置弹窗
+    openCustomSizeDialog()
+    return
+  }
+
+  const preset = canvasSizePresets[sizeValue]
+  if (preset) {
+    designStore.updateCanvasConfig({
+      width: preset.width,
+      height: preset.height
+    })
+    // 尺寸变化后自动调整缩放
+    setTimeout(() => {
+      fitToWindow()
+    }, 100)
+  }
 }
 
 // 确认自定义尺寸设置
@@ -785,54 +994,43 @@ const cancelCustomSize = () => {
   showCustomSizeDialog.value = false
 }
 
-// 处理画布尺寸变化
-const handleCanvasSizeChange = (value: any) => {
-  const sizeValue = String(value || '')
-  if (sizeValue === 'custom') {
-    // 自定义尺寸：打开配置弹窗
-    openCustomSizeDialog()
-    return
-  }
+// 适合窗口
+const fitToWindow = () => {
+  const canvasArea = document.querySelector('.canvas-area') as HTMLElement
+  if (!canvasArea) return
 
-  const preset = canvasSizePresets[sizeValue]
-  if (preset) {
-    designStore.updateCanvasConfig({
-      width: preset.width,
-      height: preset.height
-    })
-    // 尺寸变化后自动调整缩放
-    setTimeout(() => {
-      fitToWindow()
-    }, 100)
-  }
+  const containerWidth = canvasArea.clientWidth
+  const containerHeight = canvasArea.clientHeight
+
+  const optimalZoom = designStore.calculateOptimalZoom(containerWidth, containerHeight)
+  designStore.updateCanvasConfig({ zoom: optimalZoom })
 }
 
-// 缩放下拉框的回显值：根据当前 zoom 选择最近的预设值
-const zoomPresets = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 8]
-const zoomSelectValue = computed(() => {
-  const current = zoom.value
-  let nearest = zoomPresets[0]
-  let minDiff = Math.abs(current - nearest)
-  for (const v of zoomPresets) {
-    const diff = Math.abs(current - v)
-    if (diff < minDiff) {
-      minDiff = diff
-      nearest = v
-    }
-  }
-  return nearest
-})
-
-// 保存模板
-const saveTemplate = () => {
-  showTemplateDialog.value = true
+// 实际尺寸 (1:1)
+const actualSize = () => {
+  designStore.updateCanvasConfig({ zoom: 1 })
 }
 
-// 打开模板
-const openTemplate = () => {
-  showTemplateDialog.value = true
+// 处理缩放变化（来自下拉框）
+const handleZoomChange = (value: number | string) => {
+  const zoomValue = typeof value === 'string' ? parseFloat(value) : value
+  designStore.updateCanvasConfig({ zoom: zoomValue })
 }
 
+// 缩放控制方法
+const zoomIn = () => {
+  const currentZoom = zoom.value
+  const newZoom = currentZoom >= 1 ? currentZoom + 0.5 : currentZoom * 1.5
+  designStore.updateCanvasConfig({ zoom: Math.min(8, newZoom) })
+}
+
+const zoomOut = () => {
+  const currentZoom = zoom.value
+  const newZoom = currentZoom > 1 ? currentZoom - 0.5 : currentZoom / 1.5
+  designStore.updateCanvasConfig({ zoom: Math.max(0.25, newZoom) })
+}
+
+// ==================== 导入导出方法 ====================
 // 导入JSON配置
 const importJSON = () => {
   const input = document.createElement('input')
@@ -979,18 +1177,12 @@ const exportAsImage = async () => {
     link.download = `template_${Date.now()}.png`
     link.href = canvas.toDataURL('image/png')
     link.click()
-
-    console.log('图片导出成功')
   } catch (error) {
     console.error('图片导出失败:', error)
   }
 }
 
-// 打印
-const printTemplate = () => {
-  window.print()
-}
-
+// ==================== 预览和打印方法 ====================
 // 打开预览页面
 const openPreview = () => {
   // 准备预览数据
@@ -1009,81 +1201,55 @@ const openPreview = () => {
   window.open(previewUrl, '_blank')
 }
 
+// 打开收货需求管理页面
+const openReceivingManagement = () => {
+  // 在新标签页中打开收货需求管理页面
+  window.open('/receiving', '_blank')
+}
+
 // 保持原有的预览模式切换（用于内部预览）
 const togglePreviewMode = () => {
   previewMode.value = !previewMode.value
   designStore.setPreviewMode(previewMode.value)
 }
 
-// 处理缩放变化（来自下拉框）
-const handleZoomChange = (value: number | string) => {
-  const zoomValue = typeof value === 'string' ? parseFloat(value) : value
-  designStore.updateCanvasConfig({ zoom: zoomValue })
-}
-
-// 缩放控制方法
-const zoomIn = () => {
-  const currentZoom = zoom.value
-  const newZoom = currentZoom >= 1 ? currentZoom + 0.5 : currentZoom * 1.5
-  designStore.updateCanvasConfig({ zoom: Math.min(8, newZoom) })
-}
-
-const zoomOut = () => {
-  const currentZoom = zoom.value
-  const newZoom = currentZoom > 1 ? currentZoom - 0.5 : currentZoom / 1.5
-  designStore.updateCanvasConfig({ zoom: Math.max(0.25, newZoom) })
-}
-
-// 适合窗口
-const fitToWindow = () => {
-  const canvasArea = document.querySelector('.canvas-area') as HTMLElement
-  if (!canvasArea) return
-
-  const containerWidth = canvasArea.clientWidth
-  const containerHeight = canvasArea.clientHeight
-
-  const optimalZoom = designStore.calculateOptimalZoom(containerWidth, containerHeight)
-  designStore.updateCanvasConfig({ zoom: optimalZoom })
-}
-
-// 实际尺寸 (1:1)
-const actualSize = () => {
-  designStore.updateCanvasConfig({ zoom: 1 })
-}
-
-// 窗口尺寸变化处理（使用防抖）
-let resizeTimer: NodeJS.Timeout | null = null
-const handleWindowResize = () => {
-  if (resizeTimer) {
-    clearTimeout(resizeTimer)
+// 打印画布内容
+const printTemplate = () => {
+  // 获取画布元素
+  const canvasElement = document.querySelector('.canvas') as HTMLElement
+  if (!canvasElement) {
+    message.error('找不到画布元素')
+    return
   }
-  resizeTimer = setTimeout(() => {
-    fitToWindow()
-  }, 200) // 200ms 防抖延迟
-}
-
-// 组件挂载时检查剪贴板并启动监听
-onMounted(() => {
-  checkClipboard()
-  startClipboardWatcher()
-
-  // 延迟执行适合窗口，确保 DOM 已渲染
+  
+  // 创建打印样式
+  const printStyles = `
+    <style>
+      @media print {
+        body * { visibility: hidden; }
+        .canvas, .canvas * { visibility: visible; }
+        .canvas { position: absolute; left: 0; top: 0; }
+      }
+    </style>
+  `
+  
+  // 添加打印样式到页面
+  const styleElement = document.createElement('style')
+  styleElement.innerHTML = printStyles
+  document.head.appendChild(styleElement)
+  
+  // 执行打印
+  window.print()
+  
+  // 移除打印样式
   setTimeout(() => {
-    fitToWindow()
-  }, 100)
+    document.head.removeChild(styleElement)
+  }, 1000)
+  
+  message.success('正在打印画布内容...')
+}
 
-  // 监听窗口尺寸变化
-  window.addEventListener('resize', handleWindowResize)
-})
-
-// 组件卸载时移除监听
-onUnmounted(() => {
-  if (resizeTimer) {
-    clearTimeout(resizeTimer)
-  }
-  window.removeEventListener('resize', handleWindowResize)
-})
-
+// ==================== Schema 相关方法 ====================
 // 显示配置 Schema
 const showConfigSchema = () => {
   showSchemaDialog.value = true
@@ -1137,120 +1303,38 @@ const copyCurrentSchema = () => {
   copySchema(content)
 }
 
-// 画布配置 Schema
-const canvasSchemaText = computed(() => {
-  const schema = {
-    type: 'object',
-    description: '画布配置',
-    properties: {
-      width: {
-        type: 'number',
-        description: '画布宽度（单位：mm）',
-        minimum: 10,
-        maximum: 1000
-      },
-      height: {
-        type: 'number',
-        description: '画布高度（单位：mm）',
-        minimum: 10,
-        maximum: 1000
-      },
-      unit: {
-        type: 'string',
-        description: '单位',
-        enum: ['mm', 'px']
-      },
-      zoom: {
-        type: 'number',
-        description: '缩放比例',
-        minimum: 0.25,
-        maximum: 8
-      },
-      showGrid: {
-        type: 'boolean',
-        description: '显示网格'
-      },
-      showRuler: {
-        type: 'boolean',
-        description: '显示标尺'
-      },
-      showGuides: {
-        type: 'boolean',
-        description: '显示参考线'
-      }
-    },
-    required: ['width', 'height', 'unit', 'zoom']
+// ==================== 生命周期和事件处理 ====================
+// 窗口尺寸变化处理（使用防抖）
+let resizeTimer: NodeJS.Timeout | null = null
+const handleWindowResize = () => {
+  if (resizeTimer) {
+    clearTimeout(resizeTimer)
   }
-  return JSON.stringify(schema, null, 2)
+  resizeTimer = setTimeout(() => {
+    fitToWindow()
+  }, 200) // 200ms 防抖延迟
+}
+
+// 组件挂载时检查剪贴板并启动监听
+onMounted(() => {
+  checkClipboard()
+  startClipboardWatcher()
+
+  // 延迟执行适合窗口，确保 DOM 已渲染
+  setTimeout(() => {
+    fitToWindow()
+  }, 100)
+
+  // 监听窗口尺寸变化
+  window.addEventListener('resize', handleWindowResize)
 })
 
-// 组件配置 Schema
-const componentsSchemaText = computed(() => {
-  const schema = {
-    type: 'array',
-    description: '组件列表',
-    items: {
-      type: 'object',
-      description: '组件配置',
-      properties: {
-        id: { type: 'string', description: '组件唯一标识' },
-        type: { 
-          type: 'string', 
-          description: '组件类型',
-          enum: ['text', 'image', 'barcode', 'qrcode', 'table', 'horizontal-line', 'vertical-line', 'rectangle', 'circle', 'input']
-        },
-        name: { type: 'string', description: '组件名称' },
-        x: { type: 'number', description: 'X坐标（单位：mm）' },
-        y: { type: 'number', description: 'Y坐标（单位：mm）' },
-        width: { type: 'number', description: '宽度（单位：mm）' },
-        height: { type: 'number', description: '高度（单位：mm）' },
-        rotation: { type: 'number', description: '旋转角度' },
-        opacity: { type: 'number', description: '透明度', minimum: 0, maximum: 1 },
-        zIndex: { type: 'number', description: '层级' },
-        locked: { type: 'boolean', description: '是否锁定' },
-        visible: { type: 'boolean', description: '是否可见' }
-      },
-      required: ['id', 'type', 'x', 'y', 'width', 'height']
-    }
+// 组件卸载时移除监听
+onUnmounted(() => {
+  if (resizeTimer) {
+    clearTimeout(resizeTimer)
   }
-  return JSON.stringify(schema, null, 2)
-})
-
-// 模板配置 Schema
-const templateSchemaText = computed(() => {
-  const schema = {
-    type: 'object',
-    description: '模板配置',
-    properties: {
-      id: { type: 'string', description: '模板唯一标识' },
-      name: { type: 'string', description: '模板名称' },
-      description: { type: 'string', description: '模板描述' },
-      thumbnail: { type: 'string', description: '缩略图' },
-      components: {
-        type: 'array',
-        description: '组件列表',
-        items: { type: 'object' }
-      },
-      canvasConfig: {
-        type: 'object',
-        description: '画布配置'
-      },
-      createdAt: { type: 'number', description: '创建时间戳' },
-      updatedAt: { type: 'number', description: '更新时间戳' }
-    },
-    required: ['id', 'name', 'components', 'canvasConfig']
-  }
-  return JSON.stringify(schema, null, 2)
-})
-
-// 当前配置
-const currentConfigText = computed(() => {
-  const config = {
-    canvasConfig: designStore.canvasConfig,
-    components: designStore.components,
-    componentCount: designStore.components.length
-  }
-  return JSON.stringify(config, null, 2)
+  window.removeEventListener('resize', handleWindowResize)
 })
 </script>
 

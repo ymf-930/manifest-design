@@ -82,7 +82,9 @@ export interface TableCellData {
   colspan?: number
   // 条形码/二维码特殊属性
   barcodeFormat?: string
+  barcodeHeight?: number // 条形码高度（点数）
   qrcodeErrorLevel?: 'L' | 'M' | 'Q' | 'H'
+  qrcodeSize?: number // 二维码尺寸（点数）
   displayValue?: boolean
 }
 
@@ -97,6 +99,7 @@ export interface TableComponent extends BaseComponent {
   fontFamily: string
   textColor: string
   cellPadding: number
+  columnWidths?: number[] // 可选的列宽配置（百分比数组）
 }
 
 export interface ShapeComponent extends BaseComponent {
@@ -130,14 +133,41 @@ export interface HistoryItem {
   timestamp: number
 }
 
-// 模板
+// 模板分类 - 业务场景分类
+export type TemplateCategory = 'industrial' | 'logistics' | 'retail' | 'healthcare' | 'food' | 'electronics' | 'receiving' | 'shipping' | 'inventory' | 'product' | 'asset' | 'custom'
+
+// 模板变量定义
+export interface TemplateVariable {
+  key: string                   // 变量名，如 materialCode
+  name: string                  // 显示名称，如 "物料编码"
+  type: 'text' | 'number' | 'date' | 'barcode' | 'qrcode'
+  required: boolean             // 是否必填
+  defaultValue?: string         // 默认值
+  description?: string          // 变量说明
+}
+
+// 模板定义
 export interface Template {
-  id: string
-  name: string
-  description?: string
-  thumbnail?: string
-  components: Component[]
-  canvasConfig: CanvasConfig
-  createdAt: number
-  updatedAt: number
+  id: string                    // 模板唯一标识
+  name: string                  // 模板名称
+  description?: string          // 模板描述
+  category: TemplateCategory    // 模板分类
+  
+  // 设计数据（用于设计器回显和打印转换）
+  components: Component[]       // 组件列表
+  canvasConfig: CanvasConfig    // 画布配置
+  variables: TemplateVariable[] // 模板变量定义
+  
+  // 元数据
+  thumbnail?: string           // 缩略图
+  isSystem: boolean            // 是否系统预设模板
+  isActive: boolean            // 是否启用
+  
+  // 时间信息
+  createdAt: number            // 创建时间戳
+  updatedAt: number            // 更新时间戳
+  
+  // 使用统计
+  usageCount: number           // 使用次数
+  lastUsedAt?: number          // 最后使用时间
 }

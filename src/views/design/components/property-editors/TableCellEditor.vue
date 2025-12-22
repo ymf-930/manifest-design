@@ -77,7 +77,7 @@
               </div>
             </div>
             <a-row :gutter="16" class="barcode-options">
-              <a-col :span="16">
+              <a-col :span="12">
                 <a-form-item label="条形码格式">
                   <a-select v-model:value="barcodeFormat">
                     <a-select-option value="CODE128">CODE128</a-select-option>
@@ -88,9 +88,35 @@
                   </a-select>
                 </a-form-item>
               </a-col>
-              <a-col :span="8">
+              <a-col :span="6">
+                <a-form-item label="高度">
+                  <a-input-number 
+                    v-model:value="barcodeHeight" 
+                    :min="10" 
+                    :max="100" 
+                    :step="1" 
+                    addon-after="px"
+                    style="width: 100%"
+                  />
+                </a-form-item>
+              </a-col>
+              <a-col :span="6">
                 <a-form-item label=" " class="checkbox-item">
                   <a-checkbox v-model:checked="displayValue">显示文字</a-checkbox>
+                </a-form-item>
+              </a-col>
+            </a-row>
+            <a-row :gutter="16">
+              <a-col :span="12">
+                <a-form-item label="条宽度">
+                  <a-input-number 
+                    v-model:value="barcodeWidth" 
+                    :min="0.5" 
+                    :max="5" 
+                    :step="0.1" 
+                    addon-after="px"
+                    style="width: 100%"
+                  />
                 </a-form-item>
               </a-col>
             </a-row>
@@ -118,14 +144,30 @@
                 </a-tag>
               </div>
             </div>
-            <a-form-item label="纠错级别">
-              <a-select v-model:value="qrcodeErrorLevel">
-                <a-select-option value="L">L (低)</a-select-option>
-                <a-select-option value="M">M (中)</a-select-option>
-                <a-select-option value="Q">Q (高)</a-select-option>
-                <a-select-option value="H">H (最高)</a-select-option>
-              </a-select>
-            </a-form-item>
+            <a-row :gutter="16">
+              <a-col :span="12">
+                <a-form-item label="纠错级别">
+                  <a-select v-model:value="qrcodeErrorLevel">
+                    <a-select-option value="L">L (低)</a-select-option>
+                    <a-select-option value="M">M (中)</a-select-option>
+                    <a-select-option value="Q">Q (高)</a-select-option>
+                    <a-select-option value="H">H (最高)</a-select-option>
+                  </a-select>
+                </a-form-item>
+              </a-col>
+              <a-col :span="12">
+                <a-form-item label="尺寸">
+                  <a-input-number 
+                    v-model:value="qrcodeSize" 
+                    :min="20" 
+                    :max="200" 
+                    :step="5" 
+                    addon-after="px"
+                    style="width: 100%"
+                  />
+                </a-form-item>
+              </a-col>
+            </a-row>
           </div>
         </div>
 
@@ -191,9 +233,12 @@ const textContent = ref('')
 const selectedVariable = ref('')
 const barcodeContent = ref('')
 const barcodeFormat = ref('CODE128')
+const barcodeHeight = ref(25)
+const barcodeWidth = ref(1.5)
 const displayValue = ref(true)
 const qrcodeContent = ref('')
 const qrcodeErrorLevel = ref('M')
+const qrcodeSize = ref(60)
 const fontSize = ref(12)
 const textColor = ref('#000000')
 const textAlign = ref('center')
@@ -218,11 +263,14 @@ watch(() => props.cellData, (newData) => {
         case 'barcode':
           barcodeContent.value = newData.content || ''
           barcodeFormat.value = newData.barcodeFormat || 'CODE128'
+          barcodeHeight.value = Number(newData.barcodeHeight) || 25
+          barcodeWidth.value = Number(newData.barcodeWidth) || 1.5
           displayValue.value = newData.displayValue !== false
           break
         case 'qrcode':
           qrcodeContent.value = newData.content || ''
           qrcodeErrorLevel.value = newData.qrcodeErrorLevel || 'M'
+          qrcodeSize.value = Number(newData.qrcodeSize) || 60
           break
       }
       
@@ -275,17 +323,20 @@ const handleOk = () => {
   const cellData = {
     content,
     type: cellType.value,
-    fontSize: fontSize.value,
+    fontSize: Number(fontSize.value) || 12,
     textColor: textColor.value,
     textAlign: textAlign.value,
     // 保留原有的合并信息
     rowspan: props.cellData?.rowspan || 1,
     colspan: props.cellData?.colspan || 1,
-    // 条形码特殊属性
+    // 条形码特殊属性 - 确保数值类型
     barcodeFormat: barcodeFormat.value,
+    barcodeHeight: Number(barcodeHeight.value) || 25,
+    barcodeWidth: Number(barcodeWidth.value) || 1.5,
     displayValue: displayValue.value,
-    // 二维码特殊属性
+    // 二维码特殊属性 - 确保数值类型
     qrcodeErrorLevel: qrcodeErrorLevel.value,
+    qrcodeSize: Number(qrcodeSize.value) || 60,
     rowIndex: props.rowIndex,
     colIndex: props.colIndex
   }

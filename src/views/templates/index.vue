@@ -60,6 +60,8 @@
       v-model:open="saveDialogVisible"
       title="保存为模板"
       @ok="handleSaveTemplate"
+      ok-text="确定"
+      cancel-text="取消"
     >
       <a-form layout="vertical">
         <a-form-item label="模板名称" required>

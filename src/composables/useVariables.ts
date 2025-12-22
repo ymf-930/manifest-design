@@ -21,7 +21,7 @@ export function useVariables() {
     { name: 'qrcode', value: 'https://example.com', type: 'text', description: '二维码内容' },
     
     // 工业标签常用变量
-    { name: 'productCode', value: '000000003030201234', type: 'text', description: '产品编码' },
+    { name: 'productCode', value: '6901234567890', type: 'text', description: '产品编码' },
     { name: 'productName', value: '活塞4J/S32-175GT15-101', type: 'text', description: '产品描述' },
     { name: 'productDescription', value: '活塞4J/S32-175GT15-101', type: 'text', description: '产品描述' },
     { name: 'productBarcode', value: '1234567890123', type: 'text', description: '产品条形码' },
@@ -30,13 +30,37 @@ export function useVariables() {
     { name: 'companyName', value: '宁波善旺汽车配件有限公司', type: 'text', description: '公司名称' },
     { name: 'quantity', value: '500', type: 'number', description: '数量' },
     { name: 'unit', value: '个', type: 'text', description: '单位' },
-    { name: 'serialNumber', value: '2', type: 'text', description: '序号' },
+    { name: 'serialNumber', value: 'SN202412190001', type: 'text', description: '序号' },
     { name: 'location', value: 'A01-B02', type: 'text', description: '库位' },
     { name: 'printDate', value: '2024-11-28', type: 'date', description: '打印日期' },
     { name: 'batchNumber', value: 'B20241219001', type: 'text', description: '批号' },
     { name: 'supplierName', value: '宁波善旺汽车配件有限公司', type: 'text', description: '供应商名称' },
     { name: 'boxNumber', value: '2', type: 'text', description: '箱号' },
     { name: 'color', value: '黑色', type: 'text', description: '颜色' },
+    
+    // 模板专用变量
+    { name: 'materialCode', value: 'MT001234567890', type: 'text', description: '物料编码' },
+    { name: 'materialDescription', value: '高强度钢材零件', type: 'text', description: '物料描述' },
+    { name: 'supplier', value: '优质供应商有限公司', type: 'text', description: '供应商' },
+    { name: 'orderNumber', value: 'PO202412190001', type: 'text', description: '令号' },
+    { name: 'inspectionStatus', value: '合格', type: 'text', description: '检验状态' },
+    { name: 'receiveDate', value: '2024-12-19', type: 'date', description: '入库日期' },
+    { name: 'barcodeContent', value: 'MT001234567890001800007SPO202412190001B20241219001500', type: 'text', description: '动态条码内容' },
+    { name: 'qrcodeContent', value: 'MT001234567890001800007SPO202412190001B20241219001500', type: 'text', description: '动态二维码内容' },
+    
+    // 医疗相关变量
+    { name: 'sampleId', value: 'SP202412190001', type: 'text', description: '样本编号' },
+    { name: 'patientName', value: '张**', type: 'text', description: '患者姓名' },
+    { name: 'testType', value: '血常规检查', type: 'text', description: '检查项目' },
+    { name: 'sampleDate', value: '2024-12-19', type: 'date', description: '采样日期' },
+    
+    // 电子产品相关变量
+    { name: 'modelNumber', value: 'EP-2024-001', type: 'text', description: '产品型号' },
+    { name: 'manufacturer', value: '科技制造有限公司', type: 'text', description: '制造商' },
+    { name: 'manufactureDate', value: '2024-12-01', type: 'date', description: '生产日期' },
+    { name: 'warrantyPeriod', value: '2年', type: 'text', description: '保修期' },
+    { name: 'power', value: '100W', type: 'text', description: '功率' },
+    { name: 'voltage', value: '220V', type: 'text', description: '电压' },
     
     // 业务变量
     { name: 'price', value: '99.99', type: 'number', description: '商品价格' },
@@ -150,19 +174,9 @@ export function useVariables() {
         return variableMap.value[varName]
       }
       
-      // 如果变量未找到，返回友好的默认值而不是原始变量格式
-      const defaultValues: Record<string, string> = {
-        'text': '标签文本',
-        'input': '输入内容', 
-        'image': '图片',
-        'barcode': '条形码',
-        'qrcode': '二维码',
-        'productName': '商品名称',
-        'price': '价格',
-        'date': '日期'
-      }
-      
-      return defaultValues[varName] || `变量:${varName}`
+      // 如果变量未找到，保持原始的变量格式以便在设计器中显示
+      // 这样用户可以看到需要填充的变量
+      return match // 返回 ${varName} 格式
     })
   }
 

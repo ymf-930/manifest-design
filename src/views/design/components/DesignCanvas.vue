@@ -393,7 +393,6 @@ const canvasConfig = computed(() => designStore.canvasConfig)
 const components = computed(() => designStore.components)
 const selectedComponent = computed(() => designStore.selectedComponent)
 const selectedComponents = computed(() => {
-  console.log('DesignCanvas selectedComponents:', designStore.selectedComponents)
   return designStore.selectedComponents
 })
 const previewMode = computed(() => designStore.previewMode)
@@ -571,8 +570,6 @@ const startMultiDrag = (event: MouseEvent) => {
     .filter(c => selectedComponents.value.includes(c.id))
     .map(c => ({ id: c.id, x: c.x, y: c.y }))
   
-  console.log('开始多选拖拽，组件数量:', multiDragComponentsStart.value.length)
-  
   document.addEventListener('mousemove', handleMultiDragMove)
   document.addEventListener('mouseup', handleMultiDragEnd)
 }
@@ -608,8 +605,6 @@ const handleMultiDragMove = (event: MouseEvent) => {
 // 多选拖拽结束
 const handleMultiDragEnd = () => {
   if (!isMultiDragging.value) return
-  
-  console.log('多选拖拽结束')
   
   // 记录历史 - 批量更新
   multiDragComponentsStart.value.forEach(startPos => {
@@ -711,16 +706,6 @@ const getComponentClass = (component: any) => {
   const isMultiSelected = selectedComponents.value.includes(component.id)
   const isSelected = (isSingleSelected || isMultiSelected) && !previewMode.value
   
-  // 调试信息
-  console.log(`组件 ${component.id} 选中状态:`, {
-    isSingleSelected,
-    isMultiSelected,
-    isSelected,
-    selectedComponent: selectedComponent.value?.id,
-    selectedComponents: selectedComponents.value,
-    previewMode: previewMode.value
-  })
-  
   return {
     selected: isSelected,
     locked: component.locked,
@@ -737,7 +722,6 @@ const handleCanvasDrop = (event: DragEvent) => {
 
 // 处理画布右键菜单
 const handleCanvasContextMenu = (event: MouseEvent) => {
-  console.log('画布右键菜单事件触发')
   event.preventDefault()
   event.stopPropagation()
   showContextMenu(event)
@@ -747,8 +731,6 @@ const handleCanvasContextMenu = (event: MouseEvent) => {
 
 // 简化的右键菜单处理
 const handleCanvasRightClick = (event: MouseEvent) => {
-  console.log('画布右键事件:', event.target)
-  
   // 查找最近的组件元素
   const componentElement = (event.target as Element).closest('.canvas-component')
   
@@ -758,7 +740,6 @@ const handleCanvasRightClick = (event: MouseEvent) => {
     const component = components.value.find(c => c.id === componentId)
     
     if (component) {
-      console.log('找到组件:', component.name)
       event.preventDefault()
       event.stopPropagation()
       
@@ -774,7 +755,6 @@ const handleCanvasRightClick = (event: MouseEvent) => {
 
 // 处理组件右键点击
 const handleComponentRightClick = (event: MouseEvent, component: any) => {
-  console.log('组件右键点击:', component.name)
   event.preventDefault()
   event.stopPropagation()
   
@@ -784,14 +764,8 @@ const handleComponentRightClick = (event: MouseEvent, component: any) => {
 
 // 处理画布点击（重新设计的逻辑）
 const handleCanvasClickWithSelection = (event: MouseEvent) => {
-  console.log('=== 画布点击事件 ===')
-  console.log('justFinishedSelection:', justFinishedSelection.value)
-  console.log('isSelecting:', isSelecting.value)
-  console.log('selectedComponents:', selectedComponents.value.length)
-  
   // 如果刚刚完成框选，忽略这次点击
   if (justFinishedSelection.value) {
-    console.log('刚完成框选，忽略点击事件')
     return
   }
   
@@ -799,12 +773,6 @@ const handleCanvasClickWithSelection = (event: MouseEvent) => {
   const target = event.target as Element
   const clickedComponent = target.closest('.canvas-component')
   const clickedMultiArea = target.closest('.multi-selection-area')
-  
-  console.log('点击目标分析:', {
-    clickedComponent: !!clickedComponent,
-    clickedMultiArea: !!clickedMultiArea,
-    targetClass: target.className
-  })
   
   // 情况1: 点击了组件
   if (clickedComponent) {
@@ -818,17 +786,14 @@ const handleCanvasClickWithSelection = (event: MouseEvent) => {
       if (selectedComponents.value.length > 1) {
         // 如果点击的组件在多选范围内，保持多选
         if (selectedComponents.value.includes(componentId)) {
-          console.log('点击多选范围内的组件，保持多选')
           return
         } else {
           // 点击多选范围外的组件，使用 selectComponent 方法（支持 Ctrl+点击）
-          console.log('点击多选范围外的组件')
           selectComponent(component, event)
           return
         }
       } else {
         // 没有多选状态，使用 selectComponent 方法（支持 Ctrl+点击）
-        console.log('选中单个组件')
         selectComponent(component, event)
         return
       }
@@ -837,12 +802,10 @@ const handleCanvasClickWithSelection = (event: MouseEvent) => {
   
   // 情况2: 点击了多选区域
   if (clickedMultiArea) {
-    console.log('点击多选区域，保持多选')
     return
   }
   
   // 情况3: 点击了空白区域
-  console.log('点击空白区域，清除所有选择')
   if (selectedComponents.value.length > 0) {
     designStore.clearMultiSelection()
   } else if (selectedComponent.value) {
@@ -852,19 +815,15 @@ const handleCanvasClickWithSelection = (event: MouseEvent) => {
 
 // 处理画布鼠标按下（用于多选）
 const handleCanvasMouseDown = (event: MouseEvent) => {
-  console.log('=== 画布鼠标按下 ===')
-  
   // 检查是否点击在组件上或多选区域
   const target = event.target as Element
   const clickedComponent = target.closest('.canvas-component')
   const clickedMultiArea = target.closest('.multi-selection-area')
   
   if (clickedComponent || clickedMultiArea) {
-    console.log('点击在组件或多选区域上，不启动框选')
     return
   }
   
-  console.log('点击在空白区域，尝试启动框选')
   if (startSelection(event)) {
     // 阻止默认行为和事件冒泡
     event.preventDefault()
@@ -881,8 +840,6 @@ const handleCanvasMouseMove = (event: MouseEvent) => {
 
 // 处理画布鼠标抬起
 const handleCanvasMouseUp = (event: MouseEvent) => {
-  console.log('=== 画布鼠标抬起 ===', 'isSelecting:', isSelecting.value)
-  
   if (isSelecting.value) {
     endSelection()
     // 阻止后续的click事件
@@ -893,27 +850,14 @@ const handleCanvasMouseUp = (event: MouseEvent) => {
 
 // 处理组件点击
 const handleComponentClick = (event: MouseEvent, component: any) => {
-  console.log('=== 组件点击事件 ===')
-  console.log('组件ID:', component.id)
-  console.log('组件类型:', component.type)
-  console.log('Ctrl键状态:', event.ctrlKey)
-  console.log('Meta键状态:', event.metaKey)
-  console.log('当前选中组件:', selectedComponent.value?.id)
-  console.log('当前多选组件:', selectedComponents.value)
-  
   // 调用 composable 中的 selectComponent 方法
   selectComponent(component, event)
-  
-  console.log('点击后选中组件:', selectedComponent.value?.id)
-  console.log('点击后多选组件:', selectedComponents.value)
-  console.log('=== 组件点击事件结束 ===')
 }
 
 // 处理组件鼠标按下
 const handleComponentMouseDown = (event: MouseEvent, component: any) => {
   // 如果按住了Ctrl键，不启动拖拽，让点击事件处理选择逻辑
   if (event.ctrlKey || event.metaKey) {
-    console.log('Ctrl+鼠标按下，跳过拖拽逻辑')
     return
   }
   

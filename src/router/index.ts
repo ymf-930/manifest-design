@@ -32,6 +32,14 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/receiving',
+    name: 'Receiving',
+    component: () => import('@/views/receiving/index.vue'),
+    meta: {
+      title: '收货管理'
+    }
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'NotFound',
     redirect: '/design'

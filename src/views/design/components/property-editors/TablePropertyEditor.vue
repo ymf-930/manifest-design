@@ -183,6 +183,11 @@
                 清除选择
               </a-button>
             </a-space>
+            <div class="merge-help">
+              <a-tooltip title="合并后的主单元格会显示浅绿色背景和左侧绿色边框，被合并的单元格会显示灰色虚线边框和'已合并'提示">
+                <InfoCircleOutlined class="help-icon" />
+              </a-tooltip>
+            </div>
           </div>
           
           <!-- 选择信息 -->
@@ -227,29 +232,29 @@
                 <div 
                   class="cell-editor-wrapper"
                   :class="{
-                    'cell-selected': isCellSelected(index, column.dataIndex),
-                    'cell-merged': getCellData(index, column.dataIndex).rowspan > 1 || getCellData(index, column.dataIndex).colspan > 1,
-                    'cell-hidden': isCellHidden(index, column.dataIndex)
+                    'cell-selected': isCellSelected(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0),
+                    'cell-merged': isCellMerged(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0),
+                    'cell-hidden': isCellHidden(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0)
                   }"
-                  @click="handleCellClick(index, column.dataIndex, $event)"
-                  @mousedown="handleCellMouseDown(index, column.dataIndex, $event)"
-                  @mouseenter="handleCellMouseEnter(index, column.dataIndex, $event)"
-                  @mouseup="handleCellMouseUp(index, column.dataIndex, $event)"
+                  @click="handleCellClick(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0, $event)"
+                  @mousedown="handleCellMouseDown(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0, $event)"
+                  @mouseenter="handleCellMouseEnter(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0, $event)"
+                  @mouseup="handleCellMouseUp(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0, $event)"
                 >
                   <!-- 被合并的单元格显示特殊内容 -->
-                  <div v-if="isCellHidden(index, column.dataIndex)" class="merged-cell-indicator">
+                  <div v-if="isCellHidden(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0)" class="merged-cell-indicator">
                     <span class="merged-text">已合并</span>
                   </div>
                   
                   <!-- 正常单元格内容 -->
                   <template v-else>
                     <div class="cell-preview">
-                      <a-tag v-if="getCellData(index, column.dataIndex).type === 'barcode'" color="blue" size="small">条形码</a-tag>
-                      <a-tag v-else-if="getCellData(index, column.dataIndex).type === 'qrcode'" color="green" size="small">二维码</a-tag>
-                      <span v-else class="cell-text">{{ getCellData(index, column.dataIndex).content || '空' }}</span>
-                      <span v-if="getCellData(index, column.dataIndex).rowspan > 1 || getCellData(index, column.dataIndex).colspan > 1" 
+                      <a-tag v-if="getCellDataSafe(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0)?.type === 'barcode'" color="blue" size="small">条形码</a-tag>
+                      <a-tag v-else-if="getCellDataSafe(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0)?.type === 'qrcode'" color="green" size="small">二维码</a-tag>
+                      <span v-else class="cell-text">{{ getCellDataSafe(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0)?.content || '空' }}</span>
+                      <span v-if="isCellMerged(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0)" 
                             class="merge-info">
-                        ({{ getCellData(index, column.dataIndex).rowspan }}×{{ getCellData(index, column.dataIndex).colspan }})
+                        ({{ getCellDataSafe(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0)?.rowspan || 1 }}×{{ getCellDataSafe(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0)?.colspan || 1 }})
                       </span>
                     </div>
                     <a-button 
@@ -287,8 +292,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { PlusOutlined, MinusOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons-vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { PlusOutlined, MinusOutlined, DeleteOutlined, EditOutlined, InfoCircleOutlined, LinkOutlined } from '@ant-design/icons-vue'
 import TableCellEditor from './TableCellEditor.vue'
 
 interface Props {
@@ -367,7 +372,20 @@ const tableColumns = computed(() => {
 const openTableEditor = () => {
   // 深拷贝当前数据到编辑器
   editTableData.value = JSON.parse(JSON.stringify(tableData.value))
+  
+  // 强制刷新表格视图
+  tableKey.value++
+  
+  // 打开编辑器
   showTableEditor.value = true
+  
+  // 在下一帧确保数据已经渲染
+  nextTick(() => {
+    // 再次强制刷新以确保样式应用
+    setTimeout(() => {
+      tableKey.value++
+    }, 100)
+  })
 }
 
 // 关闭表格编辑器
@@ -551,15 +569,53 @@ const openCellEditor = (rowIndex: number, colIndex: number) => {
 // 保存单元格数据
 const saveCellData = (cellData: any) => {
   const { rowIndex, colIndex, ...data } = cellData
+  
+  // 确保数值类型正确
+  if (data.barcodeHeight !== undefined) {
+    data.barcodeHeight = Number(data.barcodeHeight)
+  }
+  if (data.barcodeWidth !== undefined) {
+    data.barcodeWidth = Number(data.barcodeWidth)
+  }
+  if (data.qrcodeSize !== undefined) {
+    data.qrcodeSize = Number(data.qrcodeSize)
+  }
+  if (data.fontSize !== undefined) {
+    data.fontSize = Number(data.fontSize)
+  }
+  
   editTableData.value[rowIndex][colIndex] = data
+  
+  // 同步到组件的tableData
+  tableData.value = JSON.parse(JSON.stringify(editTableData.value))
+  
+  // 通知父组件数据已更新
+  handleUpdate()
 }
 
-// 获取单元格数据
+// 安全获取单元格数据（不创建默认数据）
+const getCellDataSafe = (rowIndex: number, colIndex: number) => {
+  return editTableData.value[rowIndex]?.[colIndex] || null
+}
+
+// 检查单元格是否是合并的主单元格
+const isCellMerged = (rowIndex: number, colIndex: number) => {
+  const cellData = getCellDataSafe(rowIndex, colIndex)
+  if (!cellData) return false
+  
+  const rowspan = cellData.rowspan || 1
+  const colspan = cellData.colspan || 1
+  const isMerged = rowspan > 1 || colspan > 1
+  
+  return isMerged
+}
 const getCellData = (rowIndex: number, colIndex: number) => {
   // 确保数据结构存在
   if (!editTableData.value[rowIndex]) {
     editTableData.value[rowIndex] = []
   }
+  
+  // 如果单元格数据不存在，创建默认数据（但不覆盖已有数据）
   if (!editTableData.value[rowIndex][colIndex]) {
     editTableData.value[rowIndex][colIndex] = {
       content: '',
@@ -572,6 +628,7 @@ const getCellData = (rowIndex: number, colIndex: number) => {
     }
   }
   
+  // 返回现有数据，保持合并信息
   return editTableData.value[rowIndex][colIndex]
 }
 
@@ -640,20 +697,25 @@ const isCellSelected = (row: number, col: number) => {
 const isCellHidden = (row: number, col: number) => {
   // 检查是否有其他单元格合并到这个位置
   for (let r = 0; r < editTableData.value.length; r++) {
-    for (let c = 0; c < editTableData.value[r].length; c++) {
+    for (let c = 0; c < (editTableData.value[r]?.length || 0); c++) {
       // 跳过当前单元格本身
       if (r === row && c === col) continue
       
-      const cellData = getCellData(r, c)
+      const cellData = editTableData.value[r]?.[c]
       
-      // 只有当单元格有合并时才检查
-      if (cellData.rowspan > 1 || cellData.colspan > 1) {
-        // 检查当前位置是否在这个合并单元格的范围内
-        const inRowRange = row >= r && row < r + cellData.rowspan
-        const inColRange = col >= c && col < c + cellData.colspan
+      if (cellData) {
+        const rowspan = cellData.rowspan || 1
+        const colspan = cellData.colspan || 1
         
-        if (inRowRange && inColRange) {
-          return true
+        // 只有当单元格有合并时才检查
+        if (rowspan > 1 || colspan > 1) {
+          // 检查当前位置是否在这个合并单元格的范围内
+          const inRowRange = row >= r && row < r + rowspan
+          const inColRange = col >= c && col < c + colspan
+          
+          if (inRowRange && inColRange) {
+            return true
+          }
         }
       }
     }
@@ -734,8 +796,6 @@ const mergeCells = () => {
   const rowspan = range.endRow - range.startRow + 1
   const colspan = range.endCol - range.startCol + 1
   
-  console.log('合并单元格:', { startRow, startCol, rowspan, colspan })
-  
   // 直接修改editTableData中的数据
   if (!editTableData.value[startRow]) {
     editTableData.value[startRow] = []
@@ -756,9 +816,6 @@ const mergeCells = () => {
   editTableData.value[startRow][startCol].rowspan = rowspan
   editTableData.value[startRow][startCol].colspan = colspan
   
-  console.log('起始单元格数据:', editTableData.value[startRow][startCol])
-  console.log('完整表格数据:', editTableData.value)
-  
   // 清空其他被合并的单元格（保持数据结构，但标记为被合并）
   for (let r = range.startRow; r <= range.endRow; r++) {
     for (let c = range.startCol; c <= range.endCol; c++) {
@@ -776,18 +833,6 @@ const mergeCells = () => {
   // 强制更新视图
   editTableData.value = [...editTableData.value]
   tableKey.value++
-  
-  // 调试：检查哪些单元格应该被隐藏
-  console.log('合并后检查隐藏状态:')
-  for (let r = 0; r < editTableData.value.length; r++) {
-    for (let c = 0; c < editTableData.value[r].length; c++) {
-      const isHidden = isCellHidden(r, c)
-      const cellData = getCellData(r, c)
-      if (isHidden || cellData.rowspan > 1 || cellData.colspan > 1) {
-        console.log(`Cell [${r}, ${c}]: hidden=${isHidden}, rowspan=${cellData.rowspan}, colspan=${cellData.colspan}`)
-      }
-    }
-  }
 }
 
 // 拆分单元格
@@ -826,6 +871,12 @@ watch(() => [props.component.rows, props.component.cols], () => {
     props.component.tableData = generateTableData(props.component.rows, props.component.cols)
   }
 }, { immediate: true })
+
+// 监听编辑数据变化，确保合并状态正确显示
+watch(() => editTableData.value, () => {
+  // 强制刷新表格视图以显示合并状态
+  tableKey.value++
+}, { deep: true })
 </script>
 
 <style lang="less" scoped>
@@ -910,6 +961,7 @@ watch(() => [props.component.rows, props.component.cols], () => {
     .merge-toolbar {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       padding: 8px 12px;
       background: #f8f9fa;
       border-radius: 6px;
@@ -919,6 +971,20 @@ watch(() => [props.component.rows, props.component.cols], () => {
         font-size: 12px;
         font-weight: 500;
         color: @text-color-secondary;
+      }
+      
+      .merge-help {
+        .help-icon {
+          font-size: 16px;
+          cursor: help;
+          color: #1890ff;
+          transition: all 0.2s;
+          
+          &:hover {
+            color: #40a9ff;
+            transform: scale(1.1);
+          }
+        }
       }
     }
     
