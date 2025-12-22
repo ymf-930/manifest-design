@@ -435,7 +435,8 @@ class TemplateManagerService {
             [
               { content: '物料编码', type: 'text', fontSize: 6, textAlign: 'center' },
               { content: '${materialCode}', type: 'text', fontSize: 6, textAlign: 'center', colspan: 2 },
-              { content: '${qrcodeContent}', type: 'qrcode', qrcodeErrorLevel: 'M', qrcodeSize: 30, rowspan: 2 }
+              // 再略微放大二维码尺寸，让其在两行高度内更居中饱满
+              { content: '${qrcodeContent}', type: 'qrcode', qrcodeErrorLevel: 'M', qrcodeSize: 50, rowspan: 2 }
             ],
             // 第二行：供应商标签 + 供应商值（跨2列） + 二维码继续（被rowspan占用）
             [

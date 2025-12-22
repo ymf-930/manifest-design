@@ -390,29 +390,39 @@ export class TemplateToPrintConverter {
       for (let row = 0; row < Math.min(component.rows, component.tableData.length); row++) {
         const rowData = component.tableData[row]
         
-        for (let col = 0; col < Math.min(component.cols, rowData.length); col++) {
-          const cellKey = `${row}-${col}`
+        // 使用智能映射来处理 colspan 和 rowspan
+        let tableCol = 0  // 表格中的实际列位置
+        let dataIndex = 0 // 数据数组中的索引
+        
+        while (tableCol < component.cols && dataIndex < rowData.length) {
+          const cellKey = `${row}-${tableCol}`
           
           // 跳过已处理的合并单元格
           if (processedCells.has(cellKey)) {
+            tableCol++
             continue
           }
           
-          const cellData = rowData[col]
+          const cellData = rowData[dataIndex]
           
           // 处理所有单元格，包括跨行跨列的单元格
           if (cellData && typeof cellData === 'object' && 'content' in cellData) {
             const cellContent = this.replaceVariables(cellData.content, data)
-            if (cellContent.trim()) {
+            console.log(`处理单元格 [${row},${tableCol}]: type=${cellData.type}, content="${cellData.content}" -> "${cellContent}"`)
+            
+            // 对于二维码，即使内容为空也要尝试处理
+            const shouldProcess = cellContent.trim() || cellData.type === 'qrcode'
+            
+            if (shouldProcess) {
               
               // 计算跨行跨列的实际尺寸
               const colspan = cellData.colspan || 1
               const rowspan = cellData.rowspan || 1
               
-              let actualCellWidth = cellWidths[col]
+              let actualCellWidth = cellWidths[tableCol]
               if (colspan > 1) {
-                for (let i = 1; i < colspan && col + i < component.cols; i++) {
-                  actualCellWidth += cellWidths[col + i]
+                for (let i = 1; i < colspan && tableCol + i < component.cols; i++) {
+                  actualCellWidth += cellWidths[tableCol + i]
                 }
               }
               
@@ -420,12 +430,12 @@ export class TemplateToPrintConverter {
               
               // 标记所有被合并的单元格为已处理
               for (let r = row; r < row + rowspan && r < component.rows; r++) {
-                for (let c = col; c < col + colspan && c < component.cols; c++) {
+                for (let c = tableCol; c < tableCol + colspan && c < component.cols; c++) {
                   processedCells.add(`${r}-${c}`)
                 }
               }
               
-              const cellStartX = columnStartX[col]
+              const cellStartX = columnStartX[tableCol]
               const textX = cellStartX + 8 // 8点内边距
               const textY = startY + row * cellHeight + Math.round(actualCellHeight / 3) // 简单的垂直定位
               
@@ -464,8 +474,17 @@ export class TemplateToPrintConverter {
                   commands.push(`TEXT ${textX},${textY},"3",0,${fontSize},${fontSize},"${escapedContent}"\r\n`)
                 }
               }
+              
+              // 跳过被 colspan 占用的列
+              tableCol += colspan
+            } else {
+              console.log(`单元格 [${row},${tableCol}] 内容为空，跳过处理`)
+              tableCol++
             }
+          } else {
+            tableCol++
           }
+          dataIndex++
         }
       }
     }
@@ -577,17 +596,17 @@ export class TemplateToPrintConverter {
    * 生成二维码内容：使用简单的键值对格式，避免JSON转义问题
    */
   private generateQrcodeContent(data: PrintData): string {
-    // 使用简单的键值对格式，避免JSON转义问题
+    // 确保所有字段都有值，避免生成空内容
     const parts = [
-      `MC:${data.materialCode || ''}`,
-      `SC:${data.supplierCode || ''}`,
-      `ON:${data.orderNumber || ''}`,
-      `BN:${data.batchNumber || ''}`,
-      `QTY:${data.quantity || ''}`
+      `MC:${data.materialCode || 'DEFAULT-MAT'}`,
+      `SC:${data.supplierCode || data.supplier || 'DEFAULT-SUP'}`,
+      `ON:${data.orderNumber || 'DEFAULT-ORDER'}`,
+      `BN:${data.batchNumber || 'DEFAULT-BATCH'}`,
+      `QTY:${data.quantity || '1'}`
     ]
     
-    const qrcodeContent = parts.filter(part => part.split(':')[1]).join('|')
-    console.log('生成二维码内容（简化）:', qrcodeContent, '长度:', qrcodeContent.length)
+    const qrcodeContent = parts.join('|')
+    console.log('生成二维码内容（TSC）:', qrcodeContent, '长度:', qrcodeContent.length)
     return qrcodeContent
   }
 

@@ -292,8 +292,9 @@ const renderQrcode = async (canvas: HTMLCanvasElement, cell: any) => {
       // 确保数据类型正确，强制转换为数字
       const qrcodeSize = cell.qrcodeSize ? Number(cell.qrcodeSize) : 60
       
-      canvas.width = qrcodeSize + 20  // 留一些边距
-      canvas.height = qrcodeSize + 20
+      // 设置 canvas 内部像素尺寸为正方形
+      canvas.width = qrcodeSize
+      canvas.height = qrcodeSize
       
       await QRCode.toCanvas(canvas, content, {
         errorCorrectionLevel: cell.qrcodeErrorLevel || 'M',
@@ -304,14 +305,19 @@ const renderQrcode = async (canvas: HTMLCanvasElement, cell: any) => {
           light: '#FFFFFF'
         }
       })
+      
+      // 一些二维码库会根据内容重新调整 canvas.style.width/height（例如变成 132px），
+      // 这里强制把显示尺寸重置为我们配置的 qrcodeSize，避免行高被放大
+      canvas.style.width = `${qrcodeSize}px`
+      canvas.style.height = `${qrcodeSize}px`
     } else {
       console.warn('二维码内容为空或未解析:', content)
       // 如果内容是变量格式，显示占位符
       const ctx = canvas.getContext('2d')
       if (ctx) {
         const qrcodeSize = cell.qrcodeSize ? Number(cell.qrcodeSize) : 60
-        canvas.width = qrcodeSize + 20
-        canvas.height = qrcodeSize + 20
+        canvas.width = qrcodeSize
+        canvas.height = qrcodeSize
         ctx.clearRect(0, 0, canvas.width, canvas.height)
         ctx.fillStyle = '#f0f0f0'
         ctx.fillRect(0, 0, canvas.width, canvas.height)
@@ -327,8 +333,8 @@ const renderQrcode = async (canvas: HTMLCanvasElement, cell: any) => {
     const ctx = canvas.getContext('2d')
     if (ctx) {
       const qrcodeSize = cell.qrcodeSize ? Number(cell.qrcodeSize) : 60
-      canvas.width = qrcodeSize + 20
-      canvas.height = qrcodeSize + 20
+      canvas.width = qrcodeSize
+      canvas.height = qrcodeSize
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       ctx.fillStyle = '#ffe6e6'
       ctx.fillRect(0, 0, canvas.width, canvas.height)
@@ -410,7 +416,7 @@ onMounted(() => {
         align-items: center;
         justify-content: center;
         flex-direction: column;
-        min-height: 6mm; /* 设置最小行高为6mm，确保内容不会太拥挤 */
+        min-height: 4mm; /* 减小最小行高，让表格更紧凑 */
         
         &.text-content {
           white-space: normal;
@@ -443,13 +449,13 @@ onMounted(() => {
         
         &.qrcode-content {
           .qrcode-canvas {
-            width: auto;
-            height: auto;
-            min-width: 40px;
-            min-height: 40px;
+          width: auto;
+          height: auto;
             max-width: 100%;
             max-height: 100%;
             display: block;
+            object-fit: contain; /* 保持宽高比，不拉伸 */
+            aspect-ratio: 1 / 1; /* 强制保持正方形 */
           }
         }
       }

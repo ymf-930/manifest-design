@@ -263,65 +263,82 @@ export class TemplateToImageConverter {
       for (let row = 0; row < Math.min(component.rows, component.tableData.length); row++) {
         const rowData = component.tableData[row]
         
-        for (let col = 0; col < Math.min(component.cols, rowData.length); col++) {
-          const cellKey = `${row}-${col}`
+        // 使用智能映射来处理 colspan 和 rowspan
+        let tableCol = 0  // 表格中的实际列位置
+        let dataIndex = 0 // 数据数组中的索引
+        
+        while (tableCol < component.cols && dataIndex < rowData.length) {
+          const cellKey = `${row}-${tableCol}`
           
           // 跳过已处理的合并单元格
           if (processedCells.has(cellKey)) {
+            tableCol++
             continue
           }
           
-          const cellData = rowData[col]
+          const cellData = rowData[dataIndex]
           
           if (cellData && typeof cellData === 'object' && 'content' in cellData) {
             const cellContent = this.replaceVariables(cellData.content, data)
-            console.log(`处理单元格 [${row},${col}]: type=${cellData.type}, content="${cellData.content}" -> "${cellContent}"`)
+            console.log(`处理单元格 [${row},${tableCol}]: type=${cellData.type}, content="${cellData.content}" -> "${cellContent}"`)
             
-            if (cellContent.trim()) {
+            // 对于二维码，即使内容为空也要尝试渲染（可能是变量未解析）
+            const shouldRender = cellContent.trim() || cellData.type === 'qrcode'
+            
+            if (shouldRender) {
               
-              const cellStartX = columnStartX[col]
+              const cellStartX = columnStartX[tableCol]
               const cellStartY = startY + row * cellHeight
-              const cellWidth = cellWidths[col]
+              const cellWidth = cellWidths[tableCol]
               
               // 计算跨行跨列
               const colspan = cellData.colspan || 1
               const rowspan = cellData.rowspan || 1
               
-              console.log(`单元格 [${row},${col}] 跨度: colspan=${colspan}, rowspan=${rowspan}`)
+              console.log(`单元格 [${row},${tableCol}] 跨度: colspan=${colspan}, rowspan=${rowspan}`)
               
               let actualCellWidth = cellWidth
               if (colspan > 1) {
-                for (let i = 1; i < colspan && col + i < component.cols; i++) {
-                  actualCellWidth += cellWidths[col + i]
+                for (let i = 1; i < colspan && tableCol + i < component.cols; i++) {
+                  actualCellWidth += cellWidths[tableCol + i]
                 }
               }
               
               const actualCellHeight = cellHeight * rowspan
               
-              console.log(`单元格 [${row},${col}] 实际尺寸: ${actualCellWidth} x ${actualCellHeight}`)
+              console.log(`单元格 [${row},${tableCol}] 实际尺寸: ${actualCellWidth} x ${actualCellHeight}`)
               
               // 标记所有被合并的单元格为已处理
               for (let r = row; r < row + rowspan && r < component.rows; r++) {
-                for (let c = col; c < col + colspan && c < component.cols; c++) {
+                for (let c = tableCol; c < tableCol + colspan && c < component.cols; c++) {
                   processedCells.add(`${r}-${c}`)
                 }
               }
               
               if (cellData.type === 'barcode') {
-                console.log(`渲染条形码: [${row},${col}]`)
+                console.log(`渲染条形码: [${row},${tableCol}]`)
                 await this.renderBarcode(cellContent, cellStartX + 4, cellStartY + 4, actualCellWidth - 8, actualCellHeight - 8, cellData)
               } else if (cellData.type === 'qrcode') {
-                console.log(`渲染二维码: [${row},${col}], 内容="${cellContent}"`)
-                await this.renderQRCode(cellContent, cellStartX + 4, cellStartY + 4, Math.min(actualCellWidth - 8, actualCellHeight - 8), cellData)
+                console.log(`渲染二维码: [${row},${tableCol}], 内容="${cellContent}"`)
+                // 对于二维码，使用单元格的较小尺寸作为最大尺寸，确保二维码保持正方形
+                const maxQrSize = Math.min(actualCellWidth - 8, actualCellHeight - 8)
+                await this.renderQRCode(cellContent, cellStartX + 4, cellStartY + 4, maxQrSize, cellData)
               } else {
-                console.log(`渲染文本: [${row},${col}]`)
+                console.log(`渲染文本: [${row},${tableCol}]`)
                 // 文本
                 this.renderCellText(cellContent, cellStartX, cellStartY, actualCellWidth, actualCellHeight, cellData, component)
               }
+              
+              // 跳过被 colspan 占用的列
+              tableCol += colspan
             } else {
-              console.log(`单元格 [${row},${col}] 内容为空，跳过渲染`)
+              console.log(`单元格 [${row},${tableCol}] 内容为空，跳过渲染`)
+              tableCol++
             }
+          } else {
+            tableCol++
           }
+          dataIndex++
         }
       }
     }
@@ -473,22 +490,22 @@ export class TemplateToImageConverter {
   /**
    * 渲染二维码
    */
-  private async renderQRCode(content: string, x: number, y: number, size: number, cellData: any): Promise<void> {
+  private async renderQRCode(content: string, x: number, y: number, maxSize: number, cellData: any): Promise<void> {
     try {
-      console.log(`渲染二维码: 内容="${content}", 位置(${x}, ${y}), 尺寸=${size}`)
+      console.log(`渲染二维码: 内容="${content}", 位置(${x}, ${y}), 最大尺寸=${maxSize}`)
       
-      // 检查内容是否为空
-      if (!content || content.trim() === '') {
-        console.warn('二维码内容为空，显示占位文本')
-        this.renderCellText('二维码', x, y, size, size, { textAlign: 'center' }, {} as TableComponent)
+      // 检查内容是否为空或仍然是变量格式（未解析）
+      if (!content || content.trim() === '' || content.includes('${')) {
+        console.warn('二维码内容为空或未解析，内容:', content)
+        this.renderCellText('二维码', x, y, maxSize, maxSize, { textAlign: 'center' }, {} as TableComponent)
         return
       }
 
-      // 使用模板中定义的尺寸或默认值
-      const customSize = cellData.qrcodeSize ? cellData.qrcodeSize * this.mmToPx / 8 : size
-      const qrSize = Math.min(customSize, size)
+      // 计算二维码的实际尺寸 - 保持正方形
+      const customSize = cellData.qrcodeSize ? cellData.qrcodeSize * this.mmToPx / 8 : 60
+      const qrSize = Math.min(customSize, maxSize) // 使用较小的尺寸确保二维码是正方形
       
-      console.log(`二维码尺寸计算: customSize=${customSize}, qrSize=${qrSize}, cellData.qrcodeSize=${cellData.qrcodeSize}`)
+      console.log(`二维码尺寸计算: customSize=${customSize}, qrSize=${qrSize}, maxSize=${maxSize}`)
       
       const qrDataURL = await QRCode.toDataURL(content, {
         errorCorrectionLevel: cellData.qrcodeErrorLevel || 'M',
@@ -505,16 +522,18 @@ export class TemplateToImageConverter {
       return new Promise<void>((resolve) => {
         const img = new Image()
         img.onload = () => {
-          const drawSize = Math.min(size, img.width, img.height)
-          const drawX = x + (size - drawSize) / 2
-          const drawY = y + (size - drawSize) / 2
+          // 二维码应该保持正方形，使用相同的宽度和高度
+          const drawSize = qrSize
+          // 在单元格中居中显示
+          const drawX = x + (maxSize - drawSize) / 2
+          const drawY = y + (maxSize - drawSize) / 2
           console.log(`绘制二维码: drawSize=${drawSize}, drawX=${drawX}, drawY=${drawY}`)
           this.ctx.drawImage(img, drawX, drawY, drawSize, drawSize)
           resolve()
         }
         img.onerror = () => {
           console.error('二维码图片加载失败')
-          this.renderCellText('二维码错误', x, y, size, size, { textAlign: 'center' }, {} as TableComponent)
+          this.renderCellText('二维码错误', x, y, maxSize, maxSize, { textAlign: 'center' }, {} as TableComponent)
           resolve()
         }
         img.src = qrDataURL
@@ -522,7 +541,7 @@ export class TemplateToImageConverter {
     } catch (error) {
       console.error('二维码生成失败:', error)
       // 失败时显示文本
-      this.renderCellText('二维码错误', x, y, size, size, { textAlign: 'center' }, {} as TableComponent)
+      this.renderCellText('二维码错误', x, y, maxSize, maxSize, { textAlign: 'center' }, {} as TableComponent)
     }
   }
 
@@ -619,15 +638,27 @@ export class TemplateToImageConverter {
    * 生成二维码内容
    */
   private generateQrcodeContent(data: PrintData): string {
+    // 确保所有字段都有值，避免生成空内容
     const qrcodeData = {
-      mc: data.materialCode || '',
-      sc: data.supplierCode || '',
-      on: data.orderNumber || '',
-      bn: data.batchNumber || '',
-      qty: data.quantity || ''
+      mc: data.materialCode || 'DEFAULT-MAT',
+      sc: data.supplierCode || data.supplier || 'DEFAULT-SUP',
+      on: data.orderNumber || 'DEFAULT-ORDER',
+      bn: data.batchNumber || 'DEFAULT-BATCH',
+      qty: data.quantity || '1'
     }
     
-    return JSON.stringify(qrcodeData)
+    // 使用简单的键值对格式，确保内容不为空
+    const parts = [
+      `MC:${qrcodeData.mc}`,
+      `SC:${qrcodeData.sc}`,
+      `ON:${qrcodeData.on}`,
+      `BN:${qrcodeData.bn}`,
+      `QTY:${qrcodeData.qty}`
+    ]
+    
+    const result = parts.join('|')
+    console.log('生成二维码内容:', result)
+    return result
   }
 
   /**
