@@ -601,24 +601,18 @@ export class TemplateToImageConverter {
   }
 
   /**
-   * 生成条码内容
+   * 生成条码内容：简化为只使用物料编码
    */
   private generateBarcodeContent(data: PrintData): string {
-    const parts = [
-      data.materialCode || '',
-      data.supplierCode || '', // 使用supplierCode而不是supplier，避免中文
-      data.orderNumber || '',
-      data.batchNumber || '',
-      data.quantity || ''
-    ]
+    // 简化条码内容：只使用物料编码
+    const materialCode = (data.materialCode || '').toString()
     
     // 过滤掉中文字符，只保留英文数字和基本符号
-    const filteredParts = parts
-      .filter(part => part.toString().trim())
-      .map(part => part.toString().replace(/[\u4e00-\u9fff]/g, '').replace(/[^\w-]/g, ''))
-      .filter(part => part.length > 0)
+    const barcodeContent = materialCode
+      .replace(/[\u4e00-\u9fff]/g, '') // 移除中文字符
+      .replace(/[^\w-]/g, '') // 只保留字母、数字、下划线和横线
     
-    return filteredParts.join('-')
+    return barcodeContent || 'DEFAULT-BARCODE'
   }
 
   /**

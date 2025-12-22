@@ -711,14 +711,8 @@ class BluetoothPrinterService {
    * 生成条码内容
    */
   private generateBarcodeContent(labelData: LabelData): string {
-    // 生成条码内容：物料编码+供应商编号+令号+批次号
-    const parts = [
-      labelData.materialCode || '',
-      labelData.supplierCode || labelData.supplier.substring(0, 6) || '',
-      labelData.orderNumber || '',
-      labelData.batchNumber || ''
-    ]
-    return parts.filter(part => part.length > 0).join('')
+    // 简化条码内容：只使用物料编码
+    return labelData.materialCode || ''
   }
 
   /**

@@ -557,26 +557,16 @@ export class TemplateToPrintConverter {
   }
 
   /**
-   * 生成条码内容：物料编号+供应商编号+令号+批次号+数量
+   * 生成条码内容：简化为只使用物料编码
    */
   private generateBarcodeContent(data: PrintData): string {
-    const parts = [
-      data.materialCode || '',      // 物料编号
-      data.supplierCode || '',      // 供应商编号  
-      data.orderNumber || '',       // 令号
-      data.batchNumber || '',       // 批次号
-      data.quantity || ''           // 数量
-    ]
-    
-    // 过滤空值并用分隔符连接
-    let barcodeContent = parts.filter(part => part.toString().trim()).join('-')
+    // 简化条码内容：只使用物料编码
+    const materialCode = (data.materialCode || '').toString()
     
     // 过滤条形码内容，移除中文字符，只保留ASCII字符
-    barcodeContent = barcodeContent
+    const barcodeContent = materialCode
       .replace(/[\u4e00-\u9fff]/g, '') // 移除中文字符
       .replace(/[^\x20-\x7E]/g, '') // 只保留ASCII可打印字符
-      .replace(/[-]{2,}/g, '-') // 合并多个连续的横线
-      .replace(/^-+|-+$/g, '') // 移除开头和结尾的横线
       .substring(0, 50) // 限制长度
     
     console.log('生成条码内容:', barcodeContent)

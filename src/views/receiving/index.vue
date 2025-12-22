@@ -288,7 +288,7 @@
       <div class="preview-modal-content">
         <div class="preview-info">
           <a-tag color="blue">
-            {{ printForm.printMode === 'image' ? '图片方式' : '指令方式' }}
+            预览模式
           </a-tag>
           <span style="margin-left: 8px;">
             {{ selectedTemplate?.name || '未选择模板' }}
@@ -704,17 +704,10 @@ const generatePreview = async () => {
       color: printForm.color || '黑色'
     }
 
-    if (printForm.printMode === 'image') {
-      // 图片方式预览
-      const imageUrl = await bluetoothPrinter.previewTemplateAsImage(selectedTemplate.value, labelData)
-      previewImageUrl.value = imageUrl
-      message.success('图片预览生成成功')
-    } else {
-      // 指令方式预览（暂时也用图片方式显示）
-      const imageUrl = await bluetoothPrinter.previewTemplateAsImage(selectedTemplate.value, labelData)
-      previewImageUrl.value = imageUrl
-      message.success('指令预览生成成功（以图片形式显示）')
-    }
+    // 预览统一使用图片方式显示
+    const imageUrl = await bluetoothPrinter.previewTemplateAsImage(selectedTemplate.value, labelData)
+    previewImageUrl.value = imageUrl
+    message.success('预览生成成功')
   } catch (error) {
     console.error('预览生成失败:', error)
     message.error('预览生成失败: ' + (error as Error).message)
