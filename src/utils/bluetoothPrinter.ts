@@ -27,6 +27,31 @@ class BluetoothPrinterService {
   private device: BluetoothDevice | null = null
   private characteristic: BluetoothRemoteGATTCharacteristic | null = null
   private connected = false
+  private readonly STORAGE_KEY = 'bluetooth_printer_config'
+
+  // 存储的打印机配置
+  private savedPrinterConfig: {
+    deviceId: string
+    deviceName: string
+    serviceUUID: string
+    characteristicUUID: string
+    lastConnected: number
+  } | null = null
+
+  /**
+   * 初始化服务 - 加载保存的配置
+   */
+  async initialize(): Promise<void> {
+    try {
+      const saved = localStorage.getItem(this.STORAGE_KEY)
+      if (saved) {
+        this.savedPrinterConfig = JSON.parse(saved)
+        console.log('已加载保存的打印机配置:', this.savedPrinterConfig?.deviceName)
+      }
+    } catch (error) {
+      console.error('加载打印机配置失败:', error)
+    }
+  }
 
   /**
    * 检查浏览器是否支持Web Bluetooth API
@@ -116,6 +141,13 @@ class BluetoothPrinterService {
 
       if (!this.characteristic) {
         throw new Error('未找到兼容的打印机特征，打印机可能不支持此连接方式')
+      }
+
+      // 保存打印机配置（使用找到的UUID）
+      if (service && this.characteristic) {
+        const usedServiceUUID = (service as any).uuid || '000018f0-0000-1000-8000-00805f9b34fb'
+        const usedCharacteristicUUID = (this.characteristic as any).uuid || '00002af1-0000-1000-8000-00805f9b34fb'
+        this.savePrinterConfig(usedServiceUUID, usedCharacteristicUUID)
       }
 
       // 监听断开连接事件
@@ -256,52 +288,6 @@ class BluetoothPrinterService {
     const fullCommand = commands.join('')
     console.log('生成的TSC指令:', fullCommand)
     return new Uint8Array(GBK.encode(fullCommand))
-  }
-
-  /**
-   * 智能选择打印方式（优先使用指令方式）
-   */
-  async printWithTemplateSmart(template: Template, labelData: LabelData, onProgress?: (progress: number, total: number) => void): Promise<void> {
-    if (!this.connected) {
-      throw new Error('打印机未连接')
-    }
-
-    try {
-      // 检查模板是否适合指令打印
-      if (this.canUseInstructionPrint(template)) {
-        console.log('使用指令方式打印（智能选择）')
-        await this.printWithTemplate(template, labelData, onProgress)
-      } else {
-        console.log('模板包含复杂元素，使用图片方式打印（智能选择）')
-        await this.printWithTemplateAsImage(template, labelData, onProgress)
-      }
-    } catch (error) {
-      console.error('智能打印失败:', error)
-      throw error
-    }
-  }
-
-  /**
-   * 检查模板是否可以使用指令打印
-   */
-  private canUseInstructionPrint(template: Template): boolean {
-    // 检查是否包含不支持指令打印的复杂元素
-    const hasComplexElements = template.components.some(component => {
-      // 目前所有组件类型都支持指令打印
-      // 如果将来有不支持的类型（如图片、复杂图形等），在这里添加判断
-      if (component.type === 'image') {
-        return true // 图片组件需要使用图片方式
-      }
-      
-      // 检查是否有复杂样式（如渐变、阴影等）
-      if ((component as any).hasGradient || (component as any).hasShadow) {
-        return true
-      }
-      
-      return false
-    })
-    
-    return !hasComplexElements
   }
 
   /**
@@ -512,197 +498,6 @@ class BluetoothPrinterService {
     }
   }
 
-  /**
-   * 打印测试页
-   */
-  async printTestPage(width: number = 70, height: number = 50): Promise<void> {
-    if (!this.connected) {
-      throw new Error('打印机未连接')
-    }
-
-    try {
-      // 生成动态尺寸的测试指令
-      const testCommands = [
-        `SIZE ${width} mm,${height} mm\r\n`,
-        'GAP 2 mm,0 mm\r\n',
-        'CLS\r\n',
-        'DIRECTION 0\r\n',
-        'SPEED 4\r\n',
-        'DENSITY 10\r\n',
-        'REFERENCE 0,0\r\n',
-        'TEXT 50,50,"3",0,1,1,"TEST"\r\n',
-        'PRINT 1\r\n'
-      ]
-      
-      const testCommand = testCommands.join('')
-      console.log('测试打印指令:', testCommand)
-      
-      // 使用GBK编码
-      const testData = new Uint8Array(GBK.encode(testCommand))
-      await this.sendPrintData(testData)
-      console.log('测试页打印完成')
-    } catch (error) {
-      console.error('打印测试页失败:', error)
-      throw error
-    }
-  }
-
-  /**
-   * 打印单元格合并测试表格（直接TSC指令）
-   */
-  async printMergeTableTest(): Promise<void> {
-    if (!this.connected) {
-      throw new Error('打印机未连接')
-    }
-
-    try {
-      console.log('开始生成单元格合并测试指令...')
-      
-      // 75mm×50mm标签的TSC指令
-      const commands: string[] = []
-      
-      // 基本设置
-      commands.push('SIZE 75 mm,50 mm\r\n')
-      commands.push('GAP 2 mm,0 mm\r\n')
-      commands.push('CLS\r\n')
-      commands.push('DIRECTION 0\r\n')
-      commands.push('SPEED 4\r\n')
-      commands.push('DENSITY 10\r\n')
-      commands.push('REFERENCE 0,0\r\n')
-      
-      // 计算表格参数（基于75mm×50mm，使用更保守的设置确保右边框显示）
-      const margin = 24   // 3mm边距 = 24点，进一步增加边距
-      const startX = margin  // 左边距3mm
-      const startY = margin  // 上边距3mm
-      const tableWidth = 75 * 8 - 2 * margin   // (75mm - 6mm边距) × 8点/mm = 552点
-      const tableHeight = 50 * 8 - 2 * margin  // (50mm - 6mm边距) × 8点/mm = 352点
-      const rowHeight = Math.floor(tableHeight / 5) // 5行，每行约70点
-      const colWidth = Math.floor(tableWidth / 4)   // 4列，每列约138点
-      
-      console.log(`表格参数: 起始(${startX},${startY}), 尺寸${tableWidth}×${tableHeight}`)
-      console.log(`行高: ${rowHeight}点, 列宽: ${colWidth}点`)
-      console.log(`四周边距: ${margin}点 (3mm)`)
-      console.log(`表格右边界: ${startX + tableWidth}点 (标签宽度=${75 * 8}点)`)
-      console.log(`表格下边界: ${startY + tableHeight}点 (标签高度=${50 * 8}点)`)
-      
-      // 分别绘制四条外框线，而不是使用BOX指令
-      const endX = startX + tableWidth
-      const endY = startY + tableHeight
-      
-      // 上边框
-      commands.push(`BAR ${startX},${startY},${tableWidth},2\r\n`)
-      // 下边框
-      commands.push(`BAR ${startX},${endY},${tableWidth},2\r\n`)
-      // 左边框
-      commands.push(`BAR ${startX},${startY},2,${tableHeight}\r\n`)
-      // 右边框
-      commands.push(`BAR ${endX - 2},${startY},2,${tableHeight}\r\n`)
-      
-      console.log(`外框线坐标: 上(${startX},${startY}), 下(${startX},${endY}), 左(${startX},${startY}), 右(${endX - 2},${startY})`)
-      
-      // 根据图片精确绘制分隔线
-      
-      // === 水平分隔线（行分隔线）===
-      // 第1行和第2行之间：完整的线
-      const row1Bottom = startY + rowHeight
-      commands.push(`BAR ${startX},${row1Bottom},${tableWidth},1\r\n`)
-      
-      // 第2行和第3行之间：完整的线
-      const row2Bottom = startY + 2 * rowHeight
-      commands.push(`BAR ${startX},${row2Bottom},${tableWidth},1\r\n`)
-      
-      // 第3行和第4行之间：完整的线
-      const row3Bottom = startY + 3 * rowHeight
-      commands.push(`BAR ${startX},${row3Bottom},${tableWidth},1\r\n`)
-      
-      // 第4行和第5行之间：完整的线
-      const row4Bottom = startY + 4 * rowHeight
-      commands.push(`BAR ${startX},${row4Bottom},${tableWidth},1\r\n`)
-      
-      // === 垂直分隔线（列分隔线）===
-      // 第1列和第2列之间：完整的线（所有行都需要）
-      const col1Right = startX + colWidth
-      commands.push(`BAR ${col1Right},${startY},1,${tableHeight}\r\n`)
-      
-      // 第2列和第3列之间：只画第3行的部分（第1-2行合并，第4-5行合并）
-      const col2Right = startX + 2 * colWidth
-      commands.push(`BAR ${col2Right},${row2Bottom},1,${rowHeight}\r\n`)
-      
-      // 第3列和第4列之间：画第1-3行的部分（第1-2行右侧有竖线，第3行有竖线，第4-5行合并无竖线）
-      const col3Right = startX + 3 * colWidth
-      commands.push(`BAR ${col3Right},${startY},1,${3 * rowHeight}\r\n`)
-      
-      // 添加文本内容
-      const textOffsetX = 8  // 文本左边距
-      const textOffsetY = Math.floor(rowHeight / 2) - 8 // 垂直居中
-      
-      // 第1行左：标签1
-      const row1TextY = startY + textOffsetY
-      commands.push(`TEXT ${startX + textOffsetX},${row1TextY},"TSS24.BF2",0,1,1,"物料编码"\r\n`)
-      
-      // 第1行中：值1（跨2列，居中）
-      const row1ValueX = startX + colWidth + colWidth - 40
-      commands.push(`TEXT ${row1ValueX},${row1TextY},"TSS24.BF2",0,1,1,"MT12345678"\r\n`)
-      
-      // 第1行右：状态（跨2行，垂直居中）
-      const statusX = startX + 3 * colWidth + textOffsetX
-      const statusY = startY + rowHeight / 2 - 8
-      commands.push(`TEXT ${statusX},${statusY},"TSS24.BF2",0,1,1,"正常"\r\n`)
-      
-      // 第2行左：标签2
-      const row2TextY = startY + rowHeight + textOffsetY
-      commands.push(`TEXT ${startX + textOffsetX},${row2TextY},"TSS24.BF2",0,1,1,"供应商"\r\n`)
-      
-      // 第2行中：值2（跨2列，居中）
-      const row2ValueX = startX + colWidth + colWidth - 60
-      commands.push(`TEXT ${row2ValueX},${row2TextY},"TSS24.BF2",0,1,1,"测试供应商"\r\n`)
-      
-      // 第3行：4个独立单元格
-      const row3TextY = startY + 2 * rowHeight + textOffsetY
-      commands.push(`TEXT ${startX + textOffsetX},${row3TextY},"TSS24.BF2",0,1,1,"令号"\r\n`)
-      commands.push(`TEXT ${startX + colWidth + textOffsetX},${row3TextY},"TSS24.BF2",0,1,1,"PO123"\r\n`)
-      commands.push(`TEXT ${startX + 2 * colWidth + textOffsetX},${row3TextY},"TSS24.BF2",0,1,1,"批次"\r\n`)
-      commands.push(`TEXT ${startX + 3 * colWidth + textOffsetX},${row3TextY},"TSS24.BF2",0,1,1,"B001"\r\n`)
-      
-      // 第4行左：标签3
-      const row4TextY = startY + 3 * rowHeight + textOffsetY
-      commands.push(`TEXT ${startX + textOffsetX},${row4TextY},"TSS24.BF2",0,1,1,"数量"\r\n`)
-      
-      // 第4行中：值3（跨3列，居中）
-      const row4ValueX = startX + colWidth + colWidth
-      commands.push(`TEXT ${row4ValueX},${row4TextY},"TSS24.BF2",0,1,1,"100个"\r\n`)
-      
-      // 第5行左：标签4
-      const row5TextY = startY + 4 * rowHeight + textOffsetY
-      commands.push(`TEXT ${startX + textOffsetX},${row5TextY},"TSS24.BF2",0,1,1,"备注"\r\n`)
-      
-      // 第5行中：值4（跨3列，居中）
-      const row5ValueX = startX + colWidth + colWidth - 60
-      commands.push(`TEXT ${row5ValueX},${row5TextY},"TSS24.BF2",0,1,1,"合并测试成功"\r\n`)
-      
-      // 打印指令
-      commands.push('PRINT 1,1\r\n')
-      
-      const commandString = commands.join('')
-      console.log('单元格合并测试指令生成完成')
-      console.log('指令总长度:', commandString.length, '字符')
-      console.log('合并效果说明:')
-      console.log('- 第1行: 物料编码值跨2列，状态跨2行')
-      console.log('- 第2行: 供应商值跨2列，状态继续')
-      console.log('- 第3行: 正常4列')
-      console.log('- 第4行: 数量值跨3列')
-      console.log('- 第5行: 备注值跨3列')
-      
-      // 使用GBK编码发送
-      const testData = new Uint8Array(GBK.encode(commandString))
-      await this.sendPrintData(testData)
-      console.log('单元格合并测试打印完成')
-    } catch (error) {
-      console.error('单元���合并测试打印失败:', error)
-      throw error
-    }
-  }
-
   get isConnected(): boolean {
     return this.connected && this.device?.gatt?.connected === true
   }
@@ -729,6 +524,123 @@ class BluetoothPrinterService {
       unit: labelData.unit || '个'
     }
     return JSON.stringify(qrData)
+  }
+
+  /**
+   * 获取保存的打印机信息
+   */
+  getSavedPrinterInfo(): { deviceName: string; lastConnected: Date } | null {
+    if (!this.savedPrinterConfig) {
+      return null
+    }
+    return {
+      deviceName: this.savedPrinterConfig.deviceName,
+      lastConnected: new Date(this.savedPrinterConfig.lastConnected)
+    }
+  }
+
+  /**
+   * 清除保存的打印机配置
+   */
+  clearSavedConfig(): void {
+    this.savedPrinterConfig = null
+    localStorage.removeItem(this.STORAGE_KEY)
+    console.log('已清除保存的打印机配置')
+  }
+
+  /**
+   * 自动连接已保存的打印机
+   */
+  async autoConnect(): Promise<boolean> {
+    if (!this.savedPrinterConfig) {
+      console.log('没有保存的打印机配置，无法自动连接')
+      return false
+    }
+
+    try {
+      this.checkSupport()
+      
+      // 检查浏览器是否支持getDevices
+      if (!(navigator.bluetooth as any).getDevices) {
+        console.log('浏览器不支持自动连接功能')
+        return false
+      }
+
+      console.log('尝试自动连接打印机:', this.savedPrinterConfig.deviceName)
+
+      // 获取已配对的设备
+      const devices = await (navigator.bluetooth as any).getDevices()
+      const savedDevice = devices.find((device: BluetoothDevice) => device.id === this.savedPrinterConfig!.deviceId)
+
+      if (!savedDevice) {
+        console.log('未找到已配对的设备')
+        return false
+      }
+
+      this.device = savedDevice
+      console.log(`找到已配对设备: ${this.device?.name || '未知设备'}`)
+
+      // 连接到设备
+      if (this.device?.gatt && !this.device.gatt.connected) {
+        await this.device.gatt.connect()
+      }
+
+      // 获取服务和特征
+      if (this.device?.gatt && this.savedPrinterConfig) {
+        const service = await this.device.gatt.getPrimaryService(this.savedPrinterConfig.serviceUUID)
+        if (service) {
+          this.characteristic = await service.getCharacteristic(this.savedPrinterConfig.characteristicUUID)
+        }
+      }
+
+      // 监听断开连接事件
+      if (this.device) {
+        this.device.addEventListener('gattserverdisconnected', this.onDisconnected.bind(this))
+      }
+
+      this.connected = true
+      console.log('自动连接成功')
+      return true
+    } catch (error) {
+      console.error('自动连接失败:', error)
+      return false
+    }
+  }
+
+  /**
+   * 获取支持的自动连接方法
+   */
+  getAutoConnectMethods(): string[] {
+    const methods: string[] = []
+    
+    if (navigator.bluetooth) {
+      if ((navigator.bluetooth as any).getDevices) {
+        methods.push('getDevices')
+      }
+      if (typeof navigator.bluetooth.requestDevice === 'function') {
+        methods.push('requestDevice')
+      }
+    }
+    
+    return methods
+  }
+
+  /**
+   * 保存打印机配置
+   */
+  private savePrinterConfig(serviceUUID: string, characteristicUUID: string): void {
+    if (!this.device) return
+
+    this.savedPrinterConfig = {
+      deviceId: this.device.id,
+      deviceName: this.device.name || '未知设备',
+      serviceUUID,
+      characteristicUUID,
+      lastConnected: Date.now()
+    }
+
+    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.savedPrinterConfig))
+    console.log('已保存打印机配置')
   }
 }
 

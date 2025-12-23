@@ -4,7 +4,8 @@
       <a-select
         v-model:value="selectedTemplateId"
         placeholder="请选择标签模板"
-        style="width: calc(100% - 120px)"
+        style="flex: 1"
+        size="default"
         @change="handleTemplateChange"
       >
         <a-select-option value="">不使用模板（简单打印）</a-select-option>
@@ -19,24 +20,15 @@
           </span>
         </a-select-option>
       </a-select>
-      <a-space
-        size="small"
-        style="
-          width: 120px;
-          display: inline-flex;
-          justify-content: flex-end;
-          align-items: center;
-          padding-left: 8px;
-        "
-      >
-        <a-button size="small" @click="refreshTemplates" title="刷新模板列表">
+      <div class="template-actions">
+        <a-button size="default" @click="refreshTemplates" title="刷新模板列表">
           <template #icon><ReloadOutlined /></template>
         </a-button>
-        <a-button size="small" @click="openDesigner" title="打开设计器" v-if="showActions">
+        <a-button size="default" @click="openDesigner" title="打开设计器" v-if="showActions">
           <template #icon><EditOutlined /></template>
         </a-button>
         <a-dropdown v-if="showActions">
-          <a-button size="small" title="更多操作">
+          <a-button size="default" title="更多操作">
             <template #icon><SettingOutlined /></template>
           </a-button>
           <template #overlay>
@@ -61,7 +53,7 @@
             </a-menu>
           </template>
         </a-dropdown>
-      </a-space>
+      </div>
     </a-input-group>
   </div>
 </template>
@@ -318,3 +310,61 @@ onMounted(() => {
   }
 })
 </script>
+
+<style scoped lang="less">
+.template-selector {
+  .ant-input-group {
+    display: flex;
+    align-items: center;
+    
+    .ant-select {
+      flex: 1;
+      min-width: 0;
+    }
+    
+    .template-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 8px;
+      background: #fafafa;
+      border: 1px solid #d9d9d9;
+      border-left: none;
+      border-radius: 0 6px 6px 0;
+      
+      .ant-btn {
+        border: none;
+        background: transparent;
+        box-shadow: none;
+        color: #666;
+        
+        &:hover {
+          color: #1890ff;
+          background: rgba(24, 144, 255, 0.1);
+        }
+        
+        &:focus {
+          color: #1890ff;
+          background: rgba(24, 144, 255, 0.1);
+        }
+      }
+    }
+  }
+}
+
+// 响应式优化
+@media (max-width: 768px) {
+  .template-selector {
+    .ant-input-group {
+      .template-actions {
+        padding: 0 6px;
+        gap: 2px;
+        
+        .ant-btn {
+          padding: 4px 6px;
+        }
+      }
+    }
+  }
+}
+</style>

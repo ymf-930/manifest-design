@@ -169,88 +169,138 @@
             <!-- 打印机连接 -->
             <a-form-item label="打印机">
               <div class="printer-config">
-                <a-select
-                  v-model:value="printForm.printer"
-                  placeholder="选择打印机"
-                  :options="printerOptions"
-                  style="width: 240px;"
-                />
-                <a-tag :color="printerConnected ? 'success' : 'error'" class="connection-status">
-                  {{ printerConnected ? '已连接' : '未连接' }}
-                </a-tag>
-                <div class="printer-actions">
-                  <a-button
-                    :loading="connecting"
-                    @click="connectPrinter"
-                    :type="printerConnected ? 'default' : 'primary'"
-                  >
-                    {{ printerConnected ? '断开连接' : '连接打印机' }}
-                  </a-button>
-                  <a-button
-                    :disabled="!printerConnected"
-                    @click="printTest"
-                  >
-                    测试打印
-                  </a-button>
-                  <a-button
-                    :disabled="!printerConnected"
-                    @click="printMergeTableTest"
-                    type="dashed"
-                  >
-                    合并表格测试
-                  </a-button>
+                <!-- 打印机选择和连接区域 -->
+                <div class="printer-main-row">
+                  <div class="printer-selector">
+                    <a-select
+                      v-model:value="printForm.printer"
+                      placeholder="选择打印机"
+                      :options="printerOptions"
+                      style="width: 280px;"
+                    />
+                  </div>
+                  
+                  <div class="printer-connection">
+                    <a-button
+                      :loading="connecting || autoConnecting"
+                      @click="connectPrinter"
+                      :type="printerConnected ? 'default' : 'primary'"
+                      size="middle"
+                    >
+                      {{ printerConnected ? '断开连接' : '连接打印机' }}
+                    </a-button>
+                    
+                    <a-button
+                      v-if="savedPrinterInfo && !printerConnected && bluetoothPrinter.getAutoConnectMethods().length > 0"
+                      :loading="autoConnecting"
+                      @click="autoConnectPrinter"
+                      type="dashed"
+                      size="middle"
+                    >
+                      自动连接
+                    </a-button>
+                  </div>
+                </div>
+                
+                <!-- 状态信息和设置区域 -->
+                <div class="printer-status-row">
+                  <div class="printer-status-info">
+                    <a-tag 
+                      :color="printerConnected ? 'success' : (autoConnecting ? 'processing' : 'error')" 
+                      class="connection-status"
+                    >
+                      <template #icon>
+                        <span class="status-dot"></span>
+                      </template>
+                      {{ autoConnecting ? '自动连接中...' : (printerConnected ? '已连接' : '未连接') }}
+                    </a-tag>
+                    
+                    <div v-if="savedPrinterInfo" class="saved-printer-info">
+                      <a-tooltip :title="`上次连接: ${savedPrinterInfo.lastConnected.toLocaleString()}`">
+                        <span class="saved-device">
+                          <span class="device-icon">📱</span>
+                          {{ savedPrinterInfo.deviceName }}
+                        </span>
+                      </a-tooltip>
+                    </div>
+                  </div>
+                  
+                  <div class="printer-tools">
+                    <a-dropdown v-if="savedPrinterInfo" placement="bottomRight">
+                      <a-button type="text" size="small" class="settings-btn">
+                        <template #icon>
+                          <SettingOutlined />
+                        </template>
+                      </a-button>
+                      <template #overlay>
+                        <a-menu>
+                          <a-menu-item key="clear" @click="clearSavedPrinter">
+                            <span style="color: #ff4d4f;">清除保存的配置</span>
+                          </a-menu-item>
+                        </a-menu>
+                      </template>
+                    </a-dropdown>
+                  </div>
                 </div>
               </div>
             </a-form-item>
 
-            <!-- 模板选择 -->
-            <a-form-item label="模板选择">
-              <TemplateSelector
-                v-model="printForm.templateId"
-                category="receiving"
-                @template-change="handleTemplateChange"
-                style="width: 400px;"
-              />
-            </a-form-item>
+            <!-- 模板和打印配置 - 两行网格布局 -->
+            <!-- 第一行：模板选择和预览 -->
+            <a-row :gutter="24">
+              <a-col :span="12">
+                <a-form-item label="模板选择" :label-col="{ span: 6 }" :wrapper-col="{ span: 18 }">
+                  <TemplateSelector
+                    v-model="printForm.templateId"
+                    category="receiving"
+                    @template-change="handleTemplateChange"
+                  />
+                </a-form-item>
+              </a-col>
+              <a-col :span="12">
+                <a-form-item label="预览操作" :label-col="{ span: 6 }" :wrapper-col="{ span: 18 }">
+                  <a-space>
+                    <a-button 
+                      :disabled="!selectedTemplate || !printForm.materialCode"
+                      @click="generatePreview"
+                      type="primary"
+                      ghost
+                    >
+                      生成预览
+                    </a-button>
+                    <a-button 
+                      :disabled="!previewImageUrl"
+                      @click="downloadPreview"
+                    >
+                      下载
+                    </a-button>
+                  </a-space>
+                </a-form-item>
+              </a-col>
+            </a-row>
 
-            <!-- 打印方式 -->
-            <a-form-item label="打印方式">
-              <a-radio-group v-model:value="printForm.printMode" @change="handlePrintModeChange">
-                <a-radio-button value="command">指令方式</a-radio-button>
-                <a-radio-button value="image">图片方式</a-radio-button>
-              </a-radio-group>
-            </a-form-item>
-
-            <!-- 标签个数 -->
-            <a-form-item label="标签个数">
-              <a-input-number
-                v-model:value="printForm.labelCount"
-                :min="1"
-                :max="100"
-                placeholder="1"
-                style="width: 120px;"
-              />
-            </a-form-item>
-
-            <!-- 预览操作 -->
-            <a-form-item label="预览操作">
-              <a-space>
-                <a-button 
-                  :disabled="!selectedTemplate || !printForm.materialCode"
-                  @click="generatePreview"
-                  type="primary"
-                  ghost
-                >
-                  生成预览
-                </a-button>
-                <a-button 
-                  :disabled="!previewImageUrl"
-                  @click="downloadPreview"
-                >
-                  下载预览
-                </a-button>
-              </a-space>
-            </a-form-item>
+            <!-- 第二行：打印方式和数量 -->
+            <a-row :gutter="24">
+              <a-col :span="12">
+                <a-form-item label="打印方式" :label-col="{ span: 6 }" :wrapper-col="{ span: 18 }">
+                  <a-radio-group v-model:value="printForm.printMode" @change="handlePrintModeChange">
+                    <a-radio-button value="command">指令方式</a-radio-button>
+                    <a-radio-button value="image">图片方式</a-radio-button>
+                  </a-radio-group>
+                </a-form-item>
+              </a-col>
+              <a-col :span="12">
+                <a-form-item label="打印数量" :label-col="{ span: 6 }" :wrapper-col="{ span: 18 }">
+                  <a-input-number
+                    v-model:value="printForm.labelCount"
+                    :min="1"
+                    :max="100"
+                    placeholder="1"
+                    style="width: 120px;"
+                  />
+                </a-form-item>
+              </a-col>
+            </a-row>
           </a-form>
         </div>
 
@@ -403,7 +453,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { message } from 'ant-design-vue'
-import { PlusOutlined } from '@ant-design/icons-vue'
+import { PlusOutlined, SettingOutlined } from '@ant-design/icons-vue'
 import type { TableColumnsType } from 'ant-design-vue'
 import { bluetoothPrinter, type LabelData } from '@/utils/bluetoothPrinter'
 import type { Template } from '@/types'
@@ -449,6 +499,8 @@ const editDialogVisible = ref(false)
 const editingRecord = ref<ReceivingRecord | null>(null)
 const printerConnected = ref(false)
 const connecting = ref(false)
+const autoConnecting = ref(false)  // 自动连接状态
+const savedPrinterInfo = ref<{ deviceName: string; lastConnected: Date } | null>(null)  // 已保存的打印机信息
 const printing = ref(false)
 const printProgress = ref(0)
 const printTotal = ref(0)
@@ -598,6 +650,8 @@ const connectPrinter = async () => {
       await bluetoothPrinter.connect()
       printerConnected.value = true
       message.success('连接成功')
+      // 更新保存的打印机信息
+      updateSavedPrinterInfo()
     }
   } catch (error) {
     const errorMessage = (error as Error).message
@@ -611,6 +665,48 @@ const connectPrinter = async () => {
   } finally {
     connecting.value = false
   }
+}
+
+// 自动连接已保存的打印机
+const autoConnectPrinter = async () => {
+  autoConnecting.value = true
+  try {
+    const success = await bluetoothPrinter.autoConnect()
+    if (success) {
+      printerConnected.value = true
+      message.success('自动连接成功')
+      updateSavedPrinterInfo()
+    } else {
+      console.log('自动连接失败，需要手动连接')
+      // 不显示错误消息，因为这是正常情况
+    }
+  } catch (error) {
+    console.error('自动连接失败:', error)
+    const errorMessage = (error as Error).message
+    if (errorMessage.includes('getDevices')) {
+      console.log('浏览器不支持自动连接功能，请手动连接')
+    }
+  } finally {
+    autoConnecting.value = false
+  }
+}
+
+// 更新保存的打印机信息
+const updateSavedPrinterInfo = () => {
+  savedPrinterInfo.value = bluetoothPrinter.getSavedPrinterInfo()
+}
+
+// 清除保存的打印机配置
+const clearSavedPrinter = () => {
+  bluetoothPrinter.clearSavedConfig()
+  savedPrinterInfo.value = null
+  message.success('已清除保存的打印机配置')
+}
+
+// 检查打印机连接状态
+const checkPrinterStatus = () => {
+  printerConnected.value = bluetoothPrinter.isConnected
+  updateSavedPrinterInfo()
 }
 
 // 打印方法
@@ -739,35 +835,6 @@ const downloadPreview = () => {
 // 模板变化处理
 const handleTemplateChange = (template: Template | null) => {
   selectedTemplate.value = template
-}
-
-// 测试打印
-const printTest = async () => {
-  try {
-    // 使用当前选择的模板尺寸进行测试
-    const width = selectedTemplate.value?.canvasConfig.width || 80
-    const height = selectedTemplate.value?.canvasConfig.height || 50
-    await bluetoothPrinter.printTestPage(width, height)
-    message.success('测试打印成功！请检查打印机是否有输出')
-  } catch (error) {
-    console.error('测试打印失败:', error)
-    message.error('测试打印失败: ' + (error as Error).message)
-  }
-}
-
-// 测试单元格合并表格打印
-const printMergeTableTest = async () => {
-  try {
-    message.info('开始测试单元格合并打印（直接TSC指令，无需模板）...')
-    
-    // 直接调用蓝牙打印服务的合并表格测试方法
-    await bluetoothPrinter.printMergeTableTest()
-    
-    message.success('单元格合并测试打印成功！标签尺寸：75mm×50mm，使用直接TSC指令')
-  } catch (error) {
-    console.error('合并表格测试打印失败:', error)
-    message.error('合并表格测试打印失败: ' + (error as Error).message)
-  }
 }
 
 // 表格操作方法
@@ -930,6 +997,13 @@ const initData = () => {
 
 onMounted(() => {
   initData()
+  // 检查打印机连接状态和保存的配置
+  checkPrinterStatus()
+  
+  // 如果有保存的配置但未连接，且浏览器支持某种自动连接方法，尝试自动连接
+  if (savedPrinterInfo.value && !printerConnected.value && bluetoothPrinter.getAutoConnectMethods().length > 0) {
+    autoConnectPrinter()
+  }
 })
 </script>
 
@@ -1046,29 +1120,176 @@ onMounted(() => {
   
   // 打印配置表单样式
   .print-config-form {
-    .printer-config {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-      
-      .connection-status {
-        font-weight: 500;
-      }
-      
-      .printer-actions {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
-    }
-    
     // 表单项样式优化
     :deep(.ant-form-item) {
       margin-bottom: 20px;
       
       .ant-form-item-label {
         font-weight: 500;
+        
+        > label {
+          font-size: 14px;
+          color: #666;
+        }
+      }
+    }
+    
+    .printer-config {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 16px;
+      background: #fafafa;
+      border-radius: 8px;
+      border: 1px solid #f0f0f0;
+      margin-bottom: 16px;
+      
+      .printer-main-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        
+        .printer-selector {
+          flex: 1;
+          
+          .ant-select {
+            .ant-select-selector {
+              border-radius: 6px;
+              border: 1px solid #d9d9d9;
+              
+              &:hover {
+                border-color: #40a9ff;
+              }
+            }
+          }
+        }
+        
+        .printer-connection {
+          display: flex;
+          gap: 12px;
+          
+          .ant-btn {
+            height: 36px;
+            border-radius: 6px;
+            font-weight: 500;
+            min-width: 100px;
+            
+            &.ant-btn-primary {
+              background: #1890ff;
+              border-color: #1890ff;
+              box-shadow: 0 2px 4px rgba(24, 144, 255, 0.2);
+              
+              &:hover {
+                background: #40a9ff;
+                border-color: #40a9ff;
+                box-shadow: 0 4px 8px rgba(24, 144, 255, 0.3);
+              }
+            }
+            
+            &.ant-btn-dashed {
+              border-style: dashed;
+              border-color: #1890ff;
+              color: #1890ff;
+              
+              &:hover {
+                border-color: #40a9ff;
+                color: #40a9ff;
+                background: rgba(24, 144, 255, 0.05);
+              }
+            }
+          }
+        }
+      }
+      
+      .printer-status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 12px;
+        border-top: 1px solid #f0f0f0;
+        
+        .printer-status-info {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          
+          .connection-status {
+            font-weight: 500;
+            padding: 4px 12px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            
+            .status-dot {
+              width: 6px;
+              height: 6px;
+              border-radius: 50%;
+              background: currentColor;
+              opacity: 0.8;
+            }
+          }
+          
+          .saved-printer-info {
+            .saved-device {
+              font-size: 13px;
+              color: #666;
+              background: #fff;
+              padding: 4px 10px;
+              border-radius: 12px;
+              border: 1px solid #e8e8e8;
+              display: flex;
+              align-items: center;
+              gap: 6px;
+              
+              .device-icon {
+                font-size: 12px;
+              }
+              
+              &:hover {
+                border-color: #1890ff;
+                color: #1890ff;
+              }
+            }
+          }
+        }
+        
+        .printer-tools {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          
+          .ant-btn {
+            height: 28px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #666;
+            
+            &:hover {
+              color: #1890ff;
+              background: rgba(24, 144, 255, 0.05);
+            }
+            
+            &:disabled {
+              color: #bfbfbf;
+              
+              &:hover {
+                color: #bfbfbf;
+                background: transparent;
+              }
+            }
+          }
+          
+          .settings-btn {
+            color: #999;
+            
+            &:hover {
+              color: #1890ff;
+              background: rgba(24, 144, 255, 0.05);
+            }
+          }
+        }
       }
     }
     
