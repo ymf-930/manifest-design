@@ -338,7 +338,7 @@
     <a-modal
       v-model:open="previewDialogVisible"
       title="打印预览"
-      width="600px"
+      width="800px"
       :footer="null"
       centered
     >
@@ -1440,7 +1440,8 @@ onMounted(() => {
     
     .preview-modal-image {
       max-width: 100%;
-      max-height: 400px;
+      max-height: 600px;  // 增大最大高度从400px到600px
+      min-height: 300px;  // 添加最小高度确保不会太小
       border: 1px solid #d9d9d9;
       border-radius: 6px;
       background: white;

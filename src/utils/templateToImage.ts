@@ -5,6 +5,14 @@
 
 import type { Component, Template, TableComponent, TextComponent, BarcodeComponent, QrcodeComponent } from '@/types'
 import { layoutTable } from '@/utils/tableLayout'
+import { 
+  CoordinateConverter, 
+  FontSizeConverter, 
+  BarcodeQRSizeConverter, 
+  TableRenderingUnifier,
+  TextRenderingUnifier,
+  RENDERING_CONSTANTS 
+} from '@/utils/renderingUnification'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 
@@ -15,15 +23,15 @@ export interface PrintData {
 export class TemplateToImageConverter {
   private canvas: HTMLCanvasElement
   private ctx: CanvasRenderingContext2D
-  private dpi = 203 // 打印机DPI
-  private mmToPx = this.dpi / 25.4 // 1mm对应的像素数
+  private dpi = RENDERING_CONSTANTS.DPI // 使用统一的DPI
+  // 图片预览使用更大的转换率以确保清晰度和合适的显示大小
+  private mmToPx = 5.0 // 图片预览保持更高的分辨率
   
-  // 标签纸边距设置（单位：mm）- 与打印指令保持一致
-  // 在标签纸上下左右各留2mm边距，避免内容打印到边缘
-  private readonly MARGIN_LEFT = 2    // 左边距 2mm
-  private readonly MARGIN_TOP = 2     // 上边距 2mm
-  private readonly MARGIN_RIGHT = 2   // 右边距 2mm  
-  private readonly MARGIN_BOTTOM = 2  // 下边距 2mm
+  // 使用统一的边距设置
+  private readonly MARGIN_LEFT = RENDERING_CONSTANTS.PRINT_MARGINS.LEFT
+  private readonly MARGIN_TOP = RENDERING_CONSTANTS.PRINT_MARGINS.TOP
+  private readonly MARGIN_RIGHT = RENDERING_CONSTANTS.PRINT_MARGINS.RIGHT
+  private readonly MARGIN_BOTTOM = RENDERING_CONSTANTS.PRINT_MARGINS.BOTTOM
 
   constructor() {
     this.canvas = document.createElement('canvas')
@@ -34,15 +42,14 @@ export class TemplateToImageConverter {
    * 将毫米坐标转换为像素坐标，并添加边距
    */
   private mmToPxWithMargin(mmValue: number, isX: boolean = true): number {
-    const margin = isX ? this.MARGIN_LEFT : this.MARGIN_TOP
-    return (mmValue + margin) * this.mmToPx
+    return CoordinateConverter.canvasToImage(mmValue, isX)
   }
 
   /**
    * 将毫米尺寸转换为像素尺寸（不添加边距）
    */
   private mmToPxSize(mmValue: number): number {
-    return mmValue * this.mmToPx
+    return CoordinateConverter.sizeToImage(mmValue)
   }
 
   /**
@@ -122,16 +129,15 @@ export class TemplateToImageConverter {
     
     this.ctx.save()
     
-    // 设置字体 - 统一字体大小转换逻辑
-    // 设计器中的 fontSize 单位是 mm，转换为像素时保持相对比例
-    // 调整转换系数使字体更小
-    const fontSize = component.fontSize * 3.2 // 从3.78调整为3.2，使字体更小
-    this.ctx.font = `${fontSize}px ${component.fontFamily || 'Arial'}`
-    this.ctx.fillStyle = component.color || '#000000'
-    this.ctx.textAlign = (component.textAlign as CanvasTextAlign) || 'left'
+    // 使用统一的文本渲染参数
+    const renderParams = TextRenderingUnifier.getTextRenderingParams(component, 'image')
+    
+    this.ctx.font = `${renderParams.fontSize}px ${renderParams.fontFamily}`
+    this.ctx.fillStyle = renderParams.color
+    this.ctx.textAlign = (renderParams.textAlign as CanvasTextAlign) || 'left'
     this.ctx.textBaseline = 'top'
     
-    console.log(`图片文本渲染: 设计器${component.fontSize}mm -> 像素${fontSize}px`)
+    console.log(`图片文本渲染: 设计器${component.fontSize}mm -> 像素${renderParams.fontSize}px`)
     
     // 处理旋转
     if (component.rotation) {
@@ -304,15 +310,16 @@ export class TemplateToImageConverter {
   private renderCellText(content: string, x: number, y: number, width: number, height: number, cellData: any, component: TableComponent): void {
     this.ctx.save()
     
-    // 统一字体大小转换逻辑 - 调整转换系数使字体更小
-    const fontSize = (cellData.fontSize || component.fontSize || 8) * 3.2 // 从3.78调整为3.2，使字体更小
-    this.ctx.font = `${fontSize}px ${component.fontFamily || 'Arial'}`
-    this.ctx.fillStyle = cellData.textColor || component.textColor || '#000000'
+    // 使用统一的表格渲染参数
+    const renderParams = TableRenderingUnifier.getCellRenderingParams(cellData, component, 'image')
     
-    console.log(`表格文本渲染: 设计器${cellData.fontSize || component.fontSize || 8}mm -> 像素${fontSize}px`)
+    this.ctx.font = `${renderParams.fontSize}px ${component.fontFamily || 'Arial'}`
+    this.ctx.fillStyle = renderParams.textColor
+    
+    console.log(`表格文本渲染: 设计器${cellData.fontSize || component.fontSize || 8}mm -> 像素${renderParams.fontSize}px`)
     
     // 文本对齐
-    const textAlign = cellData.textAlign || 'left'
+    const textAlign = renderParams.textAlign
     let textX = x + 4 // 默认左对齐，4px内边距
     
     if (textAlign === 'center') {
@@ -330,21 +337,21 @@ export class TemplateToImageConverter {
     
     // 处理长文本换行
     const maxWidth = width - 8 // 减去内边距
-    const lines = this.wrapText(content, maxWidth, fontSize)
+    const lines = this.wrapText(content, maxWidth, renderParams.fontSize)
     
     if (lines.length === 1) {
       // 单行文本：使用 middle 基线，简单居中
       this.ctx.textBaseline = 'middle'
       // 添加小幅向下偏移，补偿视觉居中效果
-      const adjustedY = textY + fontSize * 0.05 // 向下偏移字体大小的5%
+      const adjustedY = textY + renderParams.fontSize * 0.05 // 向下偏移字体大小的5%
       this.ctx.fillText(lines[0], textX, adjustedY)
     } else {
       // 多行文本：使用 top 基线，手动计算垂直居中位置
       this.ctx.textBaseline = 'top'
-      const lineHeight = fontSize * 1.15 // 稍微减小行高系数，让行间距更紧凑
+      const lineHeight = renderParams.fontSize * 1.15 // 稍微减小行高系数，让行间距更紧凑
       const totalTextHeight = lines.length * lineHeight
       // 添加小幅向下偏移，改善视觉居中效果
-      const startY = textY - totalTextHeight / 2 + fontSize * 0.1
+      const startY = textY - totalTextHeight / 2 + renderParams.fontSize * 0.1
       
       lines.forEach((line, index) => {
         this.ctx.fillText(line, textX, startY + index * lineHeight)
@@ -428,9 +435,10 @@ export class TemplateToImageConverter {
       // 创建临时canvas生成条形码
       const barcodeCanvas = document.createElement('canvas')
       
-      // 使用模板中定义的高度或默认值
-      const customHeight = cellData.barcodeHeight ? cellData.barcodeHeight * this.mmToPx / 8 : height * 0.6
-      const barcodeHeight = Math.min(customHeight, height * 0.8)
+      // 使用统一的条形码高度转换
+      const designHeightMm = cellData.barcodeHeight ? cellData.barcodeHeight : height / this.mmToPx
+      const barcodeHeights = BarcodeQRSizeConverter.getBarcodeHeight(designHeightMm, height)
+      const barcodeHeight = Math.min(barcodeHeights.imageHeight, height * 0.8)
       
       JsBarcode(barcodeCanvas, filteredContent, {
         format: cellData.barcodeFormat || 'CODE128',
@@ -469,14 +477,16 @@ export class TemplateToImageConverter {
         return
       }
 
-      // 计算二维码的实际尺寸 - 保持正方形
-      // 在预览中，优先使用单元格可用空间，确保二维码足够大且清晰
-      let customSize = 100 // 增大预览默认尺寸，确保更好的显示效果
-      
-      // 如果模板中设置了 qrcodeSize，将其作为参考，但适当放大以适应预览
+      // 使用统一的二维码尺寸转换
+      let designSizeMm = 15 // 默认尺寸
       if (cellData.qrcodeSize) {
-        customSize = Math.max(cellData.qrcodeSize * 2, 100) // 放大2倍，最小100像素
+        designSizeMm = cellData.qrcodeSize / this.mmToPx // 像素转毫米
+      } else {
+        // 使用单元格的较小边作为参考
+        designSizeMm = Math.min(cellWidth, cellHeight) / this.mmToPx
       }
+      
+      const qrSizes = BarcodeQRSizeConverter.getQRCodeSize(designSizeMm)
       
       // 计算可用空间（留出边距）
       const availableWidth = cellWidth - 8  // 左右各留4像素边距
@@ -484,9 +494,9 @@ export class TemplateToImageConverter {
       const maxAvailableSize = Math.min(availableWidth, availableHeight)
       
       // 最终二维码尺寸
-      const qrSize = Math.min(customSize, maxAvailableSize)
+      const qrSize = Math.min(qrSizes.imageSize, maxAvailableSize)
       
-      console.log(`二维码尺寸计算: customSize=${customSize}, maxAvailableSize=${maxAvailableSize}, qrSize=${qrSize}`)
+      console.log(`二维码尺寸计算: designSizeMm=${designSizeMm}, imageSize=${qrSizes.imageSize}, maxAvailableSize=${maxAvailableSize}, qrSize=${qrSize}`)
       
       const qrDataURL = await QRCode.toDataURL(content, {
         errorCorrectionLevel: cellData.qrcodeErrorLevel || 'M',

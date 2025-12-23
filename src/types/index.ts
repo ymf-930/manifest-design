@@ -83,6 +83,7 @@ export interface TableCellData {
   // 条形码/二维码特殊属性
   barcodeFormat?: string
   barcodeHeight?: number // 条形码高度（点数）
+  barcodeWidth?: number  // 条形码宽度（线条宽度）
   qrcodeErrorLevel?: 'L' | 'M' | 'Q' | 'H'
   qrcodeSize?: number // 二维码尺寸（点数）
   displayValue?: boolean

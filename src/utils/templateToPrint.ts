@@ -5,6 +5,14 @@
 
 import type { Component, Template, TableComponent, TextComponent, BarcodeComponent, QrcodeComponent } from '@/types'
 import { layoutTable } from '@/utils/tableLayout'
+import { 
+  CoordinateConverter, 
+  FontSizeConverter, 
+  BarcodeQRSizeConverter, 
+  TableRenderingUnifier,
+  TextRenderingUnifier,
+  RENDERING_CONSTANTS 
+} from '@/utils/renderingUnification'
 import GBK from 'gbk.js'
 
 export interface PrintData {
@@ -12,17 +20,14 @@ export interface PrintData {
 }
 
 export class TemplateToPrintConverter {
-  // 打印机 DPI 转换率（mm → dots）
-  // 实测 110mm 标签在佳博 GP-M322 上略偏大，因此这里使用略小于 8 的系数
-  // 你可以通过 setDPI(实际DPI) 在运行时进一步调节
-  private mmToDots = 7.2
+  // 使用统一的DPI转换率
+  private mmToDots = RENDERING_CONSTANTS.MM_TO_DOTS
   
-  // 标签纸边距设置（单位：mm）
-  // 在标签纸上下左右各留2mm边距，避免内容打印到边缘
-  private readonly MARGIN_LEFT = 2    // 左边距 2mm
-  private readonly MARGIN_TOP = 2     // 上边距 2mm
-  private readonly MARGIN_RIGHT = 2   // 右边距 2mm  
-  private readonly MARGIN_BOTTOM = 2  // 下边距 2mm
+  // 使用统一的边距设置
+  private readonly MARGIN_LEFT = RENDERING_CONSTANTS.PRINT_MARGINS.LEFT
+  private readonly MARGIN_TOP = RENDERING_CONSTANTS.PRINT_MARGINS.TOP
+  private readonly MARGIN_RIGHT = RENDERING_CONSTANTS.PRINT_MARGINS.RIGHT
+  private readonly MARGIN_BOTTOM = RENDERING_CONSTANTS.PRINT_MARGINS.BOTTOM
 
   /**
    * 设置DPI转换率（用于调试不同打印机）
@@ -36,15 +41,14 @@ export class TemplateToPrintConverter {
    * 将毫米坐标转换为打印机点坐标，并添加边距
    */
   private mmToDotsWithMargin(mmValue: number, isX: boolean = true): number {
-    const margin = isX ? this.MARGIN_LEFT : this.MARGIN_TOP
-    return Math.round((mmValue + margin) * this.mmToDots)
+    return CoordinateConverter.canvasToPrint(mmValue, isX)
   }
 
   /**
    * 将毫米尺寸转换为打印机点尺寸（不添加边距）
    */
   private mmToDotsSize(mmValue: number): number {
-    return Math.round(mmValue * this.mmToDots)
+    return CoordinateConverter.sizeToPrint(mmValue)
   }
 
   /**
@@ -202,35 +206,23 @@ export class TemplateToPrintConverter {
     const y = this.mmToDotsWithMargin(component.y, false)  // Y坐标添加上边距
     const content = this.replaceVariables(component.content, data)
     
-    // 计算字体大小（TSC字体大小参数）
-    // 使用统一的字体大小转换逻辑，确保所有文本大小一致
-    // 调整映射比例，使打印字体更小
-    const designerFontSize = component.fontSize
-    let fontSizeParam: number
-    
-    // 统一转换为更小的字体大小
-    if (designerFontSize <= 6) {
-      fontSizeParam = 1  // 很小字体
-    } else if (designerFontSize <= 8) {
-      fontSizeParam = 2  // 小字体
-    } else {
-      fontSizeParam = 3  // 中等字体（最大不超过3）
-    }
-    
-    console.log(`文本字体转换: 设计器${designerFontSize}mm -> 统一TSC参数${fontSizeParam}`)
+    // 使用统一的文本渲染参数
+    const renderParams = TextRenderingUnifier.getTextRenderingParams(component, 'print')
     
     // 文本对齐转换
     let rotation = component.rotation || 0
     
     // 检查是否包含中文字符
-    if (this.containsChinese(content)) {
+    if (TableRenderingUnifier.containsChinese(content)) {
       // 中文使用较大的点阵字体
-      commands.push(`TEXT ${x},${y},"TSS24.BF2",${rotation},${fontSizeParam},${fontSizeParam},"${this.escapeText(content)}"\r\n`)
+      commands.push(`TEXT ${x},${y},"TSS24.BF2",${rotation},${renderParams.fontSize},${renderParams.fontSize},"${TableRenderingUnifier.escapeText(content)}"\r\n`)
     } else {
       // 英文/数字使用更小的内置字体 "2"，在同一缩放系数下比 "3" 更细、更小一档
       const latinFont = '2'
-      commands.push(`TEXT ${x},${y},"${latinFont}",${rotation},${fontSizeParam},${fontSizeParam},"${this.escapeText(content)}"\r\n`)
+      commands.push(`TEXT ${x},${y},"${latinFont}",${rotation},${renderParams.fontSize},${renderParams.fontSize},"${TableRenderingUnifier.escapeText(content)}"\r\n`)
     }
+    
+    console.log(`打印文本转换: 设计器${component.fontSize}mm -> TSC参数${renderParams.fontSize}`)
     
     return commands
   }
@@ -489,72 +481,48 @@ export class TemplateToPrintConverter {
               const textY = rowStartY[row] + Math.round(actualCellHeight / 2) - Math.round(actualCellHeight * 0.15) // 向上偏移15%的单元格高度
               
               if (cellData.type === 'barcode') {
-                // 条形码 - 使用模板中定义的高度和跨列宽度
-                const customHeight = cellData.barcodeHeight || 40 // 使用自定义高度或默认值
-                const barcodeHeight = Math.min(customHeight, Math.round(actualCellHeight * 0.7))
-                const escapedContent = this.escapeText(cellContent)
+                // 条形码 - 使用统一的渲染参数
+                const renderParams = TableRenderingUnifier.getCellRenderingParams(cellData, component, 'print')
+                const barcodeHeight = renderParams.barcodeHeight || 40
+                const escapedContent = TableRenderingUnifier.escapeText(cellContent)
                 const barcodeX = cellStartX + 4
                 const barcodeY = rowStartY[row] + Math.round((actualCellHeight - barcodeHeight) / 2)
                 
                 // 根据配置决定是否显示条形码文字
-                // 配置了 displayValue: true 就显示，没配置或为 false 就不显示
                 const displayValue = cellData.displayValue === true ? 1 : 0
                 
                 console.log(`生成条形码: 位置(${barcodeX},${barcodeY}), 高度${barcodeHeight}, 宽度${actualCellWidth}, 显示文字=${displayValue}, 内容: ${escapedContent}`)
                 commands.push(`BARCODE ${barcodeX},${barcodeY},"128",${barcodeHeight},${displayValue},0,2,2,"${escapedContent}"\r\n`)
                 
               } else if (cellData.type === 'qrcode') {
-                // 二维码 - 将设计器中的像素尺寸换算为物理尺寸，再映射到 TSC 模块大小
-                // 设计器中 qrcodeSize 以像素为单位，画布渲染时使用 1mm ≈ 3.78px
-                const qrcodeSizePx = cellData.qrcodeSize || 60
-                const qrcodeSizeMm = qrcodeSizePx / 3.78
+                // 二维码 - 使用统一的渲染参数
+                const renderParams = TableRenderingUnifier.getCellRenderingParams(cellData, component, 'print')
+                const sizeParam = renderParams.qrcodeSize || 4
 
-                // 如果没有设置 qrcodeSize，则退回到单元格的物理高度
-                const effectiveSizeMm = qrcodeSizeMm > 0 ? qrcodeSizeMm : (actualCellHeight / this.mmToDots)
-
-                // 按照与独立二维码相同的逻辑估算模块大小，保证预览与打印的相对尺寸接近
-                const estimatedModules = 33
-                const moduleDots = (effectiveSizeMm > 0 && this.mmToDots > 0)
-                  ? Math.round((effectiveSizeMm * this.mmToDots) / estimatedModules)
-                  : 4
-
-                const sizeParam = Math.max(1, Math.min(10, moduleDots || 4))
-
-                const escapedContent = this.escapeText(cellContent)
+                const escapedContent = TableRenderingUnifier.escapeText(cellContent)
                 const qrCodeX = cellStartX + 4
                 // 二维码垂直居中：估算二维码实际高度并居中放置
+                const estimatedModules = 33
                 const estimatedQrHeight = sizeParam * estimatedModules // 估算二维码高度（点）
                 const qrCodeY = rowStartY[row] + Math.round((actualCellHeight - estimatedQrHeight) / 2)
                 
-                console.log(`生成二维码: 位置(${qrCodeX},${qrCodeY}), 预期物理尺寸≈${effectiveSizeMm.toFixed(2)}mm, 模块参数=${sizeParam}, 跨行高度${actualCellHeight}, 估算高度${estimatedQrHeight}, 内容: ${escapedContent}`)
+                console.log(`生成二维码: 位置(${qrCodeX},${qrCodeY}), 模块参数=${sizeParam}, 跨行高度${actualCellHeight}, 估算高度${estimatedQrHeight}, 内容: ${escapedContent}`)
                 commands.push(`QRCODE ${qrCodeX},${qrCodeY},M,${sizeParam},A,0,"${escapedContent}"\r\n`)
                 
               } else {
-                // 文本 - 统一字体大小转换逻辑
-                // 忽略模板中设置的不同字体大小，所有文本使用统一的字体大小
-                // 使用表格组件的基础字体大小作为统一标准
-                const unifiedFontSize = component.fontSize || 8  // 使用表格的基础字体大小
-                let fontSize: number
+                // 文本 - 使用统一的表格渲染参数
+                const renderParams = TableRenderingUnifier.getCellRenderingParams(cellData, component, 'print')
                 
-                // 统一转换为更小的字体大小，确保标签和值都一样大
-                if (unifiedFontSize <= 6) {
-                  fontSize = 1  // 小表格用很小字体
-                } else if (unifiedFontSize <= 8) {
-                  fontSize = 2  // 中等表格用小字体
-                } else {
-                  fontSize = 3  // 大表格用中等字体（最大不超过3）
-                }
+                const escapedContent = TableRenderingUnifier.escapeText(cellContent)
                 
-                const escapedContent = this.escapeText(cellContent)
+                console.log(`生成文本: 位置(${textX},${textY}), 统一字体大小TSC参数${renderParams.fontSize}, 跨列宽度${actualCellWidth}, 跨行高度${actualCellHeight}, 内容: ${escapedContent}`)
                 
-                console.log(`生成文本: 位置(${textX},${textY}), 统一字体大小TSC参数${fontSize}, 跨列宽度${actualCellWidth}, 跨行高度${actualCellHeight}, 内容: ${escapedContent}`)
-                
-                if (this.containsChinese(escapedContent)) {
-                  commands.push(`TEXT ${textX},${textY},"TSS24.BF2",0,${fontSize},${fontSize},"${escapedContent}"\r\n`)
+                if (TableRenderingUnifier.containsChinese(escapedContent)) {
+                  commands.push(`TEXT ${textX},${textY},"TSS24.BF2",0,${renderParams.fontSize},${renderParams.fontSize},"${escapedContent}"\r\n`)
                 } else {
                   // 表格中的英文/数字同样使用更小的字体 "2"
                   const latinFont = '2'
-                  commands.push(`TEXT ${textX},${textY},"${latinFont}",0,${fontSize},${fontSize},"${escapedContent}"\r\n`)
+                  commands.push(`TEXT ${textX},${textY},"${latinFont}",0,${renderParams.fontSize},${renderParams.fontSize},"${escapedContent}"\r\n`)
                 }
               }
               
@@ -585,12 +553,18 @@ export class TemplateToPrintConverter {
     
     const x = this.mmToDotsWithMargin(component.x, true)   // X坐标添加左边距
     const y = this.mmToDotsWithMargin(component.y, false)  // Y坐标添加上边距
-    const height = this.mmToDotsSize(component.height)     // 高度不添加边距
     const content = this.replaceVariables(component.content, data)
-    const escapedContent = this.escapeText(content)
+    const escapedContent = TableRenderingUnifier.escapeText(content)
+    
+    // 使用统一的条形码高度转换
+    const designHeightMm = component.height
+    const barcodeHeights = BarcodeQRSizeConverter.getBarcodeHeight(designHeightMm)
+    const height = barcodeHeights.printHeight
     
     const format = component.format || '128'
     const displayValue = component.displayValue ? 1 : 0
+    
+    console.log(`独立条形码转换: 设计器${designHeightMm}mm -> 打印${height}dots`)
     
     commands.push(`BARCODE ${x},${y},"${format}",${height},${displayValue},0,2,2,"${escapedContent}"\r\n`)
     
@@ -610,17 +584,12 @@ export class TemplateToPrintConverter {
     // 通过“期望物理尺寸(mm) → 打印点(dot) → 模块大小”来计算 TSC 的 size 参数
     const sizeMm = Math.min(component.width, component.height)
 
-    // 典型二维码大约 25~33 个模块，这里略偏向更细的模块（33），让二维码整体更小更精细
-    const estimatedModules = 33
-    const moduleDots = (sizeMm > 0 && this.mmToDots > 0)
-      ? Math.round((sizeMm * this.mmToDots) / estimatedModules)
-      : 4
-
-    // TSC 允许的模块尺寸一般在 1~10 之间，这里做一下夹紧
-    const sizeParam = Math.max(1, Math.min(10, moduleDots || 4))
+    // 使用统一的二维码尺寸转换
+    const qrSizes = BarcodeQRSizeConverter.getQRCodeSize(sizeMm)
+    const sizeParam = qrSizes.printModules
 
     const content = this.replaceVariables(component.content, data)
-    const escapedContent = this.escapeText(content)
+    const escapedContent = TableRenderingUnifier.escapeText(content)
 
     const errorLevel = component.errorCorrectionLevel || 'M'
 
@@ -731,23 +700,8 @@ export class TemplateToPrintConverter {
     return new Uint8Array(GBK.encode(commandString))
   }
 
-  /**
-   * 检查文本是否包含中文字符
-   */
-  private containsChinese(text: string): boolean {
-    return /[\u4e00-\u9fff]/.test(text)
-  }
-
-  /**
-   * 转义文本中的特殊字符
-   */
-  private escapeText(text: string): string {
-    return text
-      .replace(/\\/g, '\\\\')  // 转义反斜杠
-      .replace(/"/g, '\\"')    // 转义双引号
-      .replace(/\r/g, '\\r')   // 转义回车
-      .replace(/\n/g, '\\n')   // 转义换行
-  }
+  // 这些方法已移至 TableRenderingUnifier 统一管理
+  // private containsChinese 和 private escapeText 已删除
 }
 
 // 导出单例实例

@@ -52,6 +52,7 @@ import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 import { useVariables } from '@/composables/useVariables'
 import { useDesignStore } from '@/stores'
+import { TableRenderingUnifier } from '@/utils/renderingUnification'
 import type { TableComponent } from '@/types'
 
 interface Props {
@@ -71,7 +72,7 @@ const tableStyle = computed(() => ({
   color: props.component.textColor || '#000000'
 }))
 
-// 处理表格数据，计算单元格合并
+// 处理表格数据，计算单元格合并（保持现有逻辑不变）
 const renderData = computed(() => {
   const tableData = props.component.tableData || []
   const rows = props.component.rows || 0
@@ -107,7 +108,7 @@ const renderData = computed(() => {
     }
   }
   
-  // 填充实际数据 - 使用智能映射来处理 colspan
+  // 填充实际数据 - 使用智能映射来处理 colspan（保持现有逻辑）
   for (let i = 0; i < rows && i < tableData.length; i++) {
     const rowData = tableData[i] || []
     let colIndex = 0  // 表格中的实际列位置
@@ -142,7 +143,7 @@ const renderData = computed(() => {
     }
   }
   
-  // 处理单元格合并 - 标记被合并的单元格为隐藏
+  // 处理单元格合并 - 标记被合并的单元格为隐藏（保持现有逻辑）
   for (let i = 0; i < rows; i++) {
     for (let j = 0; j < cols; j++) {
       const cell = result[i][j]
@@ -162,24 +163,27 @@ const renderData = computed(() => {
   return result
 })
 
-// 获取单元格样式
+// 获取单元格样式（使用统一转换）
 const getCellStyle = (cell: any) => {
   if (!cell) return {}
+  
+  // 使用统一的渲染参数计算
+  const renderParams = TableRenderingUnifier.getCellRenderingParams(cell, props.component, 'canvas')
   
   const style: any = {
     border: `${props.component.borderWidth || 1}px solid ${props.component.borderColor || '#000000'}`,
     padding: `${props.component.cellPadding || 4}px`,
-    textAlign: cell.textAlign || 'center',
+    textAlign: renderParams.textAlign,
     verticalAlign: 'middle',
-    fontSize: cell.fontSize ? `${cell.fontSize}px` : undefined,
-    color: cell.textColor || undefined,
-    backgroundColor: cell.backgroundColor || undefined
+    fontSize: `${renderParams.fontSize}px`, // 使用统一转换后的字体大小
+    color: renderParams.textColor,
+    backgroundColor: renderParams.backgroundColor
   }
   
   return style
 }
 
-// 获取单元格显示内容
+// 获取单元格显示内容（保持现有逻辑）
 const getCellDisplayContent = (cell: any) => {
   if (!cell) return ''
   
@@ -196,7 +200,7 @@ const getCellDisplayContent = (cell: any) => {
   }
 }
 
-// 条形码引用管理
+// 条形码引用管理（保持现有逻辑）
 const barcodeRefs = new Map<string, HTMLCanvasElement>()
 const setBarcodeRef = (el: Element | ComponentPublicInstance | null, cell: any, rowIndex: number, colIndex: number) => {
   const key = `${rowIndex}-${colIndex}`
@@ -208,7 +212,7 @@ const setBarcodeRef = (el: Element | ComponentPublicInstance | null, cell: any, 
   }
 }
 
-// 二维码引用管理
+// 二维码引用管理（保持现有逻辑）
 const qrcodeRefs = new Map<string, HTMLCanvasElement>()
 const setQrcodeRef = (el: Element | ComponentPublicInstance | null, cell: any, rowIndex: number, colIndex: number) => {
   const key = `${rowIndex}-${colIndex}`
@@ -220,21 +224,24 @@ const setQrcodeRef = (el: Element | ComponentPublicInstance | null, cell: any, r
   }
 }
 
-// 渲染条形码
+// 渲染条形码（使用统一转换）
 const renderBarcode = (canvas: HTMLCanvasElement, cell: any) => {
   try {
     const content = getCellDisplayContent(cell)
     
     if (content && content !== '${' + cell.content?.replace(/^\$\{|\}$/g, '') + '}') {
+      // 使用统一的渲染参数
+      const renderParams = TableRenderingUnifier.getCellRenderingParams(cell, props.component, 'canvas')
+      
       // 修复条形码格式映射
-      let format = cell.barcodeFormat || 'CODE128'
+      let format = renderParams.barcodeFormat || 'CODE128'
       if (format === '128') format = 'CODE128'
       if (format === '39') format = 'CODE39'
       if (format === 'EAN13') format = 'EAN13'
       if (format === 'EAN8') format = 'EAN8'
       
-      // 确保数据类型正确，强制转换为数字
-      const barcodeHeight = cell.barcodeHeight ? Number(cell.barcodeHeight) : (cell.displayValue ? 12 : 15)
+      // 使用统一转换后的高度和宽度
+      const barcodeHeight = renderParams.barcodeHeight || (renderParams.displayValue ? 12 : 15)
       const barcodeWidth = cell.barcodeWidth ? Number(cell.barcodeWidth) : 1.5
       
       JsBarcode(canvas, content, {
@@ -283,21 +290,24 @@ const renderBarcode = (canvas: HTMLCanvasElement, cell: any) => {
   }
 }
 
-// 渲染二维码
+// 渲染二维码（使用统一转换）
 const renderQrcode = async (canvas: HTMLCanvasElement, cell: any) => {
   try {
     const content = getCellDisplayContent(cell)
     
     if (content && content !== '${' + cell.content?.replace(/^\$\{|\}$/g, '') + '}') {
-      // 确保数据类型正确，强制转换为数字
-      const qrcodeSize = cell.qrcodeSize ? Number(cell.qrcodeSize) : 60
+      // 使用统一的渲染参数
+      const renderParams = TableRenderingUnifier.getCellRenderingParams(cell, props.component, 'canvas')
+      
+      // 使用统一转换后的尺寸
+      const qrcodeSize = renderParams.qrcodeSize || 60
       
       // 设置 canvas 内部像素尺寸为正方形
       canvas.width = qrcodeSize
       canvas.height = qrcodeSize
       
       await QRCode.toCanvas(canvas, content, {
-        errorCorrectionLevel: cell.qrcodeErrorLevel || 'M',
+        errorCorrectionLevel: renderParams.qrcodeErrorLevel || 'M',
         width: qrcodeSize,
         margin: 0,
         color: {
@@ -346,7 +356,7 @@ const renderQrcode = async (canvas: HTMLCanvasElement, cell: any) => {
   }
 }
 
-// 监听数据变化，重新渲染条形码和二维码
+// 监听数据变化，重新渲染条形码和二维码（保持现有逻辑）
 watch(() => [props.component.tableData, renderData.value], () => {
   nextTick(() => {
     // 重新渲染所有条形码
@@ -370,7 +380,7 @@ watch(() => [props.component.tableData, renderData.value], () => {
 }, { deep: true })
 
 onMounted(() => {
-  // 初始渲染
+  // 初始渲染（保持现有逻辑）
   nextTick(() => {
     barcodeRefs.forEach((canvas, key) => {
       const [rowIndex, colIndex] = key.split('-').map(Number)
