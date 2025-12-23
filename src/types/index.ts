@@ -87,6 +87,8 @@ export interface TableCellData {
   qrcodeErrorLevel?: 'L' | 'M' | 'Q' | 'H'
   qrcodeSize?: number // 二维码尺寸（点数）
   displayValue?: boolean
+  // 字体大小标记
+  isCustomFontSize?: boolean // 标记是否为用户自定义字体大小
 }
 
 export interface TableComponent extends BaseComponent {

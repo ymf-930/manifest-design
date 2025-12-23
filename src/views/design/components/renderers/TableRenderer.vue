@@ -23,7 +23,7 @@
             <!-- 条形码 -->
             <div v-else-if="cell && cell.type === 'barcode'" class="cell-content barcode-content">
               <canvas 
-                :ref="el => setBarcodeRef(el, cell, rowIndex, colIndex)"
+                :ref="(el: any) => setBarcodeRef(el, cell, rowIndex, colIndex)"
                 class="barcode-canvas"
               ></canvas>
               <div v-if="cell.displayValue" class="barcode-text">
@@ -34,7 +34,7 @@
             <!-- 二维码 -->
             <div v-else-if="cell && cell.type === 'qrcode'" class="cell-content qrcode-content">
               <canvas 
-                :ref="el => setQrcodeRef(el, cell, rowIndex, colIndex)"
+                :ref="(el: any) => setQrcodeRef(el, cell, rowIndex, colIndex)"
                 class="qrcode-canvas"
               ></canvas>
             </div>
