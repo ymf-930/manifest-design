@@ -500,13 +500,12 @@ export class TemplateToPrintConverter {
                 const sizeParam = renderParams.qrcodeSize || 4
 
                 const escapedContent = TableRenderingUnifier.escapeText(cellContent)
-                const qrCodeX = cellStartX + 4
-                // 二维码垂直居中：估算二维码实际高度并居中放置
-                const estimatedModules = 33
-                const estimatedQrHeight = sizeParam * estimatedModules // 估算二维码高度（点）
-                const qrCodeY = rowStartY[row] + Math.round((actualCellHeight - estimatedQrHeight) / 2)
                 
-                console.log(`生成二维码: 位置(${qrCodeX},${qrCodeY}), 模块参数=${sizeParam}, 跨行高度${actualCellHeight}, 估算高度${estimatedQrHeight}, 内容: ${escapedContent}`)
+                // 二维码居中：继续向左上偏移
+                const qrCodeX = cellStartX + Math.round(actualCellWidth * 0.1) // 调整为10%位置，进一步向左
+                const qrCodeY = rowStartY[row] + Math.round(actualCellHeight * 0.05) // 调整为5%位置，进一步向上
+                
+                console.log(`生成二维码: 位置(${qrCodeX},${qrCodeY}), 模块参数=${sizeParam}, 跨列宽度${actualCellWidth}, 跨行高度${actualCellHeight}, 使用经验居中算法, 内容: ${escapedContent}`)
                 commands.push(`QRCODE ${qrCodeX},${qrCodeY},M,${sizeParam},A,0,"${escapedContent}"\r\n`)
                 
               } else {
