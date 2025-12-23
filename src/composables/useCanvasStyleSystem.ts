@@ -43,8 +43,8 @@ export function useCanvasStyleSystem() {
           fontSize: 1.8,
           borderWidth: 0.1,
           cellPadding: 0.5,
-          defaultWidth: 16,
-          defaultHeight: 5
+          defaultWidth: 24, // 从16增加到24
+          defaultHeight: 8  // 从5增加到8
         },
         barcode: {
           fontSize: 1.5,
@@ -77,8 +77,8 @@ export function useCanvasStyleSystem() {
           fontSize: 2.2,
           borderWidth: 0.15,
           cellPadding: 0.8,
-          defaultWidth: 20,
-          defaultHeight: 6
+          defaultWidth: 30, // 从20增加到30
+          defaultHeight: 10 // 从6增加到10
         },
         barcode: {
           fontSize: 2,
@@ -108,11 +108,11 @@ export function useCanvasStyleSystem() {
           defaultHeight: 4
         },
         table: {
-          fontSize: 2.8,
-          borderWidth: 0.2,
+          fontSize: 6,
+          borderWidth: 1,
           cellPadding: 1,
-          defaultWidth: 25,
-          defaultHeight: 8
+          defaultWidth: 36, // 从25增加到36
+          defaultHeight: 12 // 从8增加到12
         },
         barcode: {
           fontSize: 2.5,
@@ -145,8 +145,8 @@ export function useCanvasStyleSystem() {
           fontSize: 3.5,
           borderWidth: 0.25,
           cellPadding: 1.2,
-          defaultWidth: 30,
-          defaultHeight: 10
+          defaultWidth: 45, // 从30增加到45
+          defaultHeight: 15 // 从10增加到15
         },
         barcode: {
           fontSize: 3,
@@ -179,8 +179,8 @@ export function useCanvasStyleSystem() {
           fontSize: 4.5,
           borderWidth: 0.3,
           cellPadding: 1.5,
-          defaultWidth: 40,
-          defaultHeight: 12
+          defaultWidth: 60, // 从40增加到60
+          defaultHeight: 18 // 从12增加到18
         },
         barcode: {
           fontSize: 4,

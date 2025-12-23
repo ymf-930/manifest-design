@@ -69,7 +69,9 @@ const tableStyle = computed(() => ({
   height: `${props.component.height}mm`,
   fontSize: `${props.component.fontSize || 12}px`,
   fontFamily: props.component.fontFamily || 'Microsoft YaHei, Arial',
-  color: props.component.textColor || '#000000'
+  color: props.component.textColor || '#000000',
+  '--table-rows': props.component.rows || 1, // 添加CSS变量用于行高计算
+  '--table-cols': props.component.cols || 1  // 添加CSS变量用于列宽计算
 }))
 
 // 处理表格数据，计算单元格合并（保持现有逻辑不变）
@@ -90,9 +92,9 @@ const renderData = computed(() => {
     for (let j = 0; j < cols; j++) {
       // 默认单元格
       result[i][j] = {
-        content: '',
+        content: `单元格${i}-${j}`, // 显示行列坐标
         type: 'text',
-        fontSize: 10,
+        // 不设置fontSize，让它使用表格默认字体大小
         textColor: '#000000',
         textAlign: 'center',
         rowspan: 1,
@@ -103,7 +105,8 @@ const renderData = computed(() => {
         displayValue: true,
         qrcodeErrorLevel: 'M',
         qrcodeSize: 60,       // 默认二维码尺寸
-        hidden: false
+        hidden: false,
+        isCustomFontSize: false // 标记为非用户自定义
       }
     }
   }
@@ -120,7 +123,7 @@ const renderData = computed(() => {
         result[i][colIndex] = {
           content: cellData.content || '',
           type: cellData.type || 'text',
-          fontSize: cellData.fontSize || 10,
+          fontSize: cellData.fontSize, // 保持原始的fontSize值（可能为undefined）
           textColor: cellData.textColor || '#000000',
           textAlign: cellData.textAlign || 'center',
           rowspan: cellData.rowspan || 1,
@@ -131,7 +134,8 @@ const renderData = computed(() => {
           displayValue: cellData.displayValue !== false,
           qrcodeErrorLevel: cellData.qrcodeErrorLevel || 'M',
           qrcodeSize: cellData.qrcodeSize,       // 传递二维码尺寸
-          hidden: false
+          hidden: false,
+          isCustomFontSize: cellData.isCustomFontSize || false // 传递自定义字体大小标记
         }
         
         // 跳过被 colspan 占用的位置
@@ -170,14 +174,26 @@ const getCellStyle = (cell: any) => {
   // 使用统一的渲染参数计算
   const renderParams = TableRenderingUnifier.getCellRenderingParams(cell, props.component, 'canvas')
   
+  // 计算列宽：表格总宽度除以列数
+  const totalCols = props.component.cols || 1
+  const cellWidth = `${100 / totalCols}%`
+  
+  // 字体大小优先级：
+  // 1. 如果单元格有明确的用户设置（通过isCustomFontSize标记），使用单元格设置
+  // 2. 否则使用表格默认字体大小
+  const tableFontSize = props.component.fontSize || 12
+  const fontSize = (cell.isCustomFontSize && cell.fontSize) ? cell.fontSize : tableFontSize
+  
   const style: any = {
     border: `${props.component.borderWidth || 1}px solid ${props.component.borderColor || '#000000'}`,
     padding: `${props.component.cellPadding || 4}px`,
     textAlign: renderParams.textAlign,
     verticalAlign: 'middle',
-    fontSize: `${renderParams.fontSize}px`, // 使用统一转换后的字体大小
+    fontSize: `${fontSize}px`,
     color: renderParams.textColor,
-    backgroundColor: renderParams.backgroundColor
+    backgroundColor: renderParams.backgroundColor,
+    width: cellWidth,
+    maxWidth: cellWidth
   }
   
   return style
@@ -240,9 +256,18 @@ const renderBarcode = (canvas: HTMLCanvasElement, cell: any) => {
       if (format === 'EAN13') format = 'EAN13'
       if (format === 'EAN8') format = 'EAN8'
       
-      // 使用统一转换后的高度和宽度
-      const barcodeHeight = renderParams.barcodeHeight || (renderParams.displayValue ? 12 : 15)
+      // 获取父单元格的尺寸限制
+      const parentCell = canvas.closest('.table-cell') as HTMLElement
+      const maxWidth = parentCell ? parentCell.offsetWidth - 4 : 120 // 减去padding
+      const maxHeight = parentCell ? Math.max(parentCell.offsetHeight - 20, 15) : 30 // 为文本预留空间
+      
+      // 动态计算条形码尺寸，确保不超出单元格
       const barcodeWidth = cell.barcodeWidth ? Number(cell.barcodeWidth) : 1.5
+      const barcodeHeight = Math.min(renderParams.barcodeHeight || 15, maxHeight)
+      
+      // 设置canvas尺寸
+      canvas.width = Math.min(maxWidth, 120)
+      canvas.height = barcodeHeight + 5 // 稍微增加一点空间
       
       JsBarcode(canvas, content, {
         format: format,
@@ -256,13 +281,17 @@ const renderBarcode = (canvas: HTMLCanvasElement, cell: any) => {
         background: '#ffffff',
         lineColor: '#000000'
       })
+      
+      // 确保canvas显示尺寸不超出单元格
+      canvas.style.maxWidth = '100%'
+      canvas.style.maxHeight = `${maxHeight}px`
     } else {
       console.warn('条形码内容为空或未解析:', content)
       // 如果内容是变量格式，显示占位符
       const ctx = canvas.getContext('2d')
       if (ctx) {
         canvas.width = 120
-        canvas.height = 50
+        canvas.height = 30
         ctx.clearRect(0, 0, canvas.width, canvas.height)
         ctx.fillStyle = '#f0f0f0'
         ctx.fillRect(0, 0, canvas.width, canvas.height)
@@ -278,7 +307,7 @@ const renderBarcode = (canvas: HTMLCanvasElement, cell: any) => {
     const ctx = canvas.getContext('2d')
     if (ctx) {
       canvas.width = 120
-      canvas.height = 50
+      canvas.height = 30
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       ctx.fillStyle = '#ffe6e6'
       ctx.fillRect(0, 0, canvas.width, canvas.height)
@@ -299,8 +328,12 @@ const renderQrcode = async (canvas: HTMLCanvasElement, cell: any) => {
       // 使用统一的渲染参数
       const renderParams = TableRenderingUnifier.getCellRenderingParams(cell, props.component, 'canvas')
       
-      // 使用统一转换后的尺寸
-      const qrcodeSize = renderParams.qrcodeSize || 60
+      // 获取父单元格的尺寸限制
+      const parentCell = canvas.closest('.table-cell') as HTMLElement
+      const maxSize = parentCell ? Math.min(parentCell.offsetWidth - 4, parentCell.offsetHeight - 4) : 60
+      
+      // 使用统一转换后的尺寸，但不超过单元格限制
+      const qrcodeSize = Math.min(renderParams.qrcodeSize || 60, maxSize)
       
       // 设置 canvas 内部像素尺寸为正方形
       canvas.width = qrcodeSize
@@ -316,16 +349,17 @@ const renderQrcode = async (canvas: HTMLCanvasElement, cell: any) => {
         }
       })
       
-      // 一些二维码库会根据内容重新调整 canvas.style.width/height（例如变成 132px），
-      // 这里强制把显示尺寸重置为我们配置的 qrcodeSize，避免行高被放大
+      // 强制设置显示尺寸，确保不超出单元格
       canvas.style.width = `${qrcodeSize}px`
       canvas.style.height = `${qrcodeSize}px`
+      canvas.style.maxWidth = '100%'
+      canvas.style.maxHeight = '100%'
     } else {
       console.warn('二维码内容为空或未解析:', content)
       // 如果内容是变量格式，显示占位符
       const ctx = canvas.getContext('2d')
       if (ctx) {
-        const qrcodeSize = cell.qrcodeSize ? Number(cell.qrcodeSize) : 60
+        const qrcodeSize = cell.qrcodeSize ? Math.min(Number(cell.qrcodeSize), 60) : 60
         canvas.width = qrcodeSize
         canvas.height = qrcodeSize
         ctx.clearRect(0, 0, canvas.width, canvas.height)
@@ -342,7 +376,7 @@ const renderQrcode = async (canvas: HTMLCanvasElement, cell: any) => {
     // 渲染失败时显示错误占位符
     const ctx = canvas.getContext('2d')
     if (ctx) {
-      const qrcodeSize = cell.qrcodeSize ? Number(cell.qrcodeSize) : 60
+      const qrcodeSize = cell.qrcodeSize ? Math.min(Number(cell.qrcodeSize), 60) : 60
       canvas.width = qrcodeSize
       canvas.height = qrcodeSize
       ctx.clearRect(0, 0, canvas.width, canvas.height)
@@ -403,21 +437,31 @@ onMounted(() => {
 
 <style lang="less" scoped>
 .table-renderer {
+  /* 确保表格容器严格按照设定尺寸渲染 */
+  overflow: hidden;
+  box-sizing: border-box;
+  
   .custom-table {
     width: 100%;
     height: 100%;
     border-collapse: collapse;
-    table-layout: fixed;
+    table-layout: fixed; /* 保持fixed以确保列宽均匀分配 */
+    /* 确保表格不会超出容器 */
+    max-width: 100%;
+    max-height: 100%;
     
     tr {
-      height: auto; /* 让行高自动适应内容 */
+      /* 平均分配行高，确保表格高度固定 */
+      height: calc(100% / var(--table-rows, 1));
     }
     
     .table-cell {
       position: relative;
       overflow: hidden;
       word-wrap: break-word;
-      vertical-align: middle; /* 垂直居中对齐 */
+      vertical-align: middle;
+      max-height: 100%;
+      box-sizing: border-box;
       
       .cell-content {
         width: 100%;
@@ -426,7 +470,9 @@ onMounted(() => {
         align-items: center;
         justify-content: center;
         flex-direction: column;
-        min-height: 4mm; /* 减小最小行高，让表格更紧凑 */
+        /* 移除最小高度限制，让表格严格按容器尺寸渲染 */
+        box-sizing: border-box;
+        overflow: hidden;
         
         &.text-content {
           white-space: normal;
@@ -436,15 +482,18 @@ onMounted(() => {
           hyphens: auto;
           line-height: 1.2;
           padding: 1px;
+          /* 确保文本不会撑大单元格 */
+          max-height: 100%;
+          overflow: hidden;
         }
         
         &.barcode-content {
           .barcode-canvas {
-            width: 100%;
-            height: auto;
-            min-height: 15px;
-            max-height: 30px;
+            /* 条形码严格限制在单元格内 */
             max-width: 100%;
+            max-height: calc(100% - 10px); /* 为文本预留空间 */
+            width: auto;
+            height: auto;
             display: block;
             object-fit: contain;
           }
@@ -454,18 +503,24 @@ onMounted(() => {
             margin-top: 1px;
             text-align: center;
             line-height: 1;
+            /* 确保文本不会超出单元格 */
+            max-height: 10px;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
           }
         }
         
         &.qrcode-content {
           .qrcode-canvas {
-          width: auto;
-          height: auto;
+            /* 二维码严格限制在单元格内 */
             max-width: 100%;
             max-height: 100%;
+            width: auto;
+            height: auto;
             display: block;
-            object-fit: contain; /* 保持宽高比，不拉伸 */
-            aspect-ratio: 1 / 1; /* 强制保持正方形 */
+            object-fit: contain;
+            aspect-ratio: 1 / 1;
           }
         }
       }

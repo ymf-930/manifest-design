@@ -406,13 +406,14 @@ const generateTableData = (rows: number, cols: number) => {
     const row = []
     for (let j = 0; j < cols; j++) {
       row.push({
-        content: `\${table_${i}_${j}}`,
+        content: `单元格${i}-${j}`, // 显示"单元格"字样和行列坐标
         type: 'text',
-        fontSize: 12,
+        // 不设置fontSize，让它使用表格默认字体大小
         textColor: '#000000',
         textAlign: 'center',
         rowspan: 1,
-        colspan: 1
+        colspan: 1,
+        isCustomFontSize: false // 标记为非用户自定义
       })
     }
     data.push(row)
@@ -424,6 +425,7 @@ const generateTableData = (rows: number, cols: number) => {
 const handleRowsChange = () => {
   const currentData = tableData.value
   const newRows = props.component.rows
+  const oldRows = currentData.length
   
   if (newRows > currentData.length) {
     // 添加行
@@ -431,44 +433,67 @@ const handleRowsChange = () => {
       const row = []
       for (let j = 0; j < props.component.cols; j++) {
         row.push({
-          content: `\${table_${i}_${j}}`,
+          content: `单元格${i}-${j}`, // 显示"单元格"字样和行列坐标
           type: 'text',
-          fontSize: 12,
+          // 不设置fontSize，让它使用表格默认字体大小
           textColor: '#000000',
           textAlign: 'center',
           rowspan: 1,
-          colspan: 1
+          colspan: 1,
+          isCustomFontSize: false // 标记为非用户自定义
         })
       }
       currentData.push(row)
     }
+    
+    // 扩展表格高度
+    const addedRows = newRows - oldRows
+    const currentHeight = props.component.height || 20
+    const newHeight = currentHeight + (addedRows * 5)
+    props.component.height = newHeight
+    
   } else if (newRows < currentData.length) {
     // 删除行
+    const removedRows = oldRows - newRows
     currentData.splice(newRows)
+    
+    // 缩小表格高度
+    const currentHeight = props.component.height || 20
+    const newHeight = Math.max(10, currentHeight - (removedRows * 5))
+    props.component.height = newHeight
   }
   
+  // 强制更新tableData以触发响应式更新
   tableData.value = [...currentData]
+  
+  // 强制触发组件更新
+  nextTick(() => {
+    handleUpdate()
+  })
 }
 
 // 处理列数变化
 const handleColsChange = () => {
   const currentData = tableData.value
   const newCols = props.component.cols
+  let oldCols = 0
   
   currentData.forEach((row: any[], rowIndex: number) => {
     const currentCols = row.length
+    if (rowIndex === 0) oldCols = currentCols // 记录原始列数
     
     if (newCols > currentCols) {
       // 添加列
       for (let j = currentCols; j < newCols; j++) {
         row.push({
-          content: `\${table_${rowIndex}_${j}}`,
+          content: `单元格${rowIndex}-${j}`, // 显示"单元格"字样和行列坐标
           type: 'text',
-          fontSize: 12,
+          // 不设置fontSize，让它使用表格默认字体大小
           textColor: '#000000',
           textAlign: 'center',
           rowspan: 1,
-          colspan: 1
+          colspan: 1,
+          isCustomFontSize: false // 标记为非用户自定义
         })
       }
     } else if (newCols < currentCols) {
@@ -477,7 +502,28 @@ const handleColsChange = () => {
     }
   })
   
+  // 调整表格宽度
+  if (newCols > oldCols) {
+    // 扩展表格宽度
+    const addedCols = newCols - oldCols
+    const currentWidth = props.component.width || 30
+    const newWidth = currentWidth + (addedCols * 15)
+    props.component.width = newWidth
+  } else if (newCols < oldCols) {
+    // 缩小表格宽度
+    const removedCols = oldCols - newCols
+    const currentWidth = props.component.width || 30
+    const newWidth = Math.max(15, currentWidth - (removedCols * 15))
+    props.component.width = newWidth
+  }
+  
+  // 强制更新tableData以触发响应式更新
   tableData.value = [...currentData]
+  
+  // 强制触发组件更新
+  nextTick(() => {
+    handleUpdate()
+  })
 }
 
 // 添加行（弹窗内）
@@ -486,17 +532,29 @@ const addRow = () => {
   const rowIndex = editTableData.value.length
   for (let j = 0; j < props.component.cols; j++) {
     row.push({
-      content: `\${table_${rowIndex}_${j}}`,
+      content: `单元格${rowIndex}-${j}`, // 显示"单元格"字样和行列坐标
       type: 'text',
-      fontSize: 12,
+      // 不设置fontSize，让它使用表格默认字体大小
       textColor: '#000000',
       textAlign: 'center',
       rowspan: 1,
-      colspan: 1
+      colspan: 1,
+      isCustomFontSize: false // 标记为非用户自定义
     })
   }
   editTableData.value.push(row)
   props.component.rows++
+  
+  // 扩展表格高度：每行增加约5mm的高度
+  const currentHeight = props.component.height || 20
+  const newHeight = currentHeight + 5
+  props.component.height = newHeight
+  
+  // 立即同步到component.tableData，这样TableRenderer就能立即看到变化
+  tableData.value = JSON.parse(JSON.stringify(editTableData.value))
+  
+  // 通知更新
+  handleUpdate()
 }
 
 // 删除行（弹窗内）
@@ -505,8 +563,19 @@ const deleteRow = (index: number) => {
     editTableData.value.splice(index, 1)
     props.component.rows--
     
+    // 缩小表格高度：每行减少约5mm的高度
+    const currentHeight = props.component.height || 20
+    const newHeight = Math.max(10, currentHeight - 5) // 最小高度10mm
+    props.component.height = newHeight
+    
     // 重新编号所有行的变量
     reindexTableVariables()
+    
+    // 立即同步到component.tableData
+    tableData.value = JSON.parse(JSON.stringify(editTableData.value))
+    
+    // 通知更新
+    handleUpdate()
   }
 }
 
@@ -514,9 +583,9 @@ const deleteRow = (index: number) => {
 const reindexTableVariables = () => {
   editTableData.value.forEach((row: any[], rowIndex: number) => {
     row.forEach((cell: any, colIndex: number) => {
-      if (cell.content && cell.content.startsWith('${table_')) {
-        // 更新为新的行号
-        cell.content = `\${table_${rowIndex}_${colIndex}}`
+      // 如果是默认的坐标格式（包括"单元格"字样），更新为新的行号
+      if (cell.content && (/^\d+-\d+$/.test(cell.content) || /^单元格\d+-\d+$/.test(cell.content))) {
+        cell.content = `单元格${rowIndex}-${colIndex}`
       }
     })
   })
@@ -527,16 +596,28 @@ const addColumn = () => {
   const colIndex = props.component.cols
   editTableData.value.forEach((row: any[], rowIndex: number) => {
     row.push({
-      content: `\${table_${rowIndex}_${colIndex}}`,
+      content: `单元格${rowIndex}-${colIndex}`, // 显示"单元格"字样和行列坐标
       type: 'text',
-      fontSize: 12,
+      // 不设置fontSize，让它使用表格默认字体大小
       textColor: '#000000',
       textAlign: 'center',
       rowspan: 1,
-      colspan: 1
+      colspan: 1,
+      isCustomFontSize: false // 标记为非用户自定义
     })
   })
   props.component.cols++
+  
+  // 扩展表格宽度：每列增加约15mm的宽度
+  const currentWidth = props.component.width || 30
+  const newWidth = currentWidth + 15
+  props.component.width = newWidth
+  
+  // 立即同步到component.tableData，这样TableRenderer就能立即看到变化
+  tableData.value = JSON.parse(JSON.stringify(editTableData.value))
+  
+  // 通知更新
+  handleUpdate()
 }
 
 // 删除最后一列（弹窗内）
@@ -546,6 +627,14 @@ const deleteLastColumn = () => {
       row.pop()
     })
     props.component.cols--
+    
+    // 缩小表格宽度：每列减少约15mm的宽度
+    const currentWidth = props.component.width || 30
+    const newWidth = Math.max(15, currentWidth - 15) // 最小宽度15mm
+    props.component.width = newWidth
+    
+    // 通知更新
+    handleUpdate()
   }
 }
 
@@ -582,6 +671,7 @@ const saveCellData = (cellData: any) => {
   }
   if (data.fontSize !== undefined) {
     data.fontSize = Number(data.fontSize)
+    data.isCustomFontSize = true // 标记为用户自定义字体大小
   }
   
   editTableData.value[rowIndex][colIndex] = data
@@ -620,11 +710,12 @@ const getCellData = (rowIndex: number, colIndex: number) => {
     editTableData.value[rowIndex][colIndex] = {
       content: '',
       type: 'text',
-      fontSize: 12,
+      // 不设置fontSize，让它使用表格默认字体大小
       textColor: '#000000',
       textAlign: 'center',
       rowspan: 1,
-      colspan: 1
+      colspan: 1,
+      isCustomFontSize: false // 标记为非用户自定义
     }
   }
   
