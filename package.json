@@ -6,6 +6,7 @@
   "scripts": {
     "serve": "npm run dev",
     "dev": "vite",
+    "dev:https": "vite --https",
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=10240 NODE_ENV=production vite build",
     "preview": "vite preview",
     "type-check": "vue-tsc --noEmit",

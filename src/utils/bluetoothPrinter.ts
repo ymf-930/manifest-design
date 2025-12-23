@@ -626,6 +626,31 @@ class BluetoothPrinterService {
   }
 
   /**
+   * 获取详细的浏览器支持信息（用于诊断）
+   */
+  getBrowserSupportInfo(): {
+    hasWebBluetooth: boolean
+    hasGetDevices: boolean
+    hasRequestDevice: boolean
+    userAgent: string
+    isHttps: boolean
+    chromeVersion: string | null
+  } {
+    const userAgent = navigator.userAgent
+    const chromeMatch = userAgent.match(/Chrome\/(\d+)/)
+    const chromeVersion = chromeMatch ? chromeMatch[1] : null
+    
+    return {
+      hasWebBluetooth: !!navigator.bluetooth,
+      hasGetDevices: !!(navigator.bluetooth as any)?.getDevices,
+      hasRequestDevice: typeof navigator.bluetooth?.requestDevice === 'function',
+      userAgent,
+      isHttps: location.protocol === 'https:',
+      chromeVersion
+    }
+  }
+
+  /**
    * 保存打印机配置
    */
   private savePrinterConfig(serviceUUID: string, characteristicUUID: string): void {

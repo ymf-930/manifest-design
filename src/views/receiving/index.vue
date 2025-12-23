@@ -237,9 +237,20 @@
                           <a-menu-item key="clear" @click="clearSavedPrinter">
                             <span style="color: #ff4d4f;">清除保存的配置</span>
                           </a-menu-item>
+                          <a-menu-divider />
+                          <a-menu-item key="diagnose" @click="showBrowserSupport">
+                            <span style="color: #1890ff;">浏览器支持诊断</span>
+                          </a-menu-item>
                         </a-menu>
                       </template>
                     </a-dropdown>
+                    
+                    <!-- 如果没有保存的打印机信息，也显示诊断按钮 -->
+                    <a-button v-if="!savedPrinterInfo" type="text" size="small" @click="showBrowserSupport" title="浏览器支持诊断">
+                      <template #icon>
+                        <SettingOutlined />
+                      </template>
+                    </a-button>
                   </div>
                 </div>
               </div>
@@ -451,8 +462,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
-import { message } from 'ant-design-vue'
+import { ref, reactive, onMounted, h } from 'vue'
+import { message, Modal } from 'ant-design-vue'
 import { PlusOutlined, SettingOutlined } from '@ant-design/icons-vue'
 import type { TableColumnsType } from 'ant-design-vue'
 import { bluetoothPrinter, type LabelData } from '@/utils/bluetoothPrinter'
@@ -707,6 +718,63 @@ const clearSavedPrinter = () => {
 const checkPrinterStatus = () => {
   printerConnected.value = bluetoothPrinter.isConnected
   updateSavedPrinterInfo()
+}
+
+// 显示浏览器支持信息
+const showBrowserSupport = () => {
+  const supportInfo = bluetoothPrinter.getBrowserSupportInfo()
+  const autoConnectMethods = bluetoothPrinter.getAutoConnectMethods()
+  
+  // 构建诊断信息
+  const diagnosticInfo = [
+    '=== 浏览器支持情况 ===',
+    `Web Bluetooth API: ${supportInfo.hasWebBluetooth ? '✅ 支持' : '❌ 不支持'}`,
+    `getDevices() 方法: ${supportInfo.hasGetDevices ? '✅ 支持' : '❌ 不支持'}`,
+    `requestDevice() 方法: ${supportInfo.hasRequestDevice ? '✅ 支持' : '❌ 不支持'}`,
+    `HTTPS 环境: ${supportInfo.isHttps ? '✅ 是' : '❌ 否'}`,
+    `Chrome 版本: ${supportInfo.chromeVersion || '未知'}`,
+    `可用的自动连接方法: ${autoConnectMethods.length > 0 ? autoConnectMethods.join(', ') : '无'}`,
+    '',
+    '=== 建议 ===',
+  ]
+  
+  // 添加建议
+  if (!supportInfo.hasWebBluetooth) {
+    diagnosticInfo.push('• 请使用 Chrome 浏览器')
+  }
+  if (!supportInfo.isHttps) {
+    diagnosticInfo.push('• 请使用 HTTPS 协议访问')
+  }
+  if (!supportInfo.hasGetDevices) {
+    if (supportInfo.chromeVersion && parseInt(supportInfo.chromeVersion) >= 100) {
+      diagnosticInfo.push('• 请在 chrome://flags 中搜索并启用 "Web Bluetooth" 相关功能')
+      diagnosticInfo.push('• 或者启用 "Experimental Web Platform features"')
+    } else {
+      diagnosticInfo.push('• 请升级 Chrome 到 100+ 版本')
+    }
+  }
+  
+  diagnosticInfo.push('')
+  diagnosticInfo.push(`用户代理: ${supportInfo.userAgent}`)
+  
+  // 使用简单的文本显示
+  Modal.info({
+    title: '浏览器蓝牙支持诊断',
+    content: h('pre', { 
+      style: { 
+        whiteSpace: 'pre-wrap', 
+        fontSize: '13px', 
+        lineHeight: '1.5',
+        background: '#f5f5f5',
+        padding: '16px',
+        borderRadius: '6px',
+        maxHeight: '400px',
+        overflow: 'auto'
+      } 
+    }, diagnosticInfo.join('\n')),
+    width: 600,
+    okText: '知道了'
+  })
 }
 
 // 打印方法

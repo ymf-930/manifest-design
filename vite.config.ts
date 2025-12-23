@@ -57,6 +57,12 @@ export default defineConfig({
     port: 8080,
     open: true,
     cors: true,
+    // 添加 HTTPS 支持（用于 Web Bluetooth API）
+    https: false, // 设置为 true 启用 HTTPS，或者使用证书配置
+    // https: {
+    //   key: fs.readFileSync('path/to/key.pem'),
+    //   cert: fs.readFileSync('path/to/cert.pem')
+    // },
     proxy: {
       '/api': {
         target: 'http://localhost:3000',
