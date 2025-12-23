@@ -135,7 +135,7 @@
               </a-button>
               <a-button 
                 @click="deleteLastColumn" 
-                :disabled="component.cols <= 1" 
+                :disabled="tempCols <= 1" 
                 danger
                 size="small"
               >
@@ -144,8 +144,8 @@
               </a-button>
             </a-space>
             <a-space>
-              <a-tag color="blue">{{ component.rows }} 行</a-tag>
-              <a-tag color="green">{{ component.cols }} 列</a-tag>
+              <a-tag color="blue">{{ tempRows }} 行</a-tag>
+              <a-tag color="green">{{ tempCols }} 列</a-tag>
             </a-space>
           </div>
           
@@ -223,7 +223,7 @@
                   danger
                   size="small"
                   @click="deleteRow(index)"
-                  :disabled="props.component.rows <= 1"
+                  :disabled="tempRows <= 1"
                 >
                   <template #icon><DeleteOutlined /></template>
                 </a-button>
@@ -314,6 +314,10 @@ const currentCellData = ref<any>({})
 const currentRowIndex = ref(0)
 const currentColIndex = ref(0)
 
+// 弹窗内的临时行列数（不影响画布渲染）
+const tempRows = ref(0)
+const tempCols = ref(0)
+
 // 单元格选择相关状态
 const isSelecting = ref(false)
 const selectedCells = ref<Array<{row: number, col: number}>>([])
@@ -343,8 +347,8 @@ const tableColumns = computed(() => {
     }
   ]
   
-  // 添加数据列
-  for (let i = 0; i < props.component.cols; i++) {
+  // 添加数据列 - 使用临时列数
+  for (let i = 0; i < tempCols.value; i++) {
     columns.push({
       title: `列 ${i + 1}`,
       key: `col${i}`,
@@ -370,8 +374,38 @@ const tableColumns = computed(() => {
 
 // 打开表格编辑器
 const openTableEditor = () => {
-  // 深拷贝当前数据到编辑器
-  editTableData.value = JSON.parse(JSON.stringify(tableData.value))
+  // 深拷贝当前数据到编辑器，并确保数据结构正确
+  const currentData = tableData.value || []
+  editTableData.value = JSON.parse(JSON.stringify(currentData))
+  
+  // 确保每一行都是数组
+  editTableData.value = editTableData.value.map((row: any) => {
+    return Array.isArray(row) ? row : []
+  })
+  
+  // 初始化临时行列数
+  tempRows.value = props.component.rows || 0
+  tempCols.value = props.component.cols || 0
+  
+  // 确保editTableData有完整的行列数据
+  for (let i = 0; i < tempRows.value; i++) {
+    if (!editTableData.value[i]) {
+      editTableData.value[i] = []
+    }
+    for (let j = 0; j < tempCols.value; j++) {
+      if (!editTableData.value[i][j]) {
+        editTableData.value[i][j] = {
+          content: `单元格${i}-${j}`,
+          type: 'text',
+          textColor: '#000000',
+          textAlign: 'center',
+          rowspan: 1,
+          colspan: 1,
+          isCustomFontSize: false
+        }
+      }
+    }
+  }
   
   // 强制刷新表格视图
   tableKey.value++
@@ -395,7 +429,35 @@ const closeTableEditor = () => {
 
 // 保存表格数据
 const saveTableData = () => {
+  // 同步表格数据
   tableData.value = JSON.parse(JSON.stringify(editTableData.value))
+  
+  // 计算尺寸变化并更新组件尺寸
+  const oldRows = props.component.rows || 0
+  const oldCols = props.component.cols || 0
+  const newRows = tempRows.value
+  const newCols = tempCols.value
+  
+  // 更新表格高度
+  if (newRows !== oldRows) {
+    const rowDiff = newRows - oldRows
+    const currentHeight = props.component.height || 20
+    const newHeight = Math.max(10, currentHeight + (rowDiff * 5))
+    props.component.height = newHeight
+  }
+  
+  // 更新表格宽度
+  if (newCols !== oldCols) {
+    const colDiff = newCols - oldCols
+    const currentWidth = props.component.width || 30
+    const newWidth = Math.max(15, currentWidth + (colDiff * 15))
+    props.component.width = newWidth
+  }
+  
+  // 同步行列数到组件属性（这时才会影响画布渲染）
+  props.component.rows = tempRows.value
+  props.component.cols = tempCols.value
+  
   showTableEditor.value = false
 }
 
@@ -530,111 +592,73 @@ const handleColsChange = () => {
 const addRow = () => {
   const row = []
   const rowIndex = editTableData.value.length
-  for (let j = 0; j < props.component.cols; j++) {
+  for (let j = 0; j < tempCols.value; j++) {
     row.push({
-      content: `单元格${rowIndex}-${j}`, // 显示"单元格"字样和行列坐标
+      content: `单元格${rowIndex}-${j}`,
       type: 'text',
-      // 不设置fontSize，让它使用表格默认字体大小
       textColor: '#000000',
       textAlign: 'center',
       rowspan: 1,
       colspan: 1,
-      isCustomFontSize: false // 标记为非用户自定义
+      isCustomFontSize: false
     })
   }
   editTableData.value.push(row)
-  props.component.rows++
-  
-  // 扩展表格高度：每行增加约5mm的高度
-  const currentHeight = props.component.height || 20
-  const newHeight = currentHeight + 5
-  props.component.height = newHeight
-  
-  // 立即同步到component.tableData，这样TableRenderer就能立即看到变化
-  tableData.value = JSON.parse(JSON.stringify(editTableData.value))
-  
-  // 通知更新
-  handleUpdate()
+  tempRows.value++
 }
 
 // 删除行（弹窗内）
 const deleteRow = (index: number) => {
-  if (props.component.rows > 1) {
+  if (tempRows.value > 1) {
     editTableData.value.splice(index, 1)
-    props.component.rows--
-    
-    // 缩小表格高度：每行减少约5mm的高度
-    const currentHeight = props.component.height || 20
-    const newHeight = Math.max(10, currentHeight - 5) // 最小高度10mm
-    props.component.height = newHeight
-    
-    // 重新编号所有行的变量
+    tempRows.value--
     reindexTableVariables()
-    
-    // 立即同步到component.tableData
-    tableData.value = JSON.parse(JSON.stringify(editTableData.value))
-    
-    // 通知更新
-    handleUpdate()
   }
 }
 
 // 重新编号表格变量
 const reindexTableVariables = () => {
   editTableData.value.forEach((row: any[], rowIndex: number) => {
-    row.forEach((cell: any, colIndex: number) => {
-      // 如果是默认的坐标格式（包括"单元格"字样），更新为新的行号
-      if (cell.content && (/^\d+-\d+$/.test(cell.content) || /^单元格\d+-\d+$/.test(cell.content))) {
-        cell.content = `单元格${rowIndex}-${colIndex}`
-      }
-    })
+    // 确保row是数组
+    if (Array.isArray(row)) {
+      row.forEach((cell: any, colIndex: number) => {
+        // 如果是默认的坐标格式（包括"单元格"字样），更新为新的行号
+        if (cell && cell.content && (/^\d+-\d+$/.test(cell.content) || /^单元格\d+-\d+$/.test(cell.content))) {
+          cell.content = `单元格${rowIndex}-${colIndex}`
+        }
+      })
+    }
   })
 }
 
 // 添加列（弹窗内）
 const addColumn = () => {
-  const colIndex = props.component.cols
+  const colIndex = tempCols.value
   editTableData.value.forEach((row: any[], rowIndex: number) => {
-    row.push({
-      content: `单元格${rowIndex}-${colIndex}`, // 显示"单元格"字样和行列坐标
-      type: 'text',
-      // 不设置fontSize，让它使用表格默认字体大小
-      textColor: '#000000',
-      textAlign: 'center',
-      rowspan: 1,
-      colspan: 1,
-      isCustomFontSize: false // 标记为非用户自定义
-    })
+    if (Array.isArray(row)) {
+      row.push({
+        content: `单元格${rowIndex}-${colIndex}`,
+        type: 'text',
+        textColor: '#000000',
+        textAlign: 'center',
+        rowspan: 1,
+        colspan: 1,
+        isCustomFontSize: false
+      })
+    }
   })
-  props.component.cols++
-  
-  // 扩展表格宽度：每列增加约15mm的宽度
-  const currentWidth = props.component.width || 30
-  const newWidth = currentWidth + 15
-  props.component.width = newWidth
-  
-  // 立即同步到component.tableData，这样TableRenderer就能立即看到变化
-  tableData.value = JSON.parse(JSON.stringify(editTableData.value))
-  
-  // 通知更新
-  handleUpdate()
+  tempCols.value++
 }
 
 // 删除最后一列（弹窗内）
 const deleteLastColumn = () => {
-  if (props.component.cols > 1) {
+  if (tempCols.value > 1) {
     editTableData.value.forEach((row: any[]) => {
-      row.pop()
+      if (Array.isArray(row) && row.length > 0) {
+        row.pop()
+      }
     })
-    props.component.cols--
-    
-    // 缩小表格宽度：每列减少约15mm的宽度
-    const currentWidth = props.component.width || 30
-    const newWidth = Math.max(15, currentWidth - 15) // 最小宽度15mm
-    props.component.width = newWidth
-    
-    // 通知更新
-    handleUpdate()
+    tempCols.value--
   }
 }
 
