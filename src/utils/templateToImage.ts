@@ -3,7 +3,7 @@
  * 将标签设计引擎的模板转换为图片，然后发送给打印机
  */
 
-import type { Component, Template, TableComponent, TextComponent, BarcodeComponent, QrcodeComponent } from '@/types'
+import type { Component, Template, TableComponent, TextComponent, BarcodeComponent, QrcodeComponent, PrintData } from '@/types'
 import { layoutTable } from '@/utils/tableLayout'
 import { 
   CoordinateConverter, 
@@ -15,10 +15,6 @@ import {
 } from '@/utils/renderingUnification'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
-
-export interface PrintData {
-  [key: string]: string | number
-}
 
 export class TemplateToImageConverter {
   private canvas: HTMLCanvasElement

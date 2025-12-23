@@ -138,6 +138,11 @@ export interface HistoryItem {
 // 模板分类 - 业务场景分类
 export type TemplateCategory = 'industrial' | 'logistics' | 'retail' | 'healthcare' | 'food' | 'electronics' | 'receiving' | 'shipping' | 'inventory' | 'product' | 'asset' | 'custom'
 
+// 打印数据接口
+export interface PrintData {
+  [key: string]: string | number
+}
+
 // 模板变量定义
 export interface TemplateVariable {
   key: string                   // 变量名，如 materialCode

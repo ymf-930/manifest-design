@@ -3,7 +3,7 @@
  * 将标签设计引擎的模板转换为TSC打印指令
  */
 
-import type { Component, Template, TableComponent, TextComponent, BarcodeComponent, QrcodeComponent } from '@/types'
+import type { Component, Template, TableComponent, TextComponent, BarcodeComponent, QrcodeComponent, PrintData } from '@/types'
 import { layoutTable } from '@/utils/tableLayout'
 import { 
   CoordinateConverter, 
@@ -14,10 +14,6 @@ import {
   RENDERING_CONSTANTS 
 } from '@/utils/renderingUnification'
 import GBK from 'gbk.js'
-
-export interface PrintData {
-  [key: string]: string | number
-}
 
 export class TemplateToPrintConverter {
   // 使用统一的DPI转换率

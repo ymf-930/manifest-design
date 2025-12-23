@@ -8,7 +8,6 @@ import { MAX_HISTORY_SIZE } from '@/constants'
 export const useAppStore = defineStore('app', () => {
   // 状态
   const theme = ref<'light' | 'dark'>('light')
-  const locale = ref('zh-CN')
   const collapsed = ref(false)
   const loading = ref(false)
 
@@ -18,10 +17,6 @@ export const useAppStore = defineStore('app', () => {
   // 方法
   const toggleTheme = () => {
     theme.value = theme.value === 'light' ? 'dark' : 'light'
-  }
-
-  const setLocale = (newLocale: string) => {
-    locale.value = newLocale
   }
 
   const toggleSidebar = () => {
@@ -35,14 +30,12 @@ export const useAppStore = defineStore('app', () => {
   return {
     // 状态
     theme,
-    locale,
     collapsed,
     loading,
     // 计算属性
     isDark,
     // 方法
     toggleTheme,
-    setLocale,
     toggleSidebar,
     setLoading
   }

@@ -3,8 +3,8 @@
  * 使用Web Bluetooth API直接连接佳博GP-M322打印机
  */
 
-import type { Template } from '@/types'
-import { templateToPrint, type PrintData } from './templateToPrint'
+import type { Template, PrintData } from '@/types'
+import { templateToPrint } from './templateToPrint'
 import { templateToImage } from './templateToImage'
 import GBK from 'gbk.js'
 

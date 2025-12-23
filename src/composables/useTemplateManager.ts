@@ -1,18 +1,7 @@
 import { ref } from 'vue'
 import { useDesignStore } from '@/stores'
 import { message } from 'ant-design-vue'
-
-export interface Template {
-  id: string
-  name: string
-  data: any[]
-  options: {
-    width: number
-    height: number
-  }
-  createTime: number
-  updateTime: number
-}
+import type { Template } from '@/types'
 
 export function useTemplateManager() {
   const designStore = useDesignStore()
