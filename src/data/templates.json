@@ -1,0 +1,681 @@
+{
+  "version": "1.0.0",
+  "lastUpdated": "2024-12-23T10:00:00.000Z",
+  "templates": [
+    {
+      "id": "system_receiving_general",
+      "name": "通用收货标签",
+      "description": "适用于各种收货场景的通用标签，包含完整的收货信息和动态条码，适配110mm×70mm标签纸",
+      "category": "receiving",
+      "components": [
+        {
+          "id": "receiving_table",
+          "type": "table",
+          "name": "收货信息表格",
+          "x": 3,
+          "y": 3,
+          "width": 104,
+          "height": 64,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "locked": false,
+          "zIndex": 1,
+          "rows": 6,
+          "cols": 4,
+          "borderWidth": 1,
+          "borderColor": "#000000",
+          "fontSize": 8,
+          "fontFamily": "Microsoft YaHei, Arial",
+          "textColor": "#000000",
+          "cellPadding": 2,
+          "tableData": [
+            [
+              { "content": "物料编码", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "${materialCode}", "type": "text", "fontSize": 8, "textAlign": "center", "colspan": 2 },
+              { "content": "${qrcodeContent}", "type": "qrcode", "qrcodeErrorLevel": "M", "rowspan": 3 }
+            ],
+            [
+              { "content": "供应商", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "${supplier}", "type": "text", "fontSize": 8, "textAlign": "center", "colspan": 2 }
+            ],
+            [
+              { "content": "令号", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "${orderNumber}", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "批次号", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "${batchNumber}", "type": "text", "fontSize": 8, "textAlign": "center" }
+            ],
+            [
+              { "content": "数量", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "${quantity}", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "单位", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "${unit}", "type": "text", "fontSize": 8, "textAlign": "center" }
+            ],
+            [
+              { "content": "物料描述", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "${materialDescription}", "type": "text", "fontSize": 7, "textAlign": "center", "colspan": 3 }
+            ],
+            [
+              { "content": "条形码", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "${barcodeContent}", "type": "barcode", "barcodeFormat": "CODE128", "displayValue": true, "colspan": 3 }
+            ]
+          ]
+        }
+      ],
+      "canvasConfig": {
+        "width": 110,
+        "height": 70,
+        "unit": "mm",
+        "zoom": 1,
+        "showGrid": true,
+        "showRuler": true,
+        "showGuides": true
+      },
+      "variables": [
+        { "key": "materialCode", "name": "物料编码", "type": "text", "required": true },
+        { "key": "supplier", "name": "供应商", "type": "text", "required": true },
+        { "key": "supplierCode", "name": "供应商代码", "type": "text", "required": false },
+        { "key": "orderNumber", "name": "令号", "type": "text", "required": true },
+        { "key": "batchNumber", "name": "批次号", "type": "text", "required": false },
+        { "key": "quantity", "name": "数量", "type": "number", "required": true },
+        { "key": "unit", "name": "单位", "type": "text", "required": false, "defaultValue": "个" },
+        { "key": "materialDescription", "name": "物料描述", "type": "text", "required": false },
+        { "key": "boxNumber", "name": "箱号", "type": "text", "required": false },
+        { "key": "color", "name": "颜色", "type": "text", "required": false },
+        { "key": "labelCount", "name": "标签个数", "type": "number", "required": false, "defaultValue": "1" },
+        { "key": "barcodeContent", "name": "动态条码", "type": "barcode", "required": false },
+        { "key": "qrcodeContent", "name": "动态二维码", "type": "qrcode", "required": false }
+      ],
+      "isSystem": true,
+      "isActive": true,
+      "createdAt": 1703318400000,
+      "updatedAt": 1703318400000,
+      "usageCount": 0
+    },
+    {
+      "id": "system_receiving_compact",
+      "name": "哈锅收货标签示例",
+      "description": "参考图1布局的紧凑版本，包含完整收货信息，适配75mm×50mm标签纸，无条形码",
+      "category": "receiving",
+      "components": [
+        {
+          "id": "compact_receiving_table",
+          "type": "table",
+          "name": "紧凑收货信息表格",
+          "x": 2,
+          "y": 2,
+          "width": 71,
+          "height": 46,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "locked": false,
+          "zIndex": 1,
+          "rows": 6,
+          "cols": 4,
+          "borderWidth": 1,
+          "borderColor": "#000000",
+          "fontSize": 6,
+          "fontFamily": "Microsoft YaHei, Arial",
+          "textColor": "#000000",
+          "cellPadding": 1,
+          "columnWidths": [20, 35, 20, 25],
+          "rowHeights": [7.67, 7.67, 7.67, 7.67, 7.67, 7.65],
+          "tableData": [
+            [
+              { "content": "物料编码", "type": "text", "fontSize": 6, "textAlign": "center" },
+              { "content": "${materialCode}", "type": "text", "fontSize": 6, "textAlign": "center", "colspan": 2 },
+              { "content": "${qrcodeContent}", "type": "qrcode", "qrcodeErrorLevel": "M", "qrcodeSize": 50, "rowspan": 2 }
+            ],
+            [
+              { "content": "供应商", "type": "text", "fontSize": 6, "textAlign": "center" },
+              { "content": "${supplier}", "type": "text", "fontSize": 6, "textAlign": "center", "colspan": 2 }
+            ],
+            [
+              { "content": "令号", "type": "text", "fontSize": 6, "textAlign": "center" },
+              { "content": "${orderNumber}", "type": "text", "fontSize": 6, "textAlign": "center", "colspan": 3 },
+              { "content": "", "type": "text", "fontSize": 6, "textAlign": "center" },
+              { "content": "", "type": "text", "fontSize": 6, "textAlign": "center" }
+            ],
+            [
+              { "content": "批次号", "type": "text", "fontSize": 6, "textAlign": "center" },
+              { "content": "${batchNumber}", "type": "text", "fontSize": 6, "textAlign": "center", "colspan": 3 },
+              { "content": "", "type": "text", "fontSize": 6, "textAlign": "center" },
+              { "content": "", "type": "text", "fontSize": 6, "textAlign": "center" }
+            ],
+            [
+              { "content": "数量", "type": "text", "fontSize": 6, "textAlign": "center" },
+              { "content": "${quantity}", "type": "text", "fontSize": 6, "textAlign": "center" },
+              { "content": "单位", "type": "text", "fontSize": 6, "textAlign": "center" },
+              { "content": "${unit}", "type": "text", "fontSize": 6, "textAlign": "center" }
+            ],
+            [
+              { "content": "物料描述", "type": "text", "fontSize": 6, "textAlign": "center" },
+              { "content": "${materialDescription}", "type": "text", "fontSize": 6, "textAlign": "center", "colspan": 3 },
+              { "content": "", "type": "text", "fontSize": 6, "textAlign": "center" },
+              { "content": "", "type": "text", "fontSize": 6, "textAlign": "center" }
+            ]
+          ]
+        }
+      ],
+      "canvasConfig": {
+        "width": 75,
+        "height": 50,
+        "unit": "mm",
+        "zoom": 1,
+        "showGrid": true,
+        "showRuler": true,
+        "showGuides": true
+      },
+      "variables": [
+        { "key": "materialCode", "name": "物料编码", "type": "text", "required": true, "description": "物料的唯一编码" },
+        { "key": "supplier", "name": "供应商", "type": "text", "required": true, "description": "供应商名称" },
+        { "key": "supplierCode", "name": "供应商代码", "type": "text", "required": false, "description": "供应商编码" },
+        { "key": "orderNumber", "name": "令号", "type": "text", "required": true, "description": "订单号或令号" },
+        { "key": "batchNumber", "name": "批次号", "type": "text", "required": false, "description": "生产批次号" },
+        { "key": "quantity", "name": "数量", "type": "number", "required": true, "description": "物料数量" },
+        { "key": "unit", "name": "单位", "type": "text", "required": false, "defaultValue": "个", "description": "计量单位" },
+        { "key": "materialDescription", "name": "物料描述", "type": "text", "required": false, "description": "物料的详细描述" },
+        { "key": "boxNumber", "name": "箱号", "type": "text", "required": false, "description": "包装箱编号" },
+        { "key": "color", "name": "颜色", "type": "text", "required": false, "description": "物料颜色或变量标识" },
+        { "key": "labelCount", "name": "标签个数", "type": "number", "required": false, "defaultValue": "1", "description": "打印标签数量" },
+        { "key": "barcodeContent", "name": "动态条码", "type": "barcode", "required": false, "description": "条形码内容，通常是物料编码组合" },
+        { "key": "qrcodeContent", "name": "动态二维码", "type": "qrcode", "required": false, "description": "二维码内容，包含完整物料信息" }
+      ],
+      "isSystem": true,
+      "isActive": true,
+      "createdAt": 1703318400000,
+      "updatedAt": 1703318400000,
+      "usageCount": 0
+    },
+    {
+      "id": "system_industrial_receiving",
+      "name": "工业收货标签",
+      "description": "适用于工业制造企业的收货标签，包含完整的物料信息和动态条码",
+      "category": "industrial",
+      "components": [
+        {
+          "id": "main_table",
+          "type": "table",
+          "name": "主信息表格",
+          "x": 2,
+          "y": 2,
+          "width": 96,
+          "height": 66,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "locked": false,
+          "zIndex": 1,
+          "rows": 6,
+          "cols": 4,
+          "borderWidth": 1,
+          "borderColor": "#000000",
+          "fontSize": 7,
+          "fontFamily": "Microsoft YaHei, Arial",
+          "textColor": "#000000",
+          "cellPadding": 1,
+          "tableData": [
+            [
+              { "content": "物料编码", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${materialCode}", "type": "text", "fontSize": 7, "textAlign": "center", "colspan": 2 },
+              { "content": "${qrcodeContent}", "type": "qrcode", "qrcodeErrorLevel": "M", "rowspan": 3 }
+            ],
+            [
+              { "content": "物料描述", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${materialDescription}", "type": "text", "fontSize": 7, "textAlign": "center", "colspan": 2 }
+            ],
+            [
+              { "content": "条形码", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${barcodeContent}", "type": "barcode", "barcodeFormat": "CODE128", "displayValue": true, "colspan": 2 }
+            ],
+            [
+              { "content": "供应商", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${supplierCode}", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${supplier}", "type": "text", "fontSize": 7, "textAlign": "center", "colspan": 2 }
+            ],
+            [
+              { "content": "数量", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${quantity}", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "单位", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${unit}", "type": "text", "fontSize": 7, "textAlign": "center" }
+            ],
+            [
+              { "content": "检验状态", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${inspectionStatus}", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "入库日期", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${receiveDate}", "type": "text", "fontSize": 7, "textAlign": "center" }
+            ]
+          ]
+        }
+      ],
+      "canvasConfig": {
+        "width": 100,
+        "height": 70,
+        "unit": "mm",
+        "zoom": 1,
+        "showGrid": true,
+        "showRuler": true,
+        "showGuides": true
+      },
+      "variables": [
+        { "key": "materialCode", "name": "物料编码", "type": "text", "required": true },
+        { "key": "materialDescription", "name": "物料描述", "type": "text", "required": true },
+        { "key": "supplier", "name": "供应商", "type": "text", "required": true },
+        { "key": "supplierCode", "name": "供应商编码", "type": "text", "required": false },
+        { "key": "orderNumber", "name": "令号", "type": "text", "required": true },
+        { "key": "batchNumber", "name": "批次号", "type": "text", "required": false },
+        { "key": "quantity", "name": "数量", "type": "number", "required": true },
+        { "key": "unit", "name": "单位", "type": "text", "required": false, "defaultValue": "个" },
+        { "key": "inspectionStatus", "name": "检验状态", "type": "text", "required": false, "defaultValue": "待检" },
+        { "key": "receiveDate", "name": "入库日期", "type": "date", "required": false },
+        { "key": "barcodeContent", "name": "动态条码", "type": "barcode", "required": false },
+        { "key": "qrcodeContent", "name": "动态二维码", "type": "qrcode", "required": false }
+      ],
+      "isSystem": true,
+      "isActive": true,
+      "createdAt": 1703318400000,
+      "updatedAt": 1703318400000,
+      "usageCount": 0
+    },
+    {
+      "id": "system_logistics_shipping",
+      "name": "物流发货标签",
+      "description": "适用于物流运输的发货标签，包含完整的发货信息和追踪码",
+      "category": "logistics",
+      "components": [
+        {
+          "id": "shipping_table",
+          "type": "table",
+          "name": "发货信息表格",
+          "x": 2,
+          "y": 2,
+          "width": 96,
+          "height": 76,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "locked": false,
+          "zIndex": 1,
+          "rows": 6,
+          "cols": 4,
+          "borderWidth": 1,
+          "borderColor": "#000000",
+          "fontSize": 8,
+          "fontFamily": "Microsoft YaHei, Arial",
+          "textColor": "#000000",
+          "cellPadding": 2,
+          "tableData": [
+            [
+              { "content": "运单号", "type": "text", "fontSize": 8, "textAlign": "center", "colspan": 4 }
+            ],
+            [
+              { "content": "${trackingNumber}", "type": "text", "fontSize": 10, "textAlign": "center", "colspan": 4 }
+            ],
+            [
+              { "content": "发件人", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "${senderName}", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "收件人", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "${receiverName}", "type": "text", "fontSize": 8, "textAlign": "center" }
+            ],
+            [
+              { "content": "发件地址", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "${senderAddress}", "type": "text", "fontSize": 8, "textAlign": "center", "colspan": 3 }
+            ],
+            [
+              { "content": "收件地址", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "${receiverAddress}", "type": "text", "fontSize": 8, "textAlign": "center", "colspan": 3 }
+            ],
+            [
+              { "content": "追踪码", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "${trackingNumber}", "type": "barcode", "barcodeFormat": "CODE128", "displayValue": true, "colspan": 3 }
+            ]
+          ]
+        }
+      ],
+      "canvasConfig": {
+        "width": 100,
+        "height": 80,
+        "unit": "mm",
+        "zoom": 1,
+        "showGrid": true,
+        "showRuler": true,
+        "showGuides": true
+      },
+      "variables": [
+        { "key": "trackingNumber", "name": "运单号", "type": "text", "required": true },
+        { "key": "senderName", "name": "发件人", "type": "text", "required": true },
+        { "key": "senderAddress", "name": "发件地址", "type": "text", "required": true },
+        { "key": "receiverName", "name": "收件人", "type": "text", "required": true },
+        { "key": "receiverAddress", "name": "收件地址", "type": "text", "required": true }
+      ],
+      "isSystem": true,
+      "isActive": true,
+      "createdAt": 1703318400000,
+      "updatedAt": 1703318400000,
+      "usageCount": 0
+    },
+    {
+      "id": "system_retail_price",
+      "name": "商品价格标签",
+      "description": "适用于零售商贸的商品价格标签，包含商品信息和价格",
+      "category": "retail",
+      "components": [
+        {
+          "id": "price_table",
+          "type": "table",
+          "name": "价格信息表格",
+          "x": 2,
+          "y": 2,
+          "width": 66,
+          "height": 46,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "locked": false,
+          "zIndex": 1,
+          "rows": 5,
+          "cols": 4,
+          "borderWidth": 1,
+          "borderColor": "#000000",
+          "fontSize": 8,
+          "fontFamily": "Microsoft YaHei, Arial",
+          "textColor": "#000000",
+          "cellPadding": 2,
+          "tableData": [
+            [
+              { "content": "商品名称", "type": "text", "fontSize": 8, "textAlign": "center", "colspan": 4 }
+            ],
+            [
+              { "content": "${productName}", "type": "text", "fontSize": 9, "textAlign": "center", "colspan": 4 }
+            ],
+            [
+              { "content": "商品编码", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${productCode}", "type": "text", "fontSize": 7, "textAlign": "center", "colspan": 2 },
+              { "content": "${productCode}", "type": "qrcode", "qrcodeErrorLevel": "M", "rowspan": 2 }
+            ],
+            [
+              { "content": "规格", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${specification}", "type": "text", "fontSize": 7, "textAlign": "center", "colspan": 2 }
+            ],
+            [
+              { "content": "价格", "type": "text", "fontSize": 8, "textAlign": "center" },
+              { "content": "￥${price}", "type": "text", "fontSize": 12, "textAlign": "center", "colspan": 3 }
+            ]
+          ]
+        }
+      ],
+      "canvasConfig": {
+        "width": 70,
+        "height": 50,
+        "unit": "mm",
+        "zoom": 1,
+        "showGrid": true,
+        "showRuler": true,
+        "showGuides": true
+      },
+      "variables": [
+        { "key": "productName", "name": "商品名称", "type": "text", "required": true },
+        { "key": "productCode", "name": "商品编码", "type": "text", "required": true },
+        { "key": "specification", "name": "规格", "type": "text", "required": false },
+        { "key": "price", "name": "价格", "type": "number", "required": true }
+      ],
+      "isSystem": true,
+      "isActive": true,
+      "createdAt": 1703318400000,
+      "updatedAt": 1703318400000,
+      "usageCount": 0
+    },
+    {
+      "id": "system_healthcare_medicine",
+      "name": "药品标签",
+      "description": "适用于医疗健康的药品标签，包含药品信息和安全提示",
+      "category": "healthcare",
+      "components": [
+        {
+          "id": "medicine_table",
+          "type": "table",
+          "name": "药品信息表格",
+          "x": 2,
+          "y": 2,
+          "width": 76,
+          "height": 46,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "locked": false,
+          "zIndex": 1,
+          "rows": 6,
+          "cols": 4,
+          "borderWidth": 1,
+          "borderColor": "#000000",
+          "fontSize": 7,
+          "fontFamily": "Microsoft YaHei, Arial",
+          "textColor": "#000000",
+          "cellPadding": 1,
+          "tableData": [
+            [
+              { "content": "药品名称", "type": "text", "fontSize": 8, "textAlign": "center", "colspan": 3 },
+              { "content": "${medicineCode}", "type": "qrcode", "qrcodeErrorLevel": "M", "rowspan": 3 }
+            ],
+            [
+              { "content": "${medicineName}", "type": "text", "fontSize": 9, "textAlign": "center", "colspan": 3 }
+            ],
+            [
+              { "content": "批号", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${batchNumber}", "type": "text", "fontSize": 7, "textAlign": "center", "colspan": 2 }
+            ],
+            [
+              { "content": "生产日期", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${productionDate}", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "有效期", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${expiryDate}", "type": "text", "fontSize": 7, "textAlign": "center" }
+            ],
+            [
+              { "content": "规格", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${specification}", "type": "text", "fontSize": 7, "textAlign": "center", "colspan": 3 }
+            ],
+            [
+              { "content": "条形码", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${medicineCode}", "type": "barcode", "barcodeFormat": "CODE128", "displayValue": true, "colspan": 3 }
+            ]
+          ]
+        }
+      ],
+      "canvasConfig": {
+        "width": 80,
+        "height": 50,
+        "unit": "mm",
+        "zoom": 1,
+        "showGrid": true,
+        "showRuler": true,
+        "showGuides": true
+      },
+      "variables": [
+        { "key": "medicineName", "name": "药品名称", "type": "text", "required": true },
+        { "key": "medicineCode", "name": "药品编码", "type": "text", "required": true },
+        { "key": "batchNumber", "name": "批号", "type": "text", "required": true },
+        { "key": "productionDate", "name": "生产日期", "type": "date", "required": true },
+        { "key": "expiryDate", "name": "有效期", "type": "date", "required": true },
+        { "key": "specification", "name": "规格", "type": "text", "required": false }
+      ],
+      "isSystem": true,
+      "isActive": true,
+      "createdAt": 1703318400000,
+      "updatedAt": 1703318400000,
+      "usageCount": 0
+    },
+    {
+      "id": "system_food_nutrition",
+      "name": "食品营养标签",
+      "description": "适用于食品饮料的营养标签，包含营养成分和生产信息",
+      "category": "food",
+      "components": [
+        {
+          "id": "nutrition_table",
+          "type": "table",
+          "name": "营养信息表格",
+          "x": 2,
+          "y": 2,
+          "width": 86,
+          "height": 56,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "locked": false,
+          "zIndex": 1,
+          "rows": 7,
+          "cols": 4,
+          "borderWidth": 1,
+          "borderColor": "#000000",
+          "fontSize": 7,
+          "fontFamily": "Microsoft YaHei, Arial",
+          "textColor": "#000000",
+          "cellPadding": 1,
+          "tableData": [
+            [
+              { "content": "产品名称", "type": "text", "fontSize": 8, "textAlign": "center", "colspan": 3 },
+              { "content": "${productCode}", "type": "qrcode", "qrcodeErrorLevel": "M", "rowspan": 3 }
+            ],
+            [
+              { "content": "${productName}", "type": "text", "fontSize": 9, "textAlign": "center", "colspan": 3 }
+            ],
+            [
+              { "content": "生产日期", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${productionDate}", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "保质期", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${shelfLife}", "type": "text", "fontSize": 7, "textAlign": "center" }
+            ],
+            [
+              { "content": "净含量", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${netWeight}", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "能量", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${energy}kJ", "type": "text", "fontSize": 7, "textAlign": "center" }
+            ],
+            [
+              { "content": "蛋白质", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${protein}g", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "脂肪", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${fat}g", "type": "text", "fontSize": 7, "textAlign": "center" }
+            ],
+            [
+              { "content": "碳水化合物", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${carbohydrate}g", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "钠", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${sodium}mg", "type": "text", "fontSize": 7, "textAlign": "center" }
+            ],
+            [
+              { "content": "条形码", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${productCode}", "type": "barcode", "barcodeFormat": "CODE128", "displayValue": true, "colspan": 3 }
+            ]
+          ]
+        }
+      ],
+      "canvasConfig": {
+        "width": 90,
+        "height": 60,
+        "unit": "mm",
+        "zoom": 1,
+        "showGrid": true,
+        "showRuler": true,
+        "showGuides": true
+      },
+      "variables": [
+        { "key": "productName", "name": "产品名称", "type": "text", "required": true },
+        { "key": "productCode", "name": "产品编码", "type": "text", "required": true },
+        { "key": "productionDate", "name": "生产日期", "type": "date", "required": true },
+        { "key": "shelfLife", "name": "保质期", "type": "text", "required": true },
+        { "key": "netWeight", "name": "净含量", "type": "text", "required": true },
+        { "key": "energy", "name": "能量", "type": "number", "required": false },
+        { "key": "protein", "name": "蛋白质", "type": "number", "required": false },
+        { "key": "fat", "name": "脂肪", "type": "number", "required": false },
+        { "key": "carbohydrate", "name": "碳水化合物", "type": "number", "required": false },
+        { "key": "sodium", "name": "钠", "type": "number", "required": false }
+      ],
+      "isSystem": true,
+      "isActive": true,
+      "createdAt": 1703318400000,
+      "updatedAt": 1703318400000,
+      "usageCount": 0
+    },
+    {
+      "id": "system_electronics_component",
+      "name": "电子元件标签",
+      "description": "适用于电子科技的元件标签，包含技术参数和规格信息",
+      "category": "electronics",
+      "components": [
+        {
+          "id": "component_table",
+          "type": "table",
+          "name": "元件信息表格",
+          "x": 2,
+          "y": 2,
+          "width": 76,
+          "height": 46,
+          "rotation": 0,
+          "opacity": 1,
+          "visible": true,
+          "locked": false,
+          "zIndex": 1,
+          "rows": 6,
+          "cols": 4,
+          "borderWidth": 1,
+          "borderColor": "#000000",
+          "fontSize": 7,
+          "fontFamily": "Microsoft YaHei, Arial",
+          "textColor": "#000000",
+          "cellPadding": 1,
+          "tableData": [
+            [
+              { "content": "元件名称", "type": "text", "fontSize": 8, "textAlign": "center", "colspan": 3 },
+              { "content": "${componentCode}", "type": "qrcode", "qrcodeErrorLevel": "M", "rowspan": 3 }
+            ],
+            [
+              { "content": "${componentName}", "type": "text", "fontSize": 8, "textAlign": "center", "colspan": 3 }
+            ],
+            [
+              { "content": "型号", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${model}", "type": "text", "fontSize": 7, "textAlign": "center", "colspan": 2 }
+            ],
+            [
+              { "content": "规格", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${specification}", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "批次", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${batchNumber}", "type": "text", "fontSize": 7, "textAlign": "center" }
+            ],
+            [
+              { "content": "制造商", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${manufacturer}", "type": "text", "fontSize": 7, "textAlign": "center", "colspan": 3 }
+            ],
+            [
+              { "content": "条形码", "type": "text", "fontSize": 7, "textAlign": "center" },
+              { "content": "${componentCode}", "type": "barcode", "barcodeFormat": "CODE128", "displayValue": true, "colspan": 3 }
+            ]
+          ]
+        }
+      ],
+      "canvasConfig": {
+        "width": 80,
+        "height": 50,
+        "unit": "mm",
+        "zoom": 1,
+        "showGrid": true,
+        "showRuler": true,
+        "showGuides": true
+      },
+      "variables": [
+        { "key": "componentName", "name": "元件名称", "type": "text", "required": true },
+        { "key": "componentCode", "name": "元件编码", "type": "text", "required": true },
+        { "key": "model", "name": "型号", "type": "text", "required": true },
+        { "key": "specification", "name": "规格", "type": "text", "required": false },
+        { "key": "batchNumber", "name": "批次", "type": "text", "required": false },
+        { "key": "manufacturer", "name": "制造商", "type": "text", "required": false }
+      ],
+      "isSystem": true,
+      "isActive": true,
+      "createdAt": 1703318400000,
+      "updatedAt": 1703318400000,
+      "usageCount": 0
+    }
+  ]
+}

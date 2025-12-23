@@ -61,11 +61,7 @@
     >
       <div class="print-config-container">
         <!-- 标签数据区域 -->
-        <div class="config-section">
-          <div class="section-header">
-            <h3>标签数据</h3>
-            <span class="section-desc">配置要打印的标签内容信息</span>
-          </div>
+        <div class="config-section" style="margin-top: 20px;">
           <a-form
             ref="printFormRef"
             :model="printForm"

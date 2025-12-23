@@ -19,13 +19,6 @@
             </template>
           </a-button>
         </a-tooltip>
-        <a-tooltip title="打开模板">
-          <a-button @click="openTemplate">
-            <template #icon>
-              <FolderOpenOutlined />
-            </template>
-          </a-button>
-        </a-tooltip>
         <a-tooltip title="导入JSON配置">
           <a-button @click="importJSON">
             <template #icon>
@@ -347,9 +340,6 @@
       </div>
     </div>
 
-    <!-- 模板对话框 -->
-    <TemplateDialog v-model="showTemplateDialog" />
-    
     <!-- 自定义尺寸配置弹窗 -->
     <a-modal
       v-model:open="showCustomSizeDialog"
@@ -549,7 +539,6 @@ import {
   AlignRightOutlined,
   FileAddOutlined,
   SaveOutlined,
-  FolderOpenOutlined,
   ExportOutlined,
   DownOutlined,
   FileTextOutlined,
@@ -581,7 +570,6 @@ import VariablePanel from './components/VariablePanel.vue'
 import DataSourcePanel from './components/DataSourcePanel.vue'
 import DesignCanvas from './components/DesignCanvas.vue'
 import PropertyPanel from './components/PropertyPanel.vue'
-import TemplateDialog from './components/TemplateDialog.vue'
 import TemplateLibrary from '@/components/TemplateLibrary.vue'
 
 // ==================== Store 和 Composables 初始化 ====================
@@ -594,7 +582,6 @@ const { snapConfig, toggleSnap, toggleGridSnap, toggleComponentSnap } = useSnapG
 // ==================== 响应式数据定义 ====================
 const leftActiveTab = ref('components')
 const clipboard = ref(null)
-const showTemplateDialog = ref(false)
 const showSchemaDialog = ref(false)
 const schemaActiveTab = ref('current')
 const schemaFullscreen = ref(false)
@@ -919,12 +906,8 @@ const handleTemplateSelect = (template: Template) => {
 
 // 保存模板
 const saveTemplate = () => {
-  showTemplateDialog.value = true
-}
-
-// 打开模板
-const openTemplate = () => {
-  showTemplateDialog.value = true
+  // 保存功能已简化，现在通过模板库统一管理
+  message.info('请使用模板库进行模板管理')
 }
 
 // 清空画布

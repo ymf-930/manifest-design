@@ -8,12 +8,9 @@
         style="width: 350px"
         @search="handleSearch"
       />
-      <a-button @click="refreshTemplates">
+      <a-button @click="refreshTemplates" title="重新加载模板列表">
         <template #icon><ReloadOutlined /></template>
         刷新
-      </a-button>
-      <a-button @click="resetTemplates" danger>
-        重置模板库
       </a-button>
     </div>
 
@@ -130,7 +127,6 @@
             <a-descriptions-item label="创建时间">
               {{ new Date(selectedPreviewTemplate.createdAt).toLocaleString() }}
             </a-descriptions-item>
-            <a-descriptions-item label="使用次数">{{ selectedPreviewTemplate.usageCount }}</a-descriptions-item>
           </a-descriptions>
         </div>
         
@@ -164,7 +160,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
 import {
   AppstoreOutlined,
   ReloadOutlined,
@@ -235,14 +231,14 @@ const filteredTemplates = computed(() => {
 })
 
 // 方法
-const refreshTemplates = () => {
-  templates.value = templateManager.getTemplates()
-}
-
-const resetTemplates = () => {
-  templateManager.resetTemplateLibrary()
-  refreshTemplates()
-  message.success('模板库已重置，预设模板已重新创建')
+const refreshTemplates = async () => {
+  try {
+    templates.value = await templateManager.getTemplates()
+    console.log('模板列表已更新:', templates.value.length, '个模板')
+  } catch (error) {
+    console.error('更新模板列表失败:', error)
+    message.error('加载模板列表失败')
+  }
 }
 
 const handleCategoryChange = (activeKey: string | number) => {
@@ -259,16 +255,18 @@ const selectTemplate = (template: Template) => {
   loadTemplate(template)
 }
 
-const loadTemplate = (template: Template) => {
-  // 记录使用次数
-  templateManager.recordUsage(template.id)
-  
-  // 只使用 emit 事件，避免重复调用
-  emit('template-select', template)
-  
-  // 关闭预览对话框
-  previewVisible.value = false
-  // 不在这里显示提示，由父组件统一处理
+const loadTemplate = async (template: Template) => {
+  try {
+    // 直接使用模板，不记录使用次数
+    emit('template-select', template)
+    
+    // 关闭预览对话框
+    previewVisible.value = false
+  } catch (error) {
+    console.error('加载模板失败:', error)
+    emit('template-select', template)
+    previewVisible.value = false
+  }
 }
 
 const showPreviewDialog = (template: Template) => {
@@ -277,13 +275,8 @@ const showPreviewDialog = (template: Template) => {
 }
 
 const duplicateTemplate = (template: Template) => {
-  const newTemplate = templateManager.duplicateTemplate(template.id, `${template.name} - 副本`)
-  if (newTemplate) {
-    refreshTemplates()
-    message.success(`模板 "${newTemplate.name}" 复制成功`)
-  } else {
-    message.error('复制模板失败')
-  }
+  // 复制功能已移除，现在数据都从JSON获取，无法复制模板
+  message.info('当前使用JSON数据源，无法复制模板')
 }
 
 const exportTemplate = (template: Template) => {
@@ -311,18 +304,8 @@ const exportTemplate = (template: Template) => {
 }
 
 const deleteTemplate = (template: Template) => {
-  Modal.confirm({
-    title: '确认删除',
-    content: `确定要删除模板 "${template.name}" 吗？此操作不可撤销。`,
-    okText: '确认删除',
-    okType: 'danger',
-    cancelText: '取消',
-    onOk() {
-      templateManager.deleteTemplate(template.id)
-      refreshTemplates()
-      message.success(`模板 "${template.name}" 已删除`)
-    }
-  })
+  // 删除功能已移除，现在数据都从JSON获取，无法删除模板
+  message.info('当前使用JSON数据源，无法删除模板')
 }
 
 const createNewTemplate = () => {
@@ -360,8 +343,8 @@ const getEmptyDescription = (): string => {
 }
 
 // 初始化
-onMounted(() => {
-  refreshTemplates()
+onMounted(async () => {
+  await refreshTemplates()
   
   // 生成缩略图
   templates.value.forEach(template => {

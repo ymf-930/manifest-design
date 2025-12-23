@@ -5,10 +5,9 @@
         v-model:value="selectedTemplateId"
         placeholder="请选择标签模板"
         style="flex: 1"
-        size="default"
+        size="middle"
         @change="handleTemplateChange"
       >
-        <a-select-option value="">不使用模板（简单打印）</a-select-option>
         <a-select-option
           v-for="template in templateOptions"
           :key="template.id"
@@ -21,14 +20,11 @@
         </a-select-option>
       </a-select>
       <div class="template-actions">
-        <a-button size="default" @click="refreshTemplates" title="刷新模板列表">
+        <a-button size="middle" @click="refreshTemplates" title="重新加载模板列表">
           <template #icon><ReloadOutlined /></template>
         </a-button>
-        <a-button size="default" @click="openDesigner" title="打开设计器" v-if="showActions">
-          <template #icon><EditOutlined /></template>
-        </a-button>
         <a-dropdown v-if="showActions">
-          <a-button size="default" title="更多操作">
+          <a-button size="middle" title="更多操作">
             <template #icon><SettingOutlined /></template>
           </a-button>
           <template #overlay>
@@ -38,10 +34,7 @@
                 保存当前设计
               </a-menu-item>
               <a-menu-divider />
-              <a-menu-item key="reset" @click="resetTemplateLibrary">
-                <template #icon><ReloadOutlined /></template>
-                重置模板库
-              </a-menu-item>
+
               <a-menu-item key="export" @click="exportTemplates">
                 <template #icon><ExportOutlined /></template>
                 导出备份
@@ -60,13 +53,12 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-import { message, Modal } from 'ant-design-vue'
+import { message } from 'ant-design-vue'
 import {
   ReloadOutlined,
   EditOutlined,
   SaveOutlined,
   SettingOutlined,
-  DownOutlined,
   ExportOutlined,
   ImportOutlined,
 } from '@ant-design/icons-vue'
@@ -106,18 +98,6 @@ const hasCurrentDesign = computed(() => {
   return designStore.components.length > 0
 })
 
-const templateThumbnail = computed(() => {
-  try {
-    if (selectedTemplate.value) {
-      return templateManager.generateThumbnail(selectedTemplate.value)
-    }
-    return null
-  } catch (error) {
-    console.error('生成模板缩略图失败:', error)
-    return null
-  }
-})
-
 // 方法
 const getCategoryName = (category: TemplateCategory) => {
   const categoryNames: Record<string, string> = {
@@ -133,39 +113,53 @@ const getCategoryName = (category: TemplateCategory) => {
   return categoryNames[category] || category
 }
 
-const refreshTemplates = () => {
-  // 根据分类过滤模板，但如果是receiving分类，也包含工业制造相关的模板
-  let query: any = {}
+const refreshTemplates = async () => {
+  try {
+    // 根据分类过滤模板，但如果是receiving分类，也包含工业制造相关的模板
+    let query: any = {}
 
-  if (props.category === 'receiving') {
-    // 收货场景可以使用工业制造和收货管理的模板
-    const allTemplates = templateManager.getTemplates({})
-    templateOptions.value = allTemplates.filter(
-      template =>
-        template.category === 'receiving' ||
-        template.category === 'industrial' ||
-        template.category === 'logistics'
-    )
-  } else {
-    // 其他场景按分类过滤
-    query.category = props.category
-    templateOptions.value = templateManager.getTemplates(query)
+    if (props.category === 'receiving') {
+      // 收货场景可以使用工业制造和收货管理的模板
+      const allTemplates = await templateManager.getTemplates({})
+      templateOptions.value = allTemplates.filter(
+        template =>
+          template.category === 'receiving' ||
+          template.category === 'industrial' ||
+          template.category === 'logistics'
+      )
+    } else {
+      // 其他场景按分类过滤
+      query.category = props.category
+      templateOptions.value = await templateManager.getTemplates(query)
+    }
+
+    console.log('模板列表已更新:', templateOptions.value.length, '个模板，分类:', props.category)
+    
+    // 如果当前没有选中模板且有可用模板，自动选择第一个
+    if (!selectedTemplateId.value && templateOptions.value.length > 0) {
+      const firstTemplate = templateOptions.value[0]
+      await handleTemplateChange(firstTemplate.id)
+    }
+  } catch (error) {
+    console.error('更新模板列表失败:', error)
+    message.error('加载模板列表失败')
   }
-
-  console.log('刷新模板列表:', templateOptions.value, '分类:', props.category)
 }
 
-const handleTemplateChange = (value: any) => {
+const handleTemplateChange = async (value: any) => {
   const templateId = String(value || '')
   selectedTemplateId.value = templateId
   emit('update:modelValue', templateId)
 
   if (templateId) {
-    selectedTemplate.value = templateManager.getTemplate(templateId)
-    emit('template-change', selectedTemplate.value)
-  } else {
-    selectedTemplate.value = null
-    emit('template-change', null)
+    try {
+      selectedTemplate.value = await templateManager.getTemplate(templateId)
+      emit('template-change', selectedTemplate.value)
+    } catch (error) {
+      console.error('获取模板失败:', error)
+      selectedTemplate.value = null
+      emit('template-change', null)
+    }
   }
 }
 
@@ -175,138 +169,49 @@ const openDesigner = () => {
   message.info('已在新窗口打开标签设计器')
 }
 
-const saveCurrentTemplate = async () => {
-  try {
-    if (!hasCurrentDesign.value) {
-      message.warning('当前没有设计内容可保存')
-      return
-    }
-
-    // 从设计引擎导出当前模板
-    const currentTemplate = designStore.exportTemplate()
-
-    // 创建新的模板对象
-    const newTemplate: Template = {
-      id: `template_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      name: `收货标签_${new Date().toLocaleString()}`,
-      description: '从设计器保存的收货标签模板',
-      category: props.category,
-      components: currentTemplate.components,
-      canvasConfig: currentTemplate.canvasConfig,
-      variables: [], // TODO: 从组件中提取变量
-      isSystem: false,
-      isActive: true,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-      usageCount: 0,
-    }
-
-    // 保存模板
-    templateManager.saveTemplate(newTemplate)
-
-    // 刷新模板列表
-    refreshTemplates()
-
-    // 自动选择新保存的模板
-    selectedTemplateId.value = newTemplate.id
-    handleTemplateChange(newTemplate.id)
-
-    message.success(`模板 "${newTemplate.name}" 保存成功`)
-  } catch (error) {
-    console.error('保存模板失败:', error)
-    message.error('保存模板失败: ' + (error as Error).message)
-  }
-}
-
-const resetTemplateLibrary = () => {
-  Modal.confirm({
-    title: '确认重置模板库',
-    content: '这将删除所有现有模板并重新创建预设模板，此操作不可撤销。',
-    okText: '确认重置',
-    okType: 'danger',
-    cancelText: '取消',
-    onOk() {
-      try {
-        templateManager.resetTemplateLibrary()
-        refreshTemplates()
-        selectedTemplateId.value = ''
-        selectedTemplate.value = null
-        emit('update:modelValue', '')
-        emit('template-change', null)
-        message.success('模板库已重置')
-      } catch (error) {
-        message.error('重置失败: ' + (error as Error).message)
-      }
-    },
-  })
+const saveCurrentTemplate = () => {
+  // 保存功能已移除，现在数据都从JSON获取，无法保存用户模板
+  message.info('当前使用JSON数据源，无法保存用户自定义模板')
 }
 
 const exportTemplates = () => {
-  try {
-    const data = templateManager.exportTemplateLibrary()
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `template-library-backup-${new Date().toISOString().slice(0, 10)}.json`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
-    message.success('模板库备份已导出')
-  } catch (error) {
-    message.error('导出失败: ' + (error as Error).message)
-  }
+  // 导出功能已简化，现在数据都从JSON获取
+  message.info('模板数据现在从JSON文件获取，可直接查看 src/data/templates.json')
 }
 
 const importTemplates = () => {
-  const input = document.createElement('input')
-  input.type = 'file'
-  input.accept = '.json'
-  input.onchange = e => {
-    const file = (e.target as HTMLInputElement).files?.[0]
-    if (!file) return
-
-    const reader = new FileReader()
-    reader.onload = e => {
-      try {
-        const data = JSON.parse(e.target?.result as string)
-        templateManager.importTemplateLibrary(data)
-        refreshTemplates()
-        message.success('模板库备份已导入')
-      } catch (error) {
-        message.error('导入失败，请检查文件格式: ' + (error as Error).message)
-      }
-    }
-    reader.readAsText(file)
-  }
-  input.click()
+  // 导入功能已移除，现在数据都从JSON获取
+  message.info('模板数据现在从JSON文件获取，请直接编辑 src/data/templates.json')
 }
 
 // 监听props变化
 watch(
   () => props.modelValue,
-  newValue => {
+  async newValue => {
     selectedTemplateId.value = newValue
-    handleTemplateChange(newValue)
+    await handleTemplateChange(newValue)
   }
 )
 
 watch(
   () => props.category,
-  () => {
-    refreshTemplates()
+  async () => {
+    await refreshTemplates()
   }
 )
 
 // 初始化
-onMounted(() => {
-  // 刷新模板列表
-  refreshTemplates()
+onMounted(async () => {
+  // 加载模板列表
+  await refreshTemplates()
 
   // 如果有初始值，加载对应模板
   if (props.modelValue) {
-    handleTemplateChange(props.modelValue)
+    await handleTemplateChange(props.modelValue)
+  } else if (templateOptions.value.length > 0) {
+    // 如果没有初始值但有可用模板，自动选择第一个
+    const firstTemplate = templateOptions.value[0]
+    await handleTemplateChange(firstTemplate.id)
   }
 })
 </script>
