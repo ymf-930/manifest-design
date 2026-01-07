@@ -21,7 +21,8 @@
         <template v-if="column.key === 'action'">
           <a-space>
             <a-button type="primary" size="small" @click="openPrintDialog(record as ReceivingRecord)">
-              生成条码
+              <template #icon><PrinterOutlined /></template>
+              打印
             </a-button>
             <a-button size="small" @click="editRecord(record as ReceivingRecord)">编辑</a-button>
             <a-popconfirm
@@ -162,45 +163,28 @@
               />
             </div>
 
-            <!-- 打印机连接 -->
-            <a-form-item label="打印机">
-              <div class="printer-config">
-                <!-- 打印机选择和连接区域 -->
-                <div class="printer-main-row">
-                  <div class="printer-selector">
-                    <a-select
-                      v-model:value="printForm.printer"
-                      placeholder="选择打印机"
-                      :options="printerOptions"
-                      style="width: 280px;"
-                    />
-                  </div>
-                  
-                  <div class="printer-connection">
+            <!-- 打印类型选择 -->
+            <a-form-item label="打印类型">
+              <a-radio-group v-model:value="printForm.printType" @change="handlePrintTypeChange">
+                <a-radio-button value="bluetooth">蓝牙打印</a-radio-button>
+                <a-radio-button value="local">本地打印</a-radio-button>
+              </a-radio-group>
+            </a-form-item>
+
+            <!-- 蓝牙打印配置 -->
+            <template v-if="printForm.printType === 'bluetooth'">
+              <a-form-item label="蓝牙连接">
+                <div class="printer-config">
+                  <div class="printer-main-row">
                     <a-button
                       :loading="connecting || autoConnecting"
                       @click="connectPrinter"
                       :type="printerConnected ? 'default' : 'primary'"
                       size="middle"
                     >
-                      {{ printerConnected ? '断开连接' : '连接打印机' }}
+                      {{ printerConnected ? '断开连接' : '连接蓝牙打印机' }}
                     </a-button>
                     
-                    <a-button
-                      v-if="savedPrinterInfo && !printerConnected && bluetoothPrinter.getAutoConnectMethods().length > 0"
-                      :loading="autoConnecting"
-                      @click="autoConnectPrinter"
-                      type="dashed"
-                      size="middle"
-                    >
-                      自动连接
-                    </a-button>
-                  </div>
-                </div>
-                
-                <!-- 状态信息和设置区域 -->
-                <div class="printer-status-row">
-                  <div class="printer-status-info">
                     <a-tag 
                       :color="printerConnected ? 'success' : (autoConnecting ? 'processing' : 'error')" 
                       class="connection-status"
@@ -211,7 +195,15 @@
                       {{ autoConnecting ? '自动连接中...' : (printerConnected ? '已连接' : '未连接') }}
                     </a-tag>
                     
-                    <div v-if="savedPrinterInfo" class="saved-printer-info">
+                    <a-button type="text" size="small" @click="showBrowserSupport" title="浏览器支持诊断">
+                      <template #icon>
+                        <SettingOutlined />
+                      </template>
+                    </a-button>
+                  </div>
+                  
+                  <div v-if="savedPrinterInfo" class="printer-status-row">
+                    <div class="saved-printer-info">
                       <a-tooltip :title="`上次连接: ${savedPrinterInfo.lastConnected.toLocaleString()}`">
                         <span class="saved-device">
                           <span class="device-icon">📱</span>
@@ -219,38 +211,68 @@
                         </span>
                       </a-tooltip>
                     </div>
-                  </div>
-                  
-                  <div class="printer-tools">
-                    <a-dropdown v-if="savedPrinterInfo" placement="bottomRight">
-                      <a-button type="text" size="small" class="settings-btn">
-                        <template #icon>
-                          <SettingOutlined />
-                        </template>
-                      </a-button>
-                      <template #overlay>
-                        <a-menu>
-                          <a-menu-item key="clear" @click="clearSavedPrinter">
-                            <span style="color: #ff4d4f;">清除保存的配置</span>
-                          </a-menu-item>
-                          <a-menu-divider />
-                          <a-menu-item key="diagnose" @click="showBrowserSupport">
-                            <span style="color: #1890ff;">浏览器支持诊断</span>
-                          </a-menu-item>
-                        </a-menu>
-                      </template>
-                    </a-dropdown>
-                    
-                    <!-- 如果没有保存的打印机信息，也显示诊断按钮 -->
-                    <a-button v-if="!savedPrinterInfo" type="text" size="small" @click="showBrowserSupport" title="浏览器支持诊断">
-                      <template #icon>
-                        <SettingOutlined />
-                      </template>
+                    <a-button type="link" size="small" @click="clearSavedPrinter" style="color: #ff4d4f;">
+                      清除配置
                     </a-button>
                   </div>
                 </div>
-              </div>
-            </a-form-item>
+              </a-form-item>
+            </template>
+
+            <!-- 本地打印配置 -->
+            <template v-if="printForm.printType === 'local'">
+              <a-form-item label="本地打印机">
+                <div class="printer-config">
+                  <div class="printer-main-row">
+                    <a-select
+                      v-model:value="printForm.localPrinterName"
+                      placeholder="选择本地打印机"
+                      :loading="loadingPrinters"
+                      :options="localPrinterOptions"
+                      style="width: 100%; max-width: 400px;"
+                    />
+                    <a-button 
+                      type="default" 
+                      size="middle"
+                      @click="loadLocalPrinters"
+                      :loading="loadingPrinters"
+                    >
+                      刷新列表
+                    </a-button>
+                  </div>
+                  
+                  <div v-if="!printerServiceAvailable" class="printer-status-row">
+                    <a-alert
+                      message="打印服务不可用"
+                      description="请确保打印机桥接服务正在运行（http://localhost:8899）"
+                      type="warning"
+                      show-icon
+                      :closable="false"
+                    />
+                  </div>
+                </div>
+              </a-form-item>
+
+              <!-- 本地打印方式选择 -->
+              <a-form-item label="打印方式">
+                <a-radio-group v-model:value="printForm.localPrintMode" @change="handleLocalPrintModeChange">
+                  <a-radio-button value="html">HTML格式</a-radio-button>
+                  <a-radio-button value="image">图片格式</a-radio-button>
+                  <a-radio-button value="text">纯文本</a-radio-button>
+                </a-radio-group>
+                <div class="print-mode-description">
+                  <span v-if="printForm.localPrintMode === 'html'" class="mode-desc">
+                    适用于支持HTML的打印机，保持基本布局，支持表格
+                  </span>
+                  <span v-else-if="printForm.localPrintMode === 'image'" class="mode-desc">
+                    适用于所有打印机，完整保持模板样式，包含条码和二维码
+                  </span>
+                  <span v-else-if="printForm.localPrintMode === 'text'" class="mode-desc">
+                    适用于普通打印机，简单文本格式，不支持图形元素
+                  </span>
+                </div>
+              </a-form-item>
+            </template>
 
             <!-- 模板和打印配置 - 两行网格布局 -->
             <!-- 第一行：模板选择和预览 -->
@@ -288,7 +310,7 @@
 
             <!-- 第二行：打印方式和数量 -->
             <a-row :gutter="24">
-              <a-col :span="12">
+              <a-col :span="12" v-if="printForm.printType === 'bluetooth'">
                 <a-form-item label="打印方式" :label-col="{ span: 6 }" :wrapper-col="{ span: 18 }">
                   <a-radio-group v-model:value="printForm.printMode" @change="handlePrintModeChange">
                     <a-radio-button value="command">指令方式</a-radio-button>
@@ -296,7 +318,7 @@
                   </a-radio-group>
                 </a-form-item>
               </a-col>
-              <a-col :span="12">
+              <a-col :span="printForm.printType === 'bluetooth' ? 12 : 24">
                 <a-form-item label="打印数量" :label-col="{ span: 6 }" :wrapper-col="{ span: 18 }">
                   <a-input-number
                     v-model:value="printForm.labelCount"
@@ -458,11 +480,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, h } from 'vue'
+import { ref, reactive, computed, onMounted, h } from 'vue'
 import { message, Modal } from 'ant-design-vue'
-import { PlusOutlined, SettingOutlined } from '@ant-design/icons-vue'
+import { 
+  PlusOutlined, 
+  SettingOutlined, 
+  PrinterOutlined
+} from '@ant-design/icons-vue'
 import type { TableColumnsType } from 'ant-design-vue'
 import { bluetoothPrinter, type LabelData } from '@/utils/bluetoothPrinter'
+import { templateToLocalPrint } from '@/utils/templateToLocalPrint'
 import type { Template } from '@/types'
 import TemplateSelector from '@/components/TemplateSelector.vue'
 
@@ -479,10 +506,20 @@ interface ReceivingRecord {
   createTime: string
 }
 
+interface LocalPrinterInfo {
+  name: string
+  status: string
+  isDefault: boolean
+  location?: string
+  comment?: string
+}
+
 interface PrintForm {
   printer: string
   templateId: string
-  printMode: 'command' | 'image' // 打印方式选择：指令、图片
+  printType: 'bluetooth' | 'local' // 打印类型：蓝牙打印、本地打印
+  printMode: 'command' | 'image' // 打印方式选择：指令、图片（仅蓝牙打印使用）
+  localPrintMode: 'text' | 'html' | 'image' | 'zpl' // 本地打印方式：文本、HTML、图片、ZPL
   orderNumber: string
   supplier: string
   materialCode: string
@@ -495,6 +532,8 @@ interface PrintForm {
   unit: string
   boxNumber: string
   color: string
+  // 本地打印相关
+  localPrinterName: string
 }
 
 // 响应式数据
@@ -514,15 +553,21 @@ const printTotal = ref(0)
 const selectedTemplate = ref<Template | null>(null)
 const previewImageUrl = ref<string>('') // 新增图片预览
 
+// 本地打印机相关数据
+const localPrinters = ref<LocalPrinterInfo[]>([])
+const loadingPrinters = ref(false)
+const printerServiceAvailable = ref(false)
+
 // 表单引用
-const printFormRef = ref()
 const editFormRef = ref()
 
 // 打印表单数据
 const printForm = reactive<PrintForm>({
   printer: 'GP-M322',
   templateId: '',
+  printType: 'bluetooth', // 默认使用蓝牙打印
   printMode: 'command', // 默认使用指令方式
+  localPrintMode: 'zpl', // 默认使用ZPL方式（推荐斑马打印机）
   orderNumber: '',
   supplier: '',
   materialCode: '',
@@ -534,7 +579,9 @@ const printForm = reactive<PrintForm>({
   supplierCode: '',
   unit: '个',
   boxNumber: '1',
-  color: '黑色'
+  color: '黑色',
+  // 本地打印相关
+  localPrinterName: ''
 })
 
 // 编辑表单数据
@@ -548,11 +595,27 @@ const editForm = reactive({
   status: 'pending' as const
 })
 
-// 打印机选项
-const printerOptions = [
-  { label: '佳博GP-M322便携式打印机（蓝牙）', value: 'GP-M322' },
-  { label: '其他蓝牙打印机', value: 'other' }
-]
+// 本地打印机选项（计算属性）
+const localPrinterOptions = computed(() => {
+  return localPrinters.value.map((printer: LocalPrinterInfo) => {
+    // 状态显示映射
+    const statusDisplayMap: Record<string, string> = {
+      'Ready': '就绪',
+      'Unknown': '离线',
+      'Paused': '暂停',
+      'Error': '错误'
+    }
+    
+    const statusDisplay = statusDisplayMap[printer.status] || printer.status
+    const isOffline = printer.status === 'Unknown'
+    
+    return {
+      label: `${printer.name}${printer.isDefault ? ' (默认)' : ''}${isOffline ? ' (离线)' : ''}`,
+      value: printer.name,
+      disabled: isOffline && !printer.name.includes('PDF')
+    }
+  })
+})
 
 // 表格列配置
 const columns: TableColumnsType = [
@@ -625,6 +688,109 @@ const pagination = reactive({
   showQuickJumper: true,
   showTotal: (total: number) => `共 ${total} 条记录`
 })
+
+// API配置
+const PRINTER_API_BASE = 'http://localhost:8899'
+
+// 本地打印机相关方法
+const checkPrinterService = async () => {
+  try {
+    const response = await fetch(`${PRINTER_API_BASE}/health`)
+    printerServiceAvailable.value = response.ok
+  } catch (error) {
+    printerServiceAvailable.value = false
+  }
+}
+
+const loadLocalPrinters = async () => {
+  if (!printerServiceAvailable.value) {
+    await checkPrinterService()
+    if (!printerServiceAvailable.value) {
+      message.error('打印服务不可用，请启动打印机桥接服务')
+      return
+    }
+  }
+
+  loadingPrinters.value = true
+  try {
+    const response = await fetch(`${PRINTER_API_BASE}/api/printers`)
+    const data = await response.json()
+    
+    console.log('=== 打印机接口调试信息 ===')
+    console.log('Response status:', response.status)
+    console.log('Response data:', JSON.stringify(data, null, 2))
+    console.log('========================')
+    
+    // 处理接口返回格式：{success: true, data: [...]}
+    let printersData: any[] = []
+    if (data.success && Array.isArray(data.data)) {
+      printersData = data.data
+    } else if (Array.isArray(data)) {
+      // 兼容直接返回数组的情况
+      printersData = data
+    } else {
+      console.error('接口返回格式不正确:', data)
+      message.error('获取打印机列表失败：数据格式错误')
+      return
+    }
+    
+    if (printersData.length > 0) {
+      // 状态映射：将中文状态转换为英文内部状态
+      const statusMap: Record<string, string> = {
+        '就绪': 'Ready',
+        '离线': 'Unknown', 
+        '暂停': 'Paused',
+        '错误': 'Error'
+      }
+      
+      // 转换数据格式并映射状态
+      const normalizedPrinters = printersData.map((printer: any) => ({
+        name: printer.name,
+        status: statusMap[printer.status] || printer.status,
+        isDefault: printer.isDefault || false
+      }))
+      
+      console.log('标准化后的打印机数据:', normalizedPrinters)
+      
+      // 按状态排序：可用的在前，离线的在后，PDF打印机优先
+      const availablePrinters = normalizedPrinters.filter((p: any) => p.status !== 'Unknown' || p.name.includes('PDF'))
+      const offlinePrinters = normalizedPrinters.filter((p: any) => p.status === 'Unknown' && !p.name.includes('PDF'))
+      
+      localPrinters.value = [...availablePrinters, ...offlinePrinters]
+      
+      // 自动选择打印机优先级：PDF打印机 > 默认打印机 > 第一个可用的
+      const pdfPrinter = localPrinters.value.find((p: any) => p.name.includes('PDF'))
+      const defaultPrinter = localPrinters.value.find((p: any) => p.isDefault && p.status !== 'Unknown')
+      const firstAvailable = availablePrinters[0]
+      
+      if (!printForm.localPrinterName) {
+        printForm.localPrinterName = pdfPrinter?.name || defaultPrinter?.name || firstAvailable?.name || localPrinters.value[0]?.name || ''
+      }
+      
+      console.log('最终打印机列表:', localPrinters.value)
+      console.log('选中的打印机:', printForm.localPrinterName)
+      
+      const availableCount = availablePrinters.length
+      const totalCount = localPrinters.value.length
+      
+      if (availableCount === 0) {
+        message.warning('所有打印机都处于离线状态，建议使用PDF打印机进行测试')
+      } else {
+        message.success(`成功获取到 ${totalCount} 台打印机，其中 ${availableCount} 台可用`)
+      }
+    } else {
+      console.error('接口返回空数据:', data)
+      message.error('获取打印机列表失败：没有找到可用的打印机')
+    }
+  } catch (error) {
+    console.error('获取打印机列表失败:', error)
+    message.error('无法连接到打印服务，请检查服务是否正常运行')
+    printerServiceAvailable.value = false
+  } finally {
+    loadingPrinters.value = false
+  }
+}
+
 
 // 状态相关方法
 const getStatusColor = (status: string) => {
@@ -775,50 +941,162 @@ const showBrowserSupport = () => {
 
 // 打印方法
 const handlePrint = async () => {
-  if (!printerConnected.value) {
-    message.error('请先连接打印机')
-    return
-  }
-
   printing.value = true
   printProgress.value = 0
   printTotal.value = 0
 
   try {
-    const labelData: LabelData = {
-      orderNumber: printForm.orderNumber,
-      supplier: printForm.supplier,
-      materialCode: printForm.materialCode,
-      batchNumber: printForm.batchNumber,
-      materialDescription: printForm.materialDescription,
-      quantity: printForm.quantity,
-      labelCount: printForm.labelCount,
-      // 扩展字段
-      supplierCode: printForm.supplierCode,
-      unit: printForm.unit,
-      boxNumber: printForm.boxNumber,
-      color: printForm.color
-    }
+    if (printForm.printType === 'bluetooth') {
+      // 蓝牙打印
+      if (!printerConnected.value) {
+        message.error('请先连接蓝牙打印机')
+        printing.value = false
+        return
+      }
 
-    // 进度回调函数
-    const onProgress = (progress: number, total: number) => {
-      printProgress.value = progress
-      printTotal.value = total
-    }
-    
-    if (selectedTemplate.value) {
-      // 根据打印方式选择不同的打印方法
-      if (printForm.printMode === 'image') {
-        await bluetoothPrinter.printWithTemplateAsImage(selectedTemplate.value, labelData, onProgress)
-        message.success(`使用图片方式打印成功！已发送 ${labelData.labelCount} 张标签到打印机`)
+      const labelData: LabelData = {
+        orderNumber: printForm.orderNumber,
+        supplier: printForm.supplier,
+        materialCode: printForm.materialCode,
+        batchNumber: printForm.batchNumber,
+        materialDescription: printForm.materialDescription,
+        quantity: printForm.quantity,
+        labelCount: printForm.labelCount,
+        // 扩展字段
+        supplierCode: printForm.supplierCode,
+        unit: printForm.unit,
+        boxNumber: printForm.boxNumber,
+        color: printForm.color
+      }
+
+      // 进度回调函数
+      const onProgress = (progress: number, total: number) => {
+        printProgress.value = progress
+        printTotal.value = total
+      }
+      
+      if (selectedTemplate.value) {
+        // 根据打印方式选择不同的打印方法
+        if (printForm.printMode === 'image') {
+          await bluetoothPrinter.printWithTemplateAsImage(selectedTemplate.value, labelData, onProgress)
+          message.success(`使用图片方式打印成功！已发送 ${labelData.labelCount} 张标签到打印机`)
+        } else {
+          await bluetoothPrinter.printWithTemplate(selectedTemplate.value, labelData, onProgress)
+          message.success(`使用指令方式打印成功！已发送 ${labelData.labelCount} 张标签到打印机`)
+        }
       } else {
-        await bluetoothPrinter.printWithTemplate(selectedTemplate.value, labelData, onProgress)
-        message.success(`使用指令方式打印成功！已发送 ${labelData.labelCount} 张标签到打印机`)
+        // 使用简单打印 - 使用默认尺寸
+        await bluetoothPrinter.printLabel(labelData, 70, 50, onProgress)
+        message.success(`简单打印成功！已发送 ${labelData.labelCount} 张标签到打印机`)
       }
     } else {
-      // 使用简单打印 - 使用默认尺寸
-      await bluetoothPrinter.printLabel(labelData, 70, 50, onProgress)
-      message.success(`简单打印成功！已发送 ${labelData.labelCount} 张标签到打印机`)
+      // 本地打印
+      if (printForm.localPrintMode === 'zpl') {
+        // 使用ZebraPrinter组件处理ZPL打印
+        if (!selectedTemplate.value) {
+          message.error('ZPL打印需要选择模板')
+          printing.value = false
+          return
+        }
+        
+        // 关闭当前对话框，显示ZebraPrinter组件
+        printDialogVisible.value = false
+        printing.value = false
+        
+        // 调用ZebraPrinter组件
+        if (zebraPrinterRef.value) {
+          zebraPrinterRef.value.show()
+        } else {
+          message.error('ZebraPrinter组件未就绪')
+        }
+        return
+      }
+      
+      // 其他本地打印方式的处理
+      if (!printForm.localPrinterName) {
+        message.error('请选择本地打印机')
+        printing.value = false
+        return
+      }
+
+      if (!printerServiceAvailable.value) {
+        await checkPrinterService()
+        if (!printerServiceAvailable.value) {
+          message.error('打印服务不可用，请启动打印机桥接服务')
+          printing.value = false
+          return
+        }
+      }
+
+      // 准备打印数据
+      const printData = {
+        materialCode: printForm.materialCode,
+        materialDescription: printForm.materialDescription,
+        batchNumber: printForm.batchNumber || '',
+        supplier: printForm.supplier,
+        supplierCode: printForm.supplierCode || '',
+        quantity: printForm.quantity,
+        unit: printForm.unit || '个',
+        boxNumber: printForm.boxNumber || '1',
+        color: printForm.color || '黑色',
+        orderNumber: printForm.orderNumber,
+        barcodeContent: printForm.materialCode || '',
+        qrcodeContent: JSON.stringify({
+          materialCode: printForm.materialCode,
+          supplier: printForm.supplier,
+          orderNumber: printForm.orderNumber,
+          batchNumber: printForm.batchNumber,
+          quantity: printForm.quantity
+        })
+      }
+
+      let printContent: string
+      let contentType: string
+      
+      if (selectedTemplate.value) {
+        // 使用模板打印
+        const convertResult = await templateToLocalPrint.convertTemplate(
+          selectedTemplate.value, 
+          printData, 
+          { 
+            printMode: printForm.localPrintMode,
+            paperSize: 'A4',
+            marginTop: 10,
+            marginBottom: 10,
+            marginLeft: 10,
+            marginRight: 10
+          }
+        )
+        printContent = convertResult.content
+        contentType = convertResult.contentType
+      } else {
+        // 使用简单文本打印
+        printContent = generateLocalPrintContent()
+        contentType = 'text/plain'
+      }
+      
+      // 发送打印请求
+      const response = await fetch(`${PRINTER_API_BASE}/api/print`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          printerName: printForm.localPrinterName,
+          content: printContent,
+          contentType: contentType,
+          copies: printForm.labelCount,
+          printMode: printForm.localPrintMode
+        })
+      })
+      
+      const result = await response.json()
+      
+      if (result.success) {
+        message.success(`打印任务已发送到打印机，共 ${printForm.labelCount} 份`)
+      } else {
+        message.error(`打印失败: ${result.message}`)
+      }
     }
     
     printDialogVisible.value = false
@@ -832,8 +1110,45 @@ const handlePrint = async () => {
   }
 }
 
+// 生成本地打印内容
+const generateLocalPrintContent = () => {
+  const now = new Date().toLocaleString()
+  return `
+物料标签
+==========================================
+物料编码: ${printForm.materialCode}
+物料描述: ${printForm.materialDescription}
+批次号: ${printForm.batchNumber || '无'}
+数量: ${printForm.quantity} ${printForm.unit}
+供应商: ${printForm.supplier}
+令号: ${printForm.orderNumber}
+供应商代码: ${printForm.supplierCode || '无'}
+箱号: ${printForm.boxNumber}
+颜色: ${printForm.color}
+==========================================
+打印时间: ${now}
+==========================================
+  `.trim()
+}
+
+// 打印类型变化处理
+const handlePrintTypeChange = () => {
+  // 清除之前的预览
+  previewImageUrl.value = ''
+  // 如果切换到本地打印且还没有打印机数据，则加载一次
+  if (printForm.printType === 'local' && localPrinters.value.length === 0) {
+    loadLocalPrinters()
+  }
+}
+
 // 打印方式变化处理
 const handlePrintModeChange = () => {
+  // 清除之前的预览
+  previewImageUrl.value = ''
+}
+
+// 本地打印方式变化处理
+const handleLocalPrintModeChange = () => {
   // 清除之前的预览
   previewImageUrl.value = ''
 }
@@ -906,6 +1221,9 @@ const openPrintDialog = (record: ReceivingRecord) => {
   // 填充打印表单数据
   Object.assign(printForm, {
     templateId: '', // 重置模板选择
+    printType: 'bluetooth', // 默认蓝牙打印
+    printMode: 'command', // 默认指令方式
+    localPrintMode: 'zpl', // 默认ZPL方式
     orderNumber: record.orderNumber,
     supplier: record.supplier,
     materialCode: record.materialCode,
@@ -917,7 +1235,9 @@ const openPrintDialog = (record: ReceivingRecord) => {
     supplierCode: record.supplier.substring(0, 6) + '001' || '', // 从供应商名称生成供应商编号
     unit: '个',
     boxNumber: '1',
-    color: '黑色'
+    color: '黑色',
+    // 本地打印相关
+    localPrinterName: ''
   })
   
   // 重置模板选择
@@ -1059,10 +1379,35 @@ const initData = () => {
   pagination.total = receivingData.value.length
 }
 
+// ZebraPrinter组件事件处理
+const handleZebraPrintComplete = () => {
+  message.success('ZPL打印完成！')
+}
+
+const handleZebraPrintCancelled = () => {
+  message.info('ZPL打印已取消')
+}
+
+// 生成二维码内容
+const generateQrcodeContent = () => {
+  return JSON.stringify({
+    materialCode: printForm.materialCode,
+    supplier: printForm.supplier,
+    orderNumber: printForm.orderNumber,
+    batchNumber: printForm.batchNumber,
+    quantity: printForm.quantity
+  })
+}
+
 onMounted(() => {
   initData()
   // 检查打印机连接状态和保存的配置
   checkPrinterStatus()
+  
+  // 检查本地打印服务可用性
+  checkPrinterService()
+  // 定期检查服务状态
+  setInterval(checkPrinterService, 30000) // 每30秒检查一次
   
   // 如果有保存的配置但未连接，且浏览器支持某种自动连接方法，尝试自动连接
   if (savedPrinterInfo.value && !printerConnected.value && bluetoothPrinter.getAutoConnectMethods().length > 0) {
@@ -1192,9 +1537,24 @@ onMounted(() => {
         font-weight: 500;
         
         > label {
-          font-size: 14px;
-          color: #666;
+          color: #262626;
         }
+      }
+    }
+    
+    // 打印方式描述样式
+    .print-mode-description {
+      margin-top: 8px;
+      
+      .mode-desc {
+        font-size: 12px;
+        color: #8c8c8c;
+        line-height: 1.4;
+        display: block;
+        padding: 4px 8px;
+        background: #f6f8fa;
+        border-radius: 4px;
+        border-left: 3px solid #1890ff;
       }
     }
     
@@ -1211,8 +1571,8 @@ onMounted(() => {
       .printer-main-row {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        gap: 20px;
+        gap: 12px;
+        flex-wrap: wrap;
         
         .printer-selector {
           flex: 1;
@@ -1466,6 +1826,7 @@ onMounted(() => {
     text-align: center;
   }
 }
+
 
 // 响应式优化
 @media (max-width: 1400px) {

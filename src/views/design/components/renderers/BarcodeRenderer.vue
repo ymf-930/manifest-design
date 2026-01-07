@@ -74,8 +74,25 @@ const generateBarcode = () => {
     const barHeight = Math.max(20, pixelHeight - textHeight - 10) // 条形码高度
     const barWidth = Math.max(1, Math.min(4, pixelWidth / 80)) // 优化条宽计算
     
+    // 验证并规范化条码格式
+    const validFormats = [
+      'CODE128', 'CODE128A', 'CODE128B', 'CODE128C',
+      'EAN13', 'EAN8', 'EAN5', 'EAN2',
+      'UPC', 'CODE39', 'ITF14', 'ITF',
+      'MSI', 'MSI10', 'MSI11', 'MSI1010', 'MSI1110',
+      'pharmacode', 'codabar'
+    ]
+    
+    let format = props.component.barcodeType || props.component.format || 'CODE128'
+    // 转换为大写并验证
+    format = format.toUpperCase()
+    if (!validFormats.includes(format)) {
+      console.warn(`无效的条码格式: ${format}，使用默认格式 CODE128`)
+      format = 'CODE128'
+    }
+    
     JsBarcode(canvasRef.value, content, {
-      format: props.component.barcodeType || props.component.format || 'CODE128',
+      format: format,
       displayValue: props.component.showText !== false && props.component.displayValue !== false,
       fontSize: Math.max(6, Math.min(24, (props.component.fontSize || 4) * 2.8)), // 优化字体大小计算
       textMargin: Math.max(4, pixelHeight / 15), // 增加文本边距

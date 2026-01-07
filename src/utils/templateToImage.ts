@@ -428,6 +428,23 @@ export class TemplateToImageConverter {
 
       console.log(`条形码内容过滤: "${content}" -> "${filteredContent}"`)
 
+      // 验证并规范化条码格式
+      const validFormats = [
+        'CODE128', 'CODE128A', 'CODE128B', 'CODE128C',
+        'EAN13', 'EAN8', 'EAN5', 'EAN2',
+        'UPC', 'CODE39', 'ITF14', 'ITF',
+        'MSI', 'MSI10', 'MSI11', 'MSI1010', 'MSI1110',
+        'pharmacode', 'codabar'
+      ]
+      
+      let format = cellData.barcodeFormat || 'CODE128'
+      // 转换为大写并验证
+      format = format.toUpperCase()
+      if (!validFormats.includes(format)) {
+        console.warn(`无效的条码格式: ${format}，使用默认格式 CODE128`)
+        format = 'CODE128'
+      }
+
       // 创建临时canvas生成条形码
       const barcodeCanvas = document.createElement('canvas')
       
@@ -437,7 +454,7 @@ export class TemplateToImageConverter {
       const barcodeHeight = Math.min(barcodeHeights.imageHeight, height * 0.8)
       
       JsBarcode(barcodeCanvas, filteredContent, {
-        format: cellData.barcodeFormat || 'CODE128',
+        format: format,
         width: 2,
         height: barcodeHeight,
         displayValue: cellData.displayValue !== false,
