@@ -6,11 +6,10 @@
 import type { Template, PrintData, TableComponent } from '@/types'
 import { layoutTable } from '@/utils/tableLayout'
 import { templateToImage } from './templateToImage'
-// 移除自定义ZPL实现，使用成熟的ZPL SDK组件
 
 export interface LocalPrintOptions {
   // 打印方式
-  printMode: 'text' | 'image' | 'html' | 'zpl'
+  printMode: 'text' | 'image' | 'html'
   // 纸张设置
   paperSize?: string // 'A4', 'A5', 'custom'
   paperWidth?: number // mm
@@ -27,13 +26,6 @@ export interface LocalPrintOptions {
   imageFormat?: 'png' | 'jpeg'
   imageQuality?: number
   imageDpi?: number
-  // ZPL设置（仅ZPL模式） - 现在使用ZebraPrinter组件处理
-  zplOptions?: {
-    ip?: string
-    port?: string
-    labelSize?: string
-    copies?: number
-  }
 }
 
 export class TemplateToLocalPrintConverter {
@@ -49,12 +41,6 @@ export class TemplateToLocalPrintConverter {
     imageFormat: 'png',
     imageQuality: 0.9,
     imageDpi: 300,
-    zplOptions: {
-      ip: '127.0.0.1',
-      port: '9099',
-      labelSize: '75*50',
-      copies: 1
-    }
   }
 
   /**
@@ -66,7 +52,7 @@ export class TemplateToLocalPrintConverter {
     options: Partial<LocalPrintOptions> = {}
   ): Promise<{
     content: string
-    contentType: 'text/plain' | 'text/html' | 'image/png' | 'image/jpeg' | 'application/zpl'
+    contentType: 'text/plain' | 'text/html' | 'image/png' | 'image/jpeg' 
     printOptions: any
   }> {
     const opts = { ...this.defaultOptions, ...options }
@@ -76,8 +62,6 @@ export class TemplateToLocalPrintConverter {
         return this.convertToText(template, data, opts)
       case 'image':
         return await this.convertToImage(template, data, opts)
-      case 'zpl':
-        return this.convertToZPL(template, data, opts)
       case 'html':
       default:
         return this.convertToHTML(template, data, opts)
@@ -146,34 +130,6 @@ export class TemplateToLocalPrintConverter {
           left: options.marginLeft,
           right: options.marginRight
         }
-      }
-    }
-  }
-
-  /**
-   * 转换为ZPL格式（斑马打印机专用）
-   * 注意：ZPL模式现在推荐使用ZebraPrinter组件处理
-   */
-  private convertToZPL(template: Template, data: PrintData, options: LocalPrintOptions): {
-    content: string
-    contentType: 'application/zpl'
-    printOptions: any
-  } {
-    // 返回模板和数据的JSON格式，由ZebraPrinter组件处理实际的ZPL转换
-    const zplData = {
-      template,
-      data,
-      options: options.zplOptions,
-      message: 'Use ZebraPrinter component for ZPL printing'
-    }
-    
-    return {
-      content: JSON.stringify(zplData, null, 2),
-      contentType: 'application/zpl',
-      printOptions: {
-        printerType: 'zebra',
-        zplOptions: options.zplOptions,
-        useComponent: true // 标识需要使用组件处理
       }
     }
   }

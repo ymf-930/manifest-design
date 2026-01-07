@@ -219,32 +219,32 @@
               </a-form-item>
             </template>
 
-            <!-- 本地打印配置 -->
+            <!-- CLodop打印配置 -->
             <template v-if="printForm.printType === 'local'">
-              <a-form-item label="本地打印机">
+              <a-form-item label="CLodop打印机">
                 <div class="printer-config">
                   <div class="printer-main-row">
                     <a-select
-                      v-model:value="printForm.localPrinterName"
-                      placeholder="选择本地打印机"
+                      v-model:value="printForm.printerName"
+                      placeholder="选择打印机"
                       :loading="loadingPrinters"
-                      :options="localPrinterOptions"
+                      :options="printerOptions"
                       style="width: 100%; max-width: 400px;"
                     />
                     <a-button 
                       type="default" 
                       size="middle"
-                      @click="loadLocalPrinters"
+                      @click="loadPrinters"
                       :loading="loadingPrinters"
                     >
                       刷新列表
                     </a-button>
                   </div>
                   
-                  <div v-if="!printerServiceAvailable" class="printer-status-row">
+                  <div v-if="!printServiceReady" class="printer-status-row">
                     <a-alert
-                      message="打印服务不可用"
-                      description="请确保打印机桥接服务正在运行（http://localhost:8899）"
+                      message="CLodop服务不可用"
+                      description="请确保CLodop打印控件已安装并启动"
                       type="warning"
                       show-icon
                       :closable="false"
@@ -253,22 +253,18 @@
                 </div>
               </a-form-item>
 
-              <!-- 本地打印方式选择 -->
-              <a-form-item label="打印方式">
-                <a-radio-group v-model:value="printForm.localPrintMode" @change="handleLocalPrintModeChange">
-                  <a-radio-button value="html">HTML格式</a-radio-button>
-                  <a-radio-button value="image">图片格式</a-radio-button>
-                  <a-radio-button value="text">纯文本</a-radio-button>
+              <!-- 打印模式选择 -->
+              <a-form-item label="打印模式">
+                <a-radio-group v-model:value="printForm.localPrintMode">
+                  <a-radio-button value="preview">预览模式</a-radio-button>
+                  <a-radio-button value="direct">直接打印</a-radio-button>
                 </a-radio-group>
                 <div class="print-mode-description">
-                  <span v-if="printForm.localPrintMode === 'html'" class="mode-desc">
-                    适用于支持HTML的打印机，保持基本布局，支持表格
+                  <span v-if="printForm.localPrintMode === 'preview'" class="mode-desc">
+                    打开预览窗口，用户可以调整设置后打印
                   </span>
-                  <span v-else-if="printForm.localPrintMode === 'image'" class="mode-desc">
-                    适用于所有打印机，完整保持模板样式，包含条码和二维码
-                  </span>
-                  <span v-else-if="printForm.localPrintMode === 'text'" class="mode-desc">
-                    适用于普通打印机，简单文本格式，不支持图形元素
+                  <span v-else-if="printForm.localPrintMode === 'direct'" class="mode-desc">
+                    直接发送到打印机，无预览窗口
                   </span>
                 </div>
               </a-form-item>
@@ -489,7 +485,13 @@ import {
 } from '@ant-design/icons-vue'
 import type { TableColumnsType } from 'ant-design-vue'
 import { bluetoothPrinter, type LabelData } from '@/utils/bluetoothPrinter'
-import { templateToLocalPrint } from '@/utils/templateToLocalPrint'
+import { 
+  initializePrintService, 
+  isPrintServiceReady, 
+  getAvailablePrinters,
+  quickPrintTemplate,
+  type PrintConfig 
+} from '@/utils/print'
 import type { Template } from '@/types'
 import TemplateSelector from '@/components/TemplateSelector.vue'
 
@@ -506,7 +508,7 @@ interface ReceivingRecord {
   createTime: string
 }
 
-interface LocalPrinterInfo {
+interface PrinterInfo {
   name: string
   status: string
   isDefault: boolean
@@ -519,7 +521,7 @@ interface PrintForm {
   templateId: string
   printType: 'bluetooth' | 'local' // 打印类型：蓝牙打印、本地打印
   printMode: 'command' | 'image' // 打印方式选择：指令、图片（仅蓝牙打印使用）
-  localPrintMode: 'text' | 'html' | 'image' | 'zpl' // 本地打印方式：文本、HTML、图片、ZPL
+  localPrintMode: 'preview' | 'direct' // CLodop打印模式：预览、直接打印
   orderNumber: string
   supplier: string
   materialCode: string
@@ -532,8 +534,8 @@ interface PrintForm {
   unit: string
   boxNumber: string
   color: string
-  // 本地打印相关
-  localPrinterName: string
+  // CLodop打印相关
+  printerName: string
 }
 
 // 响应式数据
@@ -553,10 +555,10 @@ const printTotal = ref(0)
 const selectedTemplate = ref<Template | null>(null)
 const previewImageUrl = ref<string>('') // 新增图片预览
 
-// 本地打印机相关数据
-const localPrinters = ref<LocalPrinterInfo[]>([])
+// CLodop打印机相关数据
+const printers = ref<PrinterInfo[]>([])
 const loadingPrinters = ref(false)
-const printerServiceAvailable = ref(false)
+const printServiceReady = ref(false)
 
 // 表单引用
 const editFormRef = ref()
@@ -565,9 +567,9 @@ const editFormRef = ref()
 const printForm = reactive<PrintForm>({
   printer: 'GP-M322',
   templateId: '',
-  printType: 'bluetooth', // 默认使用蓝牙打印
+  printType: 'local', // 默认使用本地打印
   printMode: 'command', // 默认使用指令方式
-  localPrintMode: 'zpl', // 默认使用ZPL方式（推荐斑马打印机）
+  localPrintMode: 'preview', // 默认预览模式
   orderNumber: '',
   supplier: '',
   materialCode: '',
@@ -580,8 +582,8 @@ const printForm = reactive<PrintForm>({
   unit: '个',
   boxNumber: '1',
   color: '黑色',
-  // 本地打印相关
-  localPrinterName: ''
+  // CLodop打印相关
+  printerName: ''
 })
 
 // 编辑表单数据
@@ -595,9 +597,9 @@ const editForm = reactive({
   status: 'pending' as const
 })
 
-// 本地打印机选项（计算属性）
-const localPrinterOptions = computed(() => {
-  return localPrinters.value.map((printer: LocalPrinterInfo) => {
+// CLodop打印机选项（计算属性）
+const printerOptions = computed(() => {
+  return printers.value.map((printer: PrinterInfo) => {
     // 状态显示映射
     const statusDisplayMap: Record<string, string> = {
       'Ready': '就绪',
@@ -689,103 +691,44 @@ const pagination = reactive({
   showTotal: (total: number) => `共 ${total} 条记录`
 })
 
-// API配置
-const PRINTER_API_BASE = 'http://localhost:8899'
-
-// 本地打印机相关方法
-const checkPrinterService = async () => {
-  try {
-    const response = await fetch(`${PRINTER_API_BASE}/health`)
-    printerServiceAvailable.value = response.ok
-  } catch (error) {
-    printerServiceAvailable.value = false
-  }
-}
-
-const loadLocalPrinters = async () => {
-  if (!printerServiceAvailable.value) {
-    await checkPrinterService()
-    if (!printerServiceAvailable.value) {
-      message.error('打印服务不可用，请启动打印机桥接服务')
-      return
-    }
-  }
-
+// CLodop打印机相关方法
+const loadPrinters = async () => {
   loadingPrinters.value = true
   try {
-    const response = await fetch(`${PRINTER_API_BASE}/api/printers`)
-    const data = await response.json()
-    
-    console.log('=== 打印机接口调试信息 ===')
-    console.log('Response status:', response.status)
-    console.log('Response data:', JSON.stringify(data, null, 2))
-    console.log('========================')
-    
-    // 处理接口返回格式：{success: true, data: [...]}
-    let printersData: any[] = []
-    if (data.success && Array.isArray(data.data)) {
-      printersData = data.data
-    } else if (Array.isArray(data)) {
-      // 兼容直接返回数组的情况
-      printersData = data
-    } else {
-      console.error('接口返回格式不正确:', data)
-      message.error('获取打印机列表失败：数据格式错误')
+    // 初始化CLodop服务
+    const initialized = await initializePrintService()
+    if (!initialized) {
+      message.error('CLodop服务初始化失败，请确保已安装CLodop打印控件')
+      printServiceReady.value = false
       return
     }
+
+    printServiceReady.value = true
+
+    // 获取打印机列表
+    const printerNames = getAvailablePrinters()
     
-    if (printersData.length > 0) {
-      // 状态映射：将中文状态转换为英文内部状态
-      const statusMap: Record<string, string> = {
-        '就绪': 'Ready',
-        '离线': 'Unknown', 
-        '暂停': 'Paused',
-        '错误': 'Error'
-      }
-      
-      // 转换数据格式并映射状态
-      const normalizedPrinters = printersData.map((printer: any) => ({
-        name: printer.name,
-        status: statusMap[printer.status] || printer.status,
-        isDefault: printer.isDefault || false
+    if (printerNames.length > 0) {
+      // 转换为PrinterInfo格式
+      printers.value = printerNames.map((name, index) => ({
+        name,
+        status: 'Ready', // CLodop不提供详细状态，默认为就绪
+        isDefault: index === 0 // 第一个通常是默认打印机
       }))
-      
-      console.log('标准化后的打印机数据:', normalizedPrinters)
-      
-      // 按状态排序：可用的在前，离线的在后，PDF打印机优先
-      const availablePrinters = normalizedPrinters.filter((p: any) => p.status !== 'Unknown' || p.name.includes('PDF'))
-      const offlinePrinters = normalizedPrinters.filter((p: any) => p.status === 'Unknown' && !p.name.includes('PDF'))
-      
-      localPrinters.value = [...availablePrinters, ...offlinePrinters]
-      
-      // 自动选择打印机优先级：PDF打印机 > 默认打印机 > 第一个可用的
-      const pdfPrinter = localPrinters.value.find((p: any) => p.name.includes('PDF'))
-      const defaultPrinter = localPrinters.value.find((p: any) => p.isDefault && p.status !== 'Unknown')
-      const firstAvailable = availablePrinters[0]
-      
-      if (!printForm.localPrinterName) {
-        printForm.localPrinterName = pdfPrinter?.name || defaultPrinter?.name || firstAvailable?.name || localPrinters.value[0]?.name || ''
+
+      // 自动选择第一个打印机
+      if (!printForm.printerName) {
+        printForm.printerName = printers.value[0].name
       }
-      
-      console.log('最终打印机列表:', localPrinters.value)
-      console.log('选中的打印机:', printForm.localPrinterName)
-      
-      const availableCount = availablePrinters.length
-      const totalCount = localPrinters.value.length
-      
-      if (availableCount === 0) {
-        message.warning('所有打印机都处于离线状态，建议使用PDF打印机进行测试')
-      } else {
-        message.success(`成功获取到 ${totalCount} 台打印机，其中 ${availableCount} 台可用`)
-      }
+
+      message.success(`成功获取到 ${printers.value.length} 台打印机`)
     } else {
-      console.error('接口返回空数据:', data)
-      message.error('获取打印机列表失败：没有找到可用的打印机')
+      message.warning('未找到可用的打印机')
     }
   } catch (error) {
     console.error('获取打印机列表失败:', error)
-    message.error('无法连接到打印服务，请检查服务是否正常运行')
-    printerServiceAvailable.value = false
+    message.error('获取打印机列表失败: ' + (error as Error).message)
+    printServiceReady.value = false
   } finally {
     loadingPrinters.value = false
   }
@@ -990,42 +933,17 @@ const handlePrint = async () => {
         message.success(`简单打印成功！已发送 ${labelData.labelCount} 张标签到打印机`)
       }
     } else {
-      // 本地打印
-      if (printForm.localPrintMode === 'zpl') {
-        // 使用ZebraPrinter组件处理ZPL打印
-        if (!selectedTemplate.value) {
-          message.error('ZPL打印需要选择模板')
-          printing.value = false
-          return
-        }
-        
-        // 关闭当前对话框，显示ZebraPrinter组件
-        printDialogVisible.value = false
-        printing.value = false
-        
-        // 调用ZebraPrinter组件
-        if (zebraPrinterRef.value) {
-          zebraPrinterRef.value.show()
-        } else {
-          message.error('ZebraPrinter组件未就绪')
-        }
-        return
-      }
-      
-      // 其他本地打印方式的处理
-      if (!printForm.localPrinterName) {
-        message.error('请选择本地打印机')
+      // CLodop本地打印
+      if (!printForm.printerName) {
+        message.error('请选择打印机')
         printing.value = false
         return
       }
 
-      if (!printerServiceAvailable.value) {
-        await checkPrinterService()
-        if (!printerServiceAvailable.value) {
-          message.error('打印服务不可用，请启动打印机桥接服务')
-          printing.value = false
-          return
-        }
+      if (!printServiceReady.value) {
+        message.error('CLodop服务不可用，请确保已安装CLodop打印控件')
+        printing.value = false
+        return
       }
 
       // 准备打印数据
@@ -1050,52 +968,26 @@ const handlePrint = async () => {
         })
       }
 
-      let printContent: string
-      let contentType: string
-      
       if (selectedTemplate.value) {
         // 使用模板打印
-        const convertResult = await templateToLocalPrint.convertTemplate(
-          selectedTemplate.value, 
-          printData, 
-          { 
-            printMode: printForm.localPrintMode,
-            paperSize: 'A4',
-            marginTop: 10,
-            marginBottom: 10,
-            marginLeft: 10,
-            marginRight: 10
-          }
-        )
-        printContent = convertResult.content
-        contentType = convertResult.contentType
-      } else {
-        // 使用简单文本打印
-        printContent = generateLocalPrintContent()
-        contentType = 'text/plain'
-      }
-      
-      // 发送打印请求
-      const response = await fetch(`${PRINTER_API_BASE}/api/print`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          printerName: printForm.localPrinterName,
-          content: printContent,
-          contentType: contentType,
+        const printConfig: PrintConfig = {
+          printerName: printForm.printerName,
+          preview: printForm.localPrintMode === 'preview',
           copies: printForm.labelCount,
-          printMode: printForm.localPrintMode
-        })
-      })
-      
-      const result = await response.json()
-      
-      if (result.success) {
-        message.success(`打印任务已发送到打印机，共 ${printForm.labelCount} 份`)
+          onPrintComplete: (success) => {
+            if (success) {
+              message.success(`打印完成，共 ${printForm.labelCount} 份`)
+            } else {
+              message.error('打印失败')
+            }
+          }
+        }
+
+        await quickPrintTemplate(selectedTemplate.value, printData, printConfig)
       } else {
-        message.error(`打印失败: ${result.message}`)
+        message.error('请先选择打印模板')
+        printing.value = false
+        return
       }
     }
     
@@ -1110,45 +1002,18 @@ const handlePrint = async () => {
   }
 }
 
-// 生成本地打印内容
-const generateLocalPrintContent = () => {
-  const now = new Date().toLocaleString()
-  return `
-物料标签
-==========================================
-物料编码: ${printForm.materialCode}
-物料描述: ${printForm.materialDescription}
-批次号: ${printForm.batchNumber || '无'}
-数量: ${printForm.quantity} ${printForm.unit}
-供应商: ${printForm.supplier}
-令号: ${printForm.orderNumber}
-供应商代码: ${printForm.supplierCode || '无'}
-箱号: ${printForm.boxNumber}
-颜色: ${printForm.color}
-==========================================
-打印时间: ${now}
-==========================================
-  `.trim()
-}
-
 // 打印类型变化处理
 const handlePrintTypeChange = () => {
   // 清除之前的预览
   previewImageUrl.value = ''
   // 如果切换到本地打印且还没有打印机数据，则加载一次
-  if (printForm.printType === 'local' && localPrinters.value.length === 0) {
-    loadLocalPrinters()
+  if (printForm.printType === 'local' && printers.value.length === 0) {
+    loadPrinters()
   }
 }
 
 // 打印方式变化处理
 const handlePrintModeChange = () => {
-  // 清除之前的预览
-  previewImageUrl.value = ''
-}
-
-// 本地打印方式变化处理
-const handleLocalPrintModeChange = () => {
   // 清除之前的预览
   previewImageUrl.value = ''
 }
@@ -1221,9 +1086,9 @@ const openPrintDialog = (record: ReceivingRecord) => {
   // 填充打印表单数据
   Object.assign(printForm, {
     templateId: '', // 重置模板选择
-    printType: 'bluetooth', // 默认蓝牙打印
+    printType: 'local', // 默认本地打印
     printMode: 'command', // 默认指令方式
-    localPrintMode: 'zpl', // 默认ZPL方式
+    localPrintMode: 'preview', // 默认预览模式
     orderNumber: record.orderNumber,
     supplier: record.supplier,
     materialCode: record.materialCode,
@@ -1236,8 +1101,8 @@ const openPrintDialog = (record: ReceivingRecord) => {
     unit: '个',
     boxNumber: '1',
     color: '黑色',
-    // 本地打印相关
-    localPrinterName: ''
+    // CLodop打印相关
+    printerName: printers.value.length > 0 ? printers.value[0].name : ''
   })
   
   // 重置模板选择
@@ -1379,15 +1244,6 @@ const initData = () => {
   pagination.total = receivingData.value.length
 }
 
-// ZebraPrinter组件事件处理
-const handleZebraPrintComplete = () => {
-  message.success('ZPL打印完成！')
-}
-
-const handleZebraPrintCancelled = () => {
-  message.info('ZPL打印已取消')
-}
-
 // 生成二维码内容
 const generateQrcodeContent = () => {
   return JSON.stringify({
@@ -1403,11 +1259,6 @@ onMounted(() => {
   initData()
   // 检查打印机连接状态和保存的配置
   checkPrinterStatus()
-  
-  // 检查本地打印服务可用性
-  checkPrinterService()
-  // 定期检查服务状态
-  setInterval(checkPrinterService, 30000) // 每30秒检查一次
   
   // 如果有保存的配置但未连接，且浏览器支持某种自动连接方法，尝试自动连接
   if (savedPrinterInfo.value && !printerConnected.value && bluetoothPrinter.getAutoConnectMethods().length > 0) {

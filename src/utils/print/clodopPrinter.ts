@@ -342,15 +342,18 @@ class ClodopPrinter {
       this.setPrinter(config.printerName)
     }
 
+    // 设置页面尺寸（使用 0.1毫米 作为单位）
+    const width = template.canvasConfig?.width || 75
+    const height = template.canvasConfig?.height || 50
+    const pageWidthIn01mm = Math.round(width * 10)  // 75mm → 750
+    const pageHeightIn01mm = Math.round(height * 10)  // 50mm → 500
+    const pageName = template.name || ''
+    
+    console.log(`设置页面尺寸: ${width}mm x ${height}mm → ${pageWidthIn01mm} x ${pageHeightIn01mm} (0.1mm单位)`)
+    this.CLODOP!.SET_PRINT_PAGESIZE(1, pageWidthIn01mm, pageHeightIn01mm, pageName)
+
     // 渲染模板组件
     await this.renderTemplateComponents(template, labelData)
-
-    // 页面尺寸信息（仅用于日志，不强制设置）
-    const pageWidth = Math.round(template.canvasConfig.width * 10)
-    const pageHeight = Math.round(template.canvasConfig.height * 10)
-    console.log(
-      `指令模式模板尺寸: ${pageWidth / 10}mm x ${pageHeight / 10}mm（用户可在预览中自由选择纸张）`
-    )
 
     // 执行打印
     if (config.preview !== false) {
@@ -395,23 +398,30 @@ class ClodopPrinter {
       this.setPrinter(config.printerName)
     }
 
-    // 页面尺寸信息（仅用于日志，不强制设置）
-    const pageWidth = Math.round((template.canvasConfig?.width || 75) * 10)
-    const pageHeight = Math.round((template.canvasConfig?.height || 50) * 10)
-    console.log(
-      `图片打印模式模板尺寸: ${pageWidth / 10}mm x ${pageHeight / 10}mm（用户可在预览中自由选择纸张）`
-    )
+    // 设置页面尺寸（使用 0.1毫米 作为单位）
+    const width = template.canvasConfig?.width || 75
+    const height = template.canvasConfig?.height || 50
+    const pageWidthIn01mm = Math.round(width * 10)  // 75mm → 750
+    const pageHeightIn01mm = Math.round(height * 10)  // 50mm → 500
+    const pageName = template.name || ''
+    
+    console.log(`图片打印模式设置页面尺寸: ${width}mm x ${height}mm → ${pageWidthIn01mm} x ${pageHeightIn01mm} (0.1mm单位)`)
+    this.CLODOP!.SET_PRINT_PAGESIZE(1, pageWidthIn01mm, pageHeightIn01mm, pageName)
 
+    // 添加图片（使用像素单位，96 DPI）
+    const imageWidthPx = Math.round(width / 25.4 * 96)
+    const imageHeightPx = Math.round(height / 25.4 * 96)
+    
     console.log('图片打印模式：准备ADD_PRINT_IMAGE', {
-      width0_1mm: pageWidth,
-      height0_1mm: pageHeight,
+      widthMm: width,
+      heightMm: height,
+      widthPx: imageWidthPx,
+      heightPx: imageHeightPx,
       imageLength: base64Image?.length || 0,
       preview: config.preview
     })
 
-    // 添加图片，使用模板尺寸作为默认尺寸
-    // 用户可以在预览窗口中调整纸张尺寸
-    this.CLODOP!.ADD_PRINT_IMAGE(0, 0, pageWidth, pageHeight, base64Image)
+    this.CLODOP!.ADD_PRINT_IMAGE(0, 0, imageWidthPx, imageHeightPx, base64Image)
     const imgIndex = this.getNextItemIndex()
     this.CLODOP!.SET_PRINT_STYLEA(imgIndex, 'Stretch', 2) // 2=按比例缩放填满
 
@@ -459,16 +469,15 @@ class ClodopPrinter {
     labelData: any,
     index: number
   ): Promise<void> {
-    // 转换坐标（毫米转换为0.1毫米单位）
-    const left = Math.round(component.x * 10)
-    const top = Math.round(component.y * 10)
-    const width = Math.round(component.width * 10)
-    const height = Math.round(component.height * 10)
+    // 转换坐标（毫米转换为像素，96 DPI）
+    // 像素 = 毫米 / 25.4 * 96
+    const left = Math.round(component.x / 25.4 * 96)
+    const top = Math.round(component.y / 25.4 * 96)
+    const width = Math.round(component.width / 25.4 * 96)
+    const height = Math.round(component.height / 25.4 * 96)
 
     console.log(
-      `渲染组件 ${index}: ${component.type}, 位置: (${left / 10}, ${
-        top / 10
-      }), 尺寸: ${width / 10}x${height / 10}mm`
+      `渲染组件 ${index}: ${component.type}, 位置: (${component.x}mm, ${component.y}mm) → (${left}px, ${top}px), 尺寸: ${component.width}mm x ${component.height}mm → ${width}px x ${height}px`
     )
 
     switch (component.type) {
@@ -661,15 +670,19 @@ class ClodopPrinter {
     const borderWidth = component.borderWidth || 1
     const borderColor = component.borderColor || '#000000'
 
-    // 动态计算默认列宽和行高（CLodop单位）
-    const defaultColWidth = width / cols
-    const defaultRowHeight = height / rows
+    // 先计算毫米单位的默认列宽和行高
+    const defaultColWidthMm = component.width / cols
+    const defaultRowHeightMm = component.height / rows
+    
+    // 再转换为像素单位（96 DPI）
+    const defaultColWidth = Math.round(defaultColWidthMm / 25.4 * 96)
+    const defaultRowHeight = Math.round(defaultRowHeightMm / 25.4 * 96)
 
     console.log('表格尺寸计算:', {
-      表格总宽度: width / 10 + 'mm',
-      表格总高度: height / 10 + 'mm',
-      默认列宽: defaultColWidth / 10 + 'mm',
-      默认行高: defaultRowHeight / 10 + 'mm',
+      表格总宽度: component.width + 'mm → ' + width + 'px',
+      表格总高度: component.height + 'mm → ' + height + 'px',
+      默认列宽: defaultColWidthMm + 'mm → ' + defaultColWidth + 'px',
+      默认行高: defaultRowHeightMm + 'mm → ' + defaultRowHeight + 'px',
       列宽配置: columnWidths.map((w: number) => w + 'mm'),
       行高配置: rowHeights.map((h: number) => h + 'mm')
     })
@@ -697,10 +710,9 @@ class ClodopPrinter {
     for (let rowIndex = 0; rowIndex < rows; rowIndex++) {
       console.log(`--- 渲染第 ${rowIndex + 1} 行 ---`)
       const rowData = tableData[rowIndex] || []
-      // 动态获取行高
-      const rowHeight = rowHeights[rowIndex]
-        ? Math.round(rowHeights[rowIndex] * 10)
-        : defaultRowHeight
+      // 动态获取行高（先获取毫米值，再转换为像素）
+      const rowHeightMm = rowHeights[rowIndex] || defaultRowHeightMm
+      const rowHeight = Math.round(rowHeightMm / 25.4 * 96)
 
       let currentLeft = left
       let dataIndex = 0 // 用于跟踪rowData数组的索引
@@ -713,20 +725,18 @@ class ClodopPrinter {
           console.log(
             `单元格 [${rowIndex + 1}, ${colIndex + 1}] 被合并单元格占用，跳过`
           )
-          // 动态获取列宽
-          const colWidth = columnWidths[colIndex]
-            ? Math.round(columnWidths[colIndex] * 10)
-            : defaultColWidth
+          // 动态获取列宽（先获取毫米值，再转换为像素）
+          const colWidthMm = columnWidths[colIndex] || defaultColWidthMm
+          const colWidth = Math.round(colWidthMm / 25.4 * 96)
           currentLeft += colWidth
           continue
         }
 
         // 获取当前数据索引对应的单元格数据
         const cellData = rowData[dataIndex]
-        // 动态获取列宽
-        const colWidth = columnWidths[colIndex]
-          ? Math.round(columnWidths[colIndex] * 10)
-          : defaultColWidth
+        // 动态获取列宽（先获取毫米值，再转换为像素）
+        const colWidthMm = columnWidths[colIndex] || defaultColWidthMm
+        const colWidth = Math.round(colWidthMm / 25.4 * 96)
 
         // 修复：如果当前列没有数据，跳过
         if (!cellData) {
@@ -749,30 +759,28 @@ class ClodopPrinter {
             数据索引: dataIndex
           })
 
-          // 动态计算合并后的实际宽度和高度
-          let cellWidth = 0
+          // 动态计算合并后的实际宽度和高度（先计算毫米，再转换为像素）
+          let cellWidthMm = 0
           for (let c = 0; c < colspan; c++) {
             const targetColIndex = colIndex + c
             if (targetColIndex < cols) {
-              cellWidth += columnWidths[targetColIndex]
-                ? Math.round(columnWidths[targetColIndex] * 10)
-                : defaultColWidth
+              cellWidthMm += columnWidths[targetColIndex] || defaultColWidthMm
             }
           }
+          const cellWidth = Math.round(cellWidthMm / 25.4 * 96)
 
-          let cellHeight = 0
+          let cellHeightMm = 0
           for (let r = 0; r < rowspan; r++) {
             const targetRowIndex = rowIndex + r
             if (targetRowIndex < rows) {
-              cellHeight += rowHeights[targetRowIndex]
-                ? Math.round(rowHeights[targetRowIndex] * 10)
-                : defaultRowHeight
+              cellHeightMm += rowHeights[targetRowIndex] || defaultRowHeightMm
             }
           }
+          const cellHeight = Math.round(cellHeightMm / 25.4 * 96)
 
           console.log('单元格最终渲染参数:', {
-            位置: `(${currentLeft / 10}, ${currentTop / 10})mm`,
-            尺寸: `${cellWidth / 10}mm x ${cellHeight / 10}mm`
+            位置: `(${currentLeft}px, ${currentTop}px)`,
+            尺寸: `${cellWidth}px x ${cellHeight}px (${cellWidthMm}mm x ${cellHeightMm}mm)`
           })
 
           // 动态标记合并单元格占用的位置
@@ -1279,12 +1287,19 @@ class ClodopPrinter {
       this.setPrinter(config.printerName)
     }
 
-    // 页面尺寸信息（仅用于日志，不强制设置）
-    const pageWidth = Math.round(template.canvasConfig.width * 10)
-    const pageHeight = Math.round(template.canvasConfig.height * 10)
-    console.log(
-      `批量图片模式模板尺寸: ${pageWidth / 10}mm x ${pageHeight / 10}mm（用户可在预览中自由选择纸张）`
-    )
+    // 设置页面尺寸（使用 0.1毫米 作为单位）
+    const width = template.canvasConfig?.width || 75
+    const height = template.canvasConfig?.height || 50
+    const pageWidthIn01mm = Math.round(width * 10)
+    const pageHeightIn01mm = Math.round(height * 10)
+    const pageName = template.name || ''
+    
+    console.log(`批量图片模式设置页面尺寸: ${width}mm x ${height}mm → ${pageWidthIn01mm} x ${pageHeightIn01mm} (0.1mm单位)`)
+    this.CLODOP!.SET_PRINT_PAGESIZE(1, pageWidthIn01mm, pageHeightIn01mm, pageName)
+
+    // 计算图片尺寸（使用像素单位，96 DPI）
+    const imageWidthPx = Math.round(width / 25.4 * 96)
+    const imageHeightPx = Math.round(height / 25.4 * 96)
 
     // 为每个标签生成图片并添加到打印任务
     for (let i = 0; i < labelDataList.length; i++) {
@@ -1308,10 +1323,8 @@ class ClodopPrinter {
         this.CLODOP!.NEWPAGE()
       }
 
-      // 添加图片到打印任务，使用模板尺寸
-      const pageWidth = Math.round(template.canvasConfig.width * 10)
-      const pageHeight = Math.round(template.canvasConfig.height * 10)
-      this.CLODOP!.ADD_PRINT_IMAGE(0, 0, pageWidth, pageHeight, imageBase64)
+      // 添加图片到打印任务（使用像素单位）
+      this.CLODOP!.ADD_PRINT_IMAGE(0, 0, imageWidthPx, imageHeightPx, imageBase64)
       const imgIndex = this.getNextItemIndex()
       this.CLODOP!.SET_PRINT_STYLEA(imgIndex, 'Stretch', 2) // 按比例缩放填满
 
@@ -1355,12 +1368,15 @@ class ClodopPrinter {
       this.setPrinter(config.printerName)
     }
 
-    // 页面尺寸信息（仅用于日志，不强制设置）
-    const pageWidth = Math.round(template.canvasConfig.width * 10)
-    const pageHeight = Math.round(template.canvasConfig.height * 10)
-    console.log(
-      `批量指令模式模板尺寸: ${pageWidth / 10}mm x ${pageHeight / 10}mm（用户可在预览中自由选择纸张）`
-    )
+    // 设置页面尺寸（使用 0.1毫米 作为单位）
+    const width = template.canvasConfig?.width || 75
+    const height = template.canvasConfig?.height || 50
+    const pageWidthIn01mm = Math.round(width * 10)
+    const pageHeightIn01mm = Math.round(height * 10)
+    const pageName = template.name || ''
+    
+    console.log(`批量指令模式设置页面尺寸: ${width}mm x ${height}mm → ${pageWidthIn01mm} x ${pageHeightIn01mm} (0.1mm单位)`)
+    this.CLODOP!.SET_PRINT_PAGESIZE(1, pageWidthIn01mm, pageHeightIn01mm, pageName)
 
     // 设置打印份数
     if (config.copies && config.copies > 1) {

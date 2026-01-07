@@ -83,7 +83,7 @@ export async function quickPrintTemplate(
 ): Promise<void> {
   const config: PrintConfig = {
     printerName: options?.printerName,
-    preview: options?.preview !== false, // 默认预览
+    preview: options?.preview ?? true, // 默认预览，明确传递布尔值
     useImageMode: options?.useImageMode || false,
     onPrintComplete: options?.onComplete
   }
@@ -106,7 +106,7 @@ export async function batchPrintLabels(
 ): Promise<void> {
   const config: PrintConfig = {
     printerName: options?.printerName,
-    preview: options?.preview !== false, // 默认预览
+    preview: options?.preview ?? true, // 默认预览，明确传递布尔值
     useImageMode: options?.useImageMode || false,
     onPrintComplete: options?.onComplete
   }
