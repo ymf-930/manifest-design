@@ -124,7 +124,7 @@
       <a-collapse v-model:activeKey="activeKeys" ghost>
         <!-- 基础属性 -->
         <a-collapse-panel key="basic" header="基础属性">
-          <a-form layout="vertical" size="small">
+          <a-form layout="vertical">
             <!-- 组件信息 -->
             <a-form-item label="组件ID" style="margin-bottom: 8px;">
               <a-input 
@@ -136,7 +136,6 @@
             <a-form-item label="组件名称" style="margin-bottom: 12px;">
               <a-input
                 v-model:value="selectedComponent.name"
-                size="small"
                 placeholder="输入组件名称"
                 @change="updateComponent"
               />
@@ -151,7 +150,6 @@
                     :min="0"
                     :max="canvasConfig.width - selectedComponent.width"
                     :step="0.1"
-                    size="small"
                     style="width: 100%;"
                     @change="updateComponent"
                   />
@@ -164,7 +162,6 @@
                     :min="0"
                     :max="canvasConfig.height - selectedComponent.height"
                     :step="0.1"
-                    size="small"
                     style="width: 100%;"
                     @change="updateComponent"
                   />
@@ -179,7 +176,6 @@
                     v-model:value="selectedComponent.width"
                     :min="1"
                     :step="0.1"
-                    size="small"
                     style="width: 100%;"
                     @change="updateComponent"
                   />
@@ -191,7 +187,6 @@
                     v-model:value="selectedComponent.height"
                     :min="1"
                     :step="0.1"
-                    size="small"
                     style="width: 100%;"
                     @change="updateComponent"
                   />

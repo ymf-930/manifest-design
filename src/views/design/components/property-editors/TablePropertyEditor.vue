@@ -1,6 +1,6 @@
 <template>
   <div class="table-property-editor">
-    <a-form layout="vertical" size="small">
+    <a-form layout="vertical">
       <!-- 表格结构 -->
       <a-form-item label="表格结构">
         <a-row :gutter="8">
@@ -23,7 +23,7 @@
             />
           </a-col>
           <a-col :span="8">
-            <a-button size="small" @click="openTableEditor" type="primary">
+            <a-button @click="openTableEditor" type="primary">
               编辑内容
             </a-button>
           </a-col>
@@ -40,7 +40,6 @@
               :min="0"
               :max="10"
               :step="0.5"
-              size="small"
               style="width: 120px;"
               @change="handleUpdate"
             />
@@ -68,7 +67,6 @@
               :min="0"
               :max="24"
               :step="1"
-              size="small"
               style="width: 100%;"
               placeholder="0=自动"
               @change="handleUpdate"
@@ -78,7 +76,6 @@
             <label class="control-label">字体</label>
             <a-select
               v-model:value="component.fontFamily"
-              size="small"
               style="width: 100%;"
               @change="handleUpdate"
             >
@@ -104,7 +101,6 @@
           />
         </div>
       </a-form-item>
-      
     </a-form>
     
     <!-- 表格内容编辑弹窗 -->
@@ -137,7 +133,6 @@
                 @click="deleteLastColumn" 
                 :disabled="tempCols <= 1" 
                 danger
-                size="small"
               >
                 <template #icon><MinusOutlined /></template>
                 删除最后一列
@@ -156,7 +151,6 @@
               <a-button 
                 @click="startCellSelection" 
                 :type="isSelecting ? 'primary' : 'default'"
-                size="small"
               >
                 {{ isSelecting ? '选择中...' : '选择区域' }}
               </a-button>
@@ -164,21 +158,18 @@
                 @click="mergeCells" 
                 :disabled="!canMerge"
                 type="primary"
-                size="small"
               >
                 合并选中
               </a-button>
               <a-button 
                 @click="splitCell" 
                 :disabled="!canSplit"
-                size="small"
               >
                 拆分单元格
               </a-button>
               <a-button 
                 @click="clearSelection" 
                 :disabled="selectedCells.length === 0"
-                size="small"
               >
                 清除选择
               </a-button>
@@ -210,7 +201,6 @@
             :data-source="editTableData"
             :pagination="false"
             :scroll="{ x: 'max-content', y: 450 }"
-            size="small"
             bordered
           >
             <template #bodyCell="{ column, record, index }">
@@ -221,7 +211,6 @@
                 <a-button 
                   type="text" 
                   danger
-                  size="small"
                   @click="deleteRow(index)"
                   :disabled="tempRows <= 1"
                 >
@@ -259,7 +248,6 @@
                     </div>
                     <a-button 
                       type="text" 
-                      size="small" 
                       @click.stop="openCellEditor(index, typeof column.dataIndex === 'number' ? column.dataIndex : 0)"
                       class="cell-edit-btn"
                     >
