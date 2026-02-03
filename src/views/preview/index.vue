@@ -121,6 +121,7 @@ import { useRoute } from 'vue-router'
 import { ZOOM_OPTIONS } from '@/constants'
 import type { MenuInfo } from 'ant-design-vue/es/menu/src/interface'
 import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
+import { logger } from '@/utils/logger'
 import { 
   ZoomInOutlined, 
   ZoomOutOutlined, 
@@ -161,7 +162,7 @@ const previewData = computed(() => {
     const data = route.query.data as string
     return data ? JSON.parse(decodeURIComponent(data)) : null
   } catch (error) {
-    console.error('解析预览数据失败:', error)
+    logger.error('解析预览数据失败:', error)
     return null
   }
 })
@@ -345,7 +346,7 @@ const exportAsImage = async () => {
     link.href = canvas.toDataURL('image/png')
     link.click()
   } catch (error) {
-    console.error('导出图片失败:', error)
+    logger.error('导出图片失败:', error)
   }
 }
 
@@ -369,7 +370,7 @@ const exportAsJSON = () => {
     a.click()
     URL.revokeObjectURL(url)
   } catch (error) {
-    console.error('导出JSON失败:', error)
+    logger.error('导出JSON失败:', error)
   }
 }
 

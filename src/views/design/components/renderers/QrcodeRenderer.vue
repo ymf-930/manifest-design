@@ -12,6 +12,7 @@ import { ref, onMounted, watch, computed, nextTick } from 'vue'
 import QRCode from 'qrcode'
 import { useVariables } from '@/composables/useVariables'
 import { useDesignStore } from '@/stores'
+import { logger } from '@/utils/logger'
 
 interface Props {
   component: any
@@ -46,17 +47,13 @@ const generateQRCode = async () => {
   try {
     // 根据预览模式决定显示内容
     let content: string
-    console.log('QrcodeRenderer - previewMode:', designStore.previewMode)
-    console.log('QrcodeRenderer - original content:', props.component.content)
     
     if (designStore.previewMode) {
       // 编辑模式：显示原始内容或默认值
       content = props.component.content || 'EDIT-MODE-QR'
-      console.log('QrcodeRenderer - 编辑模式，显示内容:', content)
     } else {
       // 预览模式（默认）：解析变量，显示实际值
       content = parseVariableText(props.component.content || 'https://example.com')
-      console.log('QrcodeRenderer - 预览模式，解析后内容:', content)
     }
     
     // 计算实际像素尺寸（1mm ≈ 3.78px），使用2倍分辨率提高清晰度
@@ -85,7 +82,7 @@ const generateQRCode = async () => {
       }
     })
   } catch (error) {
-    console.warn('二维码生成失败:', error)
+    logger.warn('二维码生成失败:', error)
     // 如果生成失败，尝试使用默认参数
     try {
       await QRCode.toCanvas(canvasRef.value, 'ERROR', {
@@ -98,7 +95,7 @@ const generateQRCode = async () => {
         }
       })
     } catch (fallbackError) {
-      console.error('二维码生成完全失败:', fallbackError)
+      logger.error('二维码生成完全失败:', fallbackError)
     }
   }
 }

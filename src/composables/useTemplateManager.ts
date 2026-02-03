@@ -1,7 +1,8 @@
 import { ref } from 'vue'
 import { useDesignStore } from '@/stores'
 import { message } from 'ant-design-vue'
-import type { Template } from '@/types'
+import type { Template, Component } from '@/types'
+import { logger } from '@/utils/logger'
 
 export function useTemplateManager() {
   const designStore = useDesignStore()
@@ -18,8 +19,9 @@ export function useTemplateManager() {
         templates.value = getDefaultTemplates()
         saveTemplatesToStorage()
       }
+      logger.info(`加载模板列表: ${templates.value.length} 个模板`)
     } catch (error) {
-      console.error('加载模板失败:', error)
+      logger.error('加载模板失败:', error)
       templates.value = getDefaultTemplates()
     }
   }
@@ -28,13 +30,14 @@ export function useTemplateManager() {
   const saveTemplatesToStorage = () => {
     try {
       localStorage.setItem('design-templates', JSON.stringify(templates.value))
+      logger.debug('模板已保存到本地存储')
     } catch (error) {
-      console.error('保存模板失败:', error)
+      logger.error('保存模板失败:', error)
     }
   }
 
   // 保存当前设计为模板
-  const saveCurrentAsTemplate = (name: string) => {
+  const saveCurrentAsTemplate = (name: string, description?: string) => {
     if (!name.trim()) {
       message.error('请输入模板名称')
       return false
@@ -43,18 +46,22 @@ export function useTemplateManager() {
     const template: Template = {
       id: `template_${Date.now()}`,
       name: name.trim(),
-      data: JSON.parse(JSON.stringify(designStore.components)),
-      options: {
-        width: designStore.canvasConfig.width,
-        height: designStore.canvasConfig.height
-      },
-      createTime: Date.now(),
-      updateTime: Date.now()
+      description: description || '',
+      category: 'custom',
+      components: JSON.parse(JSON.stringify(designStore.components)),
+      canvasConfig: JSON.parse(JSON.stringify(designStore.canvasConfig)),
+      variables: [],
+      isSystem: false,
+      isActive: true,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      usageCount: 0
     }
 
     templates.value.push(template)
     saveTemplatesToStorage()
     message.success('模板保存成功')
+    logger.info(`保存模板: ${name}`)
     return true
   }
 
@@ -67,24 +74,19 @@ export function useTemplateManager() {
     }
 
     try {
-      // 清空当前设计
-      designStore.clearComponents()
+      // 使用 store 的 loadTemplate 方法
+      designStore.loadTemplate(template)
       
-      // 加载模板数据
-      template.data.forEach(component => {
-        designStore.addComponent({ ...component })
-      })
-
-      // 更新画布配置
-      designStore.updateCanvasConfig({
-        width: template.options.width,
-        height: template.options.height
-      })
+      // 更新使用次数
+      template.usageCount = (template.usageCount || 0) + 1
+      template.lastUsedAt = Date.now()
+      saveTemplatesToStorage()
 
       message.success('模板加载成功')
+      logger.info(`加载模板: ${template.name}`)
       return true
     } catch (error) {
-      console.error('加载模板失败:', error)
+      logger.error('加载模板失败:', error)
       message.error('加载模板失败')
       return false
     }
@@ -94,9 +96,11 @@ export function useTemplateManager() {
   const deleteTemplate = (templateId: string) => {
     const index = templates.value.findIndex(t => t.id === templateId)
     if (index > -1) {
+      const templateName = templates.value[index].name
       templates.value.splice(index, 1)
       saveTemplatesToStorage()
       message.success('模板删除成功')
+      logger.info(`删除模板: ${templateName}`)
       return true
     }
     return false
@@ -106,9 +110,10 @@ export function useTemplateManager() {
   const updateTemplate = (templateId: string, updates: Partial<Template>) => {
     const template = templates.value.find(t => t.id === templateId)
     if (template) {
-      Object.assign(template, updates, { updateTime: Date.now() })
+      Object.assign(template, updates, { updatedAt: Date.now() })
       saveTemplatesToStorage()
       message.success('模板更新成功')
+      logger.info(`更新模板: ${template.name}`)
       return true
     }
     return false
@@ -120,7 +125,9 @@ export function useTemplateManager() {
       {
         id: 'default_template',
         name: '使用手册',
-        data: [
+        description: '快速入门指南',
+        category: 'custom',
+        components: [
           {
             id: 'title_text',
             type: 'text',
@@ -139,7 +146,8 @@ export function useTemplateManager() {
             fontFamily: 'Arial',
             fontWeight: 'bold',
             color: '#000000',
-            textAlign: 'center'
+            textAlign: 'center',
+            lineHeight: 1.5
           },
           {
             id: 'desc_text',
@@ -159,15 +167,25 @@ export function useTemplateManager() {
             fontFamily: 'Arial',
             fontWeight: 'normal',
             color: '#333333',
-            textAlign: 'left'
+            textAlign: 'left',
+            lineHeight: 1.5
           }
         ],
-        options: {
+        canvasConfig: {
           width: 300,
-          height: 200
+          height: 200,
+          unit: 'mm',
+          zoom: 1,
+          showGrid: true,
+          showRuler: true,
+          showGuides: true
         },
-        createTime: Date.now(),
-        updateTime: Date.now()
+        variables: [],
+        isSystem: true,
+        isActive: true,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        usageCount: 0
       }
     ]
   }
@@ -194,8 +212,9 @@ export function useTemplateManager() {
       URL.revokeObjectURL(url)
       
       message.success('模板导出成功')
+      logger.info(`导出模板: ${template.name}`)
     } catch (error) {
-      console.error('导出模板失败:', error)
+      logger.error('导出模板失败:', error)
       message.error('导出模板失败')
     }
   }
@@ -206,10 +225,10 @@ export function useTemplateManager() {
       const reader = new FileReader()
       reader.onload = (e) => {
         try {
-          const template = JSON.parse(e.target?.result as string)
+          const template = JSON.parse(e.target?.result as string) as Template
           
           // 验证模板格式
-          if (!template.name || !template.data || !Array.isArray(template.data)) {
+          if (!template.name || !template.components || !Array.isArray(template.components)) {
             message.error('模板格式不正确')
             resolve(false)
             return
@@ -217,15 +236,18 @@ export function useTemplateManager() {
 
           // 生成新的ID避免冲突
           template.id = `imported_${Date.now()}`
-          template.createTime = Date.now()
-          template.updateTime = Date.now()
+          template.createdAt = Date.now()
+          template.updatedAt = Date.now()
+          template.isSystem = false
+          template.usageCount = 0
 
           templates.value.push(template)
           saveTemplatesToStorage()
           message.success('模板导入成功')
+          logger.info(`导入模板: ${template.name}`)
           resolve(true)
         } catch (error) {
-          console.error('导入模板失败:', error)
+          logger.error('导入模板失败:', error)
           message.error('模板文件格式错误')
           resolve(false)
         }

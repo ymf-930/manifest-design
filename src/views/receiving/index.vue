@@ -483,6 +483,7 @@
 import { ref, reactive, computed, onMounted, h } from 'vue'
 import { message, Modal } from 'ant-design-vue'
 import { RECEIVING_STATUS_OPTIONS } from '@/constants'
+import { logger } from '@/utils/logger'
 import { 
   PlusOutlined, 
   SettingOutlined, 
@@ -731,7 +732,7 @@ const loadPrinters = async () => {
       message.warning('未找到可用的打印机')
     }
   } catch (error) {
-    console.error('获取打印机列表失败:', error)
+    logger.error('获取打印机列表失败:', error)
     message.error('获取打印机列表失败: ' + (error as Error).message)
     printServiceReady.value = false
   } finally {
@@ -802,10 +803,10 @@ const autoConnectPrinter = async () => {
       // 不显示错误消息，因为这是正常情况
     }
   } catch (error) {
-    console.error('自动连接失败:', error)
+    logger.error('自动连接失败:', error)
     const errorMessage = (error as Error).message
     if (errorMessage.includes('getDevices')) {
-      console.log('浏览器不支持自动连接功能，请手动连接')
+      logger.debug('浏览器不支持自动连接功能，请手动连接')
     }
   } finally {
     autoConnecting.value = false
@@ -998,7 +999,7 @@ const handlePrint = async () => {
     
     printDialogVisible.value = false
   } catch (error) {
-    console.error('打印失败:', error)
+    logger.error('打印失败:', error)
     message.error('打印失败: ' + (error as Error).message)
   } finally {
     printing.value = false
@@ -1054,9 +1055,9 @@ const generatePreview = async () => {
     previewImageUrl.value = imageUrl
     message.success('预览生成成功')
   } catch (error) {
-    console.error('预览生成失败:', error)
+    logger.error('预览生成失败:', error)
     message.error('预览生成失败: ' + (error as Error).message)
-    previewDialogVisible.value = false // 出错时关闭弹窗
+    previewDialogVisible.value = false
   }
 }
 
@@ -1076,7 +1077,7 @@ const downloadPreview = () => {
     document.body.removeChild(link)
     message.success('预览图片下载成功')
   } catch (error) {
-    console.error('下载失败:', error)
+    logger.error('下载失败:', error)
     message.error('下载失败')
   }
 }
@@ -1196,7 +1197,7 @@ const handleSaveRecord = async () => {
     
     editDialogVisible.value = false
   } catch (error) {
-    console.error('保存失败:', error)
+    logger.error('保存失败:', error)
   }
 }
 

@@ -128,7 +128,6 @@
 import { ref } from 'vue'
 import { useVariables, type Variable } from '@/composables/useVariables'
 import { VARIABLE_TYPE_OPTIONS } from '@/constants'
-import { useDesignStore } from '@/stores'
 import {
   PlusOutlined,
   DeleteOutlined,
@@ -136,13 +135,12 @@ import {
   ImportOutlined,
   MoreOutlined
 } from '@ant-design/icons-vue'
+import { logger } from '@/utils/logger'
 
-const designStore = useDesignStore()
 const {
   variables,
   addVariable,
   removeVariable,
-  previewWithVariables,
   exportVariables,
   importVariables
 } = useVariables()
@@ -187,35 +185,15 @@ const getTypeName = (type: string) => {
 
 // 变量值改变
 const onVariableChange = () => {
-  try {
-    // 变量值改变时的处理逻辑
-    console.log('变量值已更新')
-  } catch (error) {
-    console.warn('变量更新失败:', error)
-  }
-}
-
-// 更新预览
-const updatePreview = () => {
-  try {
-    const previewComponents = previewWithVariables()
-    // 这里需要临时更新组件显示，但不修改原始数据
-    // 可以通过事件或者临时状态来实现
-  } catch (error) {
-    console.warn('预览更新失败:', error)
-  }
+  logger.debug('变量值已更新')
 }
 
 // 添加新变量
 const addNewVariable = () => {
-  try {
-    if (newVariable.value.name && newVariable.value.value) {
-      addVariable({ ...newVariable.value })
-      newVariable.value = initializeNewVariable()
-      showAddDialog.value = false
-    }
-  } catch (error) {
-    console.warn('添加变量失败:', error)
+  if (newVariable.value.name && newVariable.value.value) {
+    addVariable({ ...newVariable.value })
+    newVariable.value = initializeNewVariable()
+    showAddDialog.value = false
   }
 }
 

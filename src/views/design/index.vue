@@ -550,6 +550,7 @@ import { useKeyboard } from '@/composables/useKeyboard'
 import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
 import { useSnapGuides } from '@/composables/useSnapGuides'
 import { CANVAS_SIZE_OPTIONS, ZOOM_OPTIONS, getCanvasSizeByValue } from '@/constants'
+import { logger } from '@/utils/logger'
 
 // 图标导入
 import {
@@ -1039,7 +1040,7 @@ const importJSON = () => {
           const jsonData = JSON.parse(e.target?.result as string)
           loadJSONConfig(jsonData)
         } catch (error) {
-          console.error('JSON解析失败:', error)
+          logger.error('JSON解析失败:', error)
           message.error('JSON文件格式错误，请检查文件内容')
         }
       }
@@ -1108,7 +1109,7 @@ const loadJSONConfig = (jsonData: any) => {
     message.error('不支持的JSON格式，请确保文件包含有效的配置数据')
     
   } catch (error) {
-    console.error('加载JSON配置失败:', error)
+    logger.error('加载JSON配置失败:', error)
     message.error('加载配置失败，请检查JSON格式')
   }
 }
@@ -1154,7 +1155,7 @@ const exportAsImage = async () => {
     const canvasElement = document.querySelector('.canvas') as HTMLElement
 
     if (!canvasElement) {
-      console.error('找不到画布元素')
+      logger.error('找不到画布元素')
       return
     }
 
@@ -1172,7 +1173,7 @@ const exportAsImage = async () => {
     link.href = canvas.toDataURL('image/png')
     link.click()
   } catch (error) {
-    console.error('图片导出失败:', error)
+    logger.error('图片导出失败:', error)
   }
 }
 
@@ -1290,7 +1291,7 @@ const copySchema = async (content: string) => {
     await navigator.clipboard.writeText(content)
     message.success('Schema 已复制到剪贴板')
   } catch (error) {
-    console.error('复制失败:', error)
+    logger.error('复制失败:', error)
     // 降级方案：使用传统方法复制
     try {
       const textArea = document.createElement('textarea')

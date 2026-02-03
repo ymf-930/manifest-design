@@ -12,6 +12,7 @@ import { ref, onMounted, watch, computed } from 'vue'
 import JsBarcode from 'jsbarcode'
 import { useVariables } from '@/composables/useVariables'
 import { useDesignStore } from '@/stores'
+import { logger } from '@/utils/logger'
 
 interface Props {
   component: any
@@ -46,17 +47,13 @@ const generateBarcode = () => {
   try {
     // 根据预览模式决定显示内容
     let content: string
-    console.log('BarcodeRenderer - previewMode:', designStore.previewMode)
-    console.log('BarcodeRenderer - original content:', props.component.content)
     
     if (designStore.previewMode) {
       // 编辑模式：显示原始内容或默认值
       content = props.component.content || 'DEFAULT-BARCODE'
-      console.log('BarcodeRenderer - 编辑模式，显示内容:', content)
     } else {
       // 预览模式（默认）：解析变量，显示实际值
       content = parseVariableText(props.component.content || '123456789')
-      console.log('BarcodeRenderer - 预览模式，解析后内容:', content)
     }
     
     // 计算实际像素尺寸（1mm ≈ 3.78px），使用2倍分辨率提高清晰度
@@ -87,7 +84,7 @@ const generateBarcode = () => {
     // 转换为大写并验证
     format = format.toUpperCase()
     if (!validFormats.includes(format)) {
-      console.warn(`无效的条码格式: ${format}，使用默认格式 CODE128`)
+      logger.warn(`无效的条码格式: ${format}，使用默认格式 CODE128`)
       format = 'CODE128'
     }
     
@@ -106,7 +103,7 @@ const generateBarcode = () => {
       lineColor: '#000000' // 条形码颜色
     })
   } catch (error) {
-    console.warn('条形码生成失败:', error)
+    logger.warn('条形码生成失败:', error)
   }
 }
 

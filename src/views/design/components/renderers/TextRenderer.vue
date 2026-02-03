@@ -12,6 +12,7 @@ import { computed } from 'vue'
 import { useVariables } from '@/composables/useVariables'
 import { useDesignStore } from '@/stores'
 import { TextRenderingUnifier } from '@/utils/renderingUnification'
+import { logger } from '@/utils/logger'
 
 interface Props {
   component: any
@@ -24,18 +25,16 @@ const designStore = useDesignStore()
 // 解析后的文本内容
 const displayText = computed(() => {
   const content = props.component.content || ''
-  console.log('TextRenderer - previewMode:', designStore.previewMode)
-  console.log('TextRenderer - original content:', content)
+  logger.debug('TextRenderer - previewMode:', designStore.previewMode)
+  logger.debug('TextRenderer - original content:', content)
   
   // 根据预览模式决定是否解析变量
   if (designStore.previewMode) {
     // 编辑模式：显示原始内容（包含变量占位符）
-    console.log('TextRenderer - 编辑模式，显示原始内容:', content)
     return content || '文本内容'
   } else {
     // 预览模式（默认）：解析变量，显示实际值
     const parsed = parseVariableText(content)
-    console.log('TextRenderer - 预览模式，解析后内容:', parsed)
     return parsed || '文本内容'
   }
 })
