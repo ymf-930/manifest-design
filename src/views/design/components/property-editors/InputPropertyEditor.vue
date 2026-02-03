@@ -75,11 +75,13 @@
                 style="width: 100%;"
                 @change="handleUpdate"
               >
-                <a-select-option value="Microsoft YaHei, Arial">微软雅黑</a-select-option>
-                <a-select-option value="SimSun, serif">宋体</a-select-option>
-                <a-select-option value="SimHei, sans-serif">黑体</a-select-option>
-                <a-select-option value="KaiTi, serif">楷体</a-select-option>
-                <a-select-option value="Arial, sans-serif">Arial</a-select-option>
+                <a-select-option 
+                  v-for="font in FONT_FAMILY_OPTIONS" 
+                  :key="font.value" 
+                  :value="font.value"
+                >
+                  {{ font.label }}
+                </a-select-option>
               </a-select>
             </a-col>
           </a-row>
@@ -142,11 +144,13 @@
               style="width: 100%;"
               @change="handleUpdate"
             >
-              <a-select-option value="Microsoft YaHei, Arial">微软雅黑</a-select-option>
-              <a-select-option value="SimSun, serif">宋体</a-select-option>
-              <a-select-option value="SimHei, sans-serif">黑体</a-select-option>
-              <a-select-option value="KaiTi, serif">楷体</a-select-option>
-              <a-select-option value="Arial, sans-serif">Arial</a-select-option>
+              <a-select-option 
+                v-for="font in FONT_FAMILY_OPTIONS" 
+                :key="font.value" 
+                :value="font.value"
+              >
+                {{ font.label }}
+              </a-select-option>
             </a-select>
           </a-col>
         </a-row>
@@ -226,6 +230,8 @@
 </template>
 
 <script setup lang="ts">
+import { FONT_FAMILY_OPTIONS } from '@/constants'
+
 interface Props {
   component: any
 }

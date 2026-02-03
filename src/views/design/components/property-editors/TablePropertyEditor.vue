@@ -79,13 +79,13 @@
               style="width: 100%;"
               @change="handleUpdate"
             >
-              <a-select-option value="Microsoft YaHei, Arial">微软雅黑</a-select-option>
-              <a-select-option value="SimSun, serif">宋体</a-select-option>
-              <a-select-option value="SimHei, sans-serif">黑体</a-select-option>
-              <a-select-option value="KaiTi, serif">楷体</a-select-option>
-              <a-select-option value="Arial, sans-serif">Arial</a-select-option>
-              <a-select-option value="Times New Roman, serif">Times New Roman</a-select-option>
-              <a-select-option value="Courier New, monospace">Courier New</a-select-option>
+              <a-select-option 
+                v-for="font in FONT_FAMILY_OPTIONS" 
+                :key="font.value" 
+                :value="font.value"
+              >
+                {{ font.label }}
+              </a-select-option>
             </a-select>
           </a-col>
         </a-row>
@@ -282,6 +282,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { PlusOutlined, MinusOutlined, DeleteOutlined, EditOutlined, InfoCircleOutlined, LinkOutlined } from '@ant-design/icons-vue'
+import { FONT_FAMILY_OPTIONS } from '@/constants'
 import TableCellEditor from './TableCellEditor.vue'
 
 interface Props {

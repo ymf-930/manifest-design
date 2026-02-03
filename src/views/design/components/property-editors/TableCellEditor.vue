@@ -80,11 +80,14 @@
               <a-col :span="12">
                 <a-form-item label="条形码格式">
                   <a-select v-model:value="barcodeFormat">
-                    <a-select-option value="CODE128">CODE128</a-select-option>
-                    <a-select-option value="CODE39">CODE39</a-select-option>
-                    <a-select-option value="EAN13">EAN13</a-select-option>
-                    <a-select-option value="EAN8">EAN8</a-select-option>
-                    <a-select-option value="UPC">UPC</a-select-option>
+                    <a-select-option 
+                      v-for="format in BARCODE_FORMAT_OPTIONS" 
+                      :key="format.value" 
+                      :value="format.value"
+                      :title="format.description"
+                    >
+                      {{ format.label }}
+                    </a-select-option>
                   </a-select>
                 </a-form-item>
               </a-col>
@@ -148,10 +151,14 @@
               <a-col :span="12">
                 <a-form-item label="纠错级别">
                   <a-select v-model:value="qrcodeErrorLevel">
-                    <a-select-option value="L">L (低)</a-select-option>
-                    <a-select-option value="M">M (中)</a-select-option>
-                    <a-select-option value="Q">Q (高)</a-select-option>
-                    <a-select-option value="H">H (最高)</a-select-option>
+                    <a-select-option 
+                      v-for="level in QRCODE_ERROR_LEVEL_OPTIONS" 
+                      :key="level.value" 
+                      :value="level.value"
+                      :title="level.description"
+                    >
+                      {{ level.label }}
+                    </a-select-option>
                   </a-select>
                 </a-form-item>
               </a-col>
@@ -195,9 +202,13 @@
             <a-col :span="8" v-if="cellType === 'text' || cellType === 'variable'">
               <a-form-item label="对齐方式">
                 <a-select v-model:value="textAlign" style="width: 100%">
-                  <a-select-option value="left">左对齐</a-select-option>
-                  <a-select-option value="center">居中</a-select-option>
-                  <a-select-option value="right">右对齐</a-select-option>
+                  <a-select-option 
+                    v-for="align in TEXT_ALIGN_OPTIONS" 
+                    :key="align.value" 
+                    :value="align.value"
+                  >
+                    {{ align.label }}
+                  </a-select-option>
                 </a-select>
               </a-form-item>
             </a-col>
@@ -211,6 +222,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useVariables } from '@/composables/useVariables'
+import { BARCODE_FORMAT_OPTIONS, QRCODE_ERROR_LEVEL_OPTIONS, TEXT_ALIGN_OPTIONS } from '@/constants'
 
 interface Props {
   visible: boolean

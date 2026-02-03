@@ -27,9 +27,13 @@
         <a-col :span="12">
           <a-form-item label="线条样式">
             <a-select v-model:value="component.strokeStyle" style="width: 100%;" @change="handleUpdate">
-              <a-select-option value="solid">实线</a-select-option>
-              <a-select-option value="dashed">虚线</a-select-option>
-              <a-select-option value="dotted">点线</a-select-option>
+              <a-select-option 
+                v-for="style in STROKE_STYLE_OPTIONS" 
+                :key="style.value" 
+                :value="style.value"
+              >
+                {{ style.label }}
+              </a-select-option>
             </a-select>
           </a-form-item>
         </a-col>
@@ -39,6 +43,8 @@
 </template>
 
 <script setup lang="ts">
+import { STROKE_STYLE_OPTIONS } from '@/constants'
+
 interface Props {
   component: any
 }

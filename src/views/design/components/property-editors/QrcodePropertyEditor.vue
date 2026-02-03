@@ -12,10 +12,14 @@
       
       <a-form-item label="纠错级别">
         <a-select v-model:value="localComponent.errorLevel" @change="updateComponent">
-          <a-select-option value="L">低 (7%)</a-select-option>
-          <a-select-option value="M">中 (15%)</a-select-option>
-          <a-select-option value="Q">较高 (25%)</a-select-option>
-          <a-select-option value="H">高 (30%)</a-select-option>
+          <a-select-option 
+            v-for="level in QRCODE_ERROR_LEVEL_OPTIONS" 
+            :key="level.value" 
+            :value="level.value"
+            :title="level.description"
+          >
+            {{ level.label }}
+          </a-select-option>
         </a-select>
       </a-form-item>
 
@@ -36,6 +40,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useDesignStore } from '@/stores'
+import { QRCODE_ERROR_LEVEL_OPTIONS } from '@/constants'
 
 interface Props {
   component: any

@@ -146,40 +146,57 @@
             <a-select :value="canvasSizeLabel" style="width: 160px" show-search
               @change="(value: any) => handleCanvasSizeChange(value)">
               <a-select-opt-group label="常用标签尺寸">
-                <a-select-option value="label-40x30" title="标签 40×30mm - 适用于常用商品标签">标签 40×30mm (常用商品标签)</a-select-option>
-                <a-select-option value="label-50x30" title="标签 50×30mm - 适用于价格标签">标签 50×30mm (价格标签)</a-select-option>
-                <a-select-option value="label-60x40" title="标签 60×40mm - 适用于物流标签">标签 60×40mm (物流标签)</a-select-option>
-                <a-select-option value="label-70x50" title="标签 70×50mm - 适用于大型标签">标签 70×50mm (大型标签)</a-select-option>
-                <a-select-option value="label-75x50" title="标签 75×50mm - 适用于收货标签">标签 75×50mm (收货标签)</a-select-option>
-                <a-select-option value="label-100x50" title="标签 100×50mm - 适用于快递标签">标签 100×50mm (快递标签)</a-select-option>
-                <a-select-option value="label-100x100" title="标签 100×100mm - 适用于正方形标签">标签 100×100mm (正方形标签)</a-select-option>
+                <a-select-option 
+                  v-for="size in CANVAS_SIZE_OPTIONS.label" 
+                  :key="size.value" 
+                  :value="size.value"
+                  :title="`${size.label} - ${size.description}`"
+                >
+                  {{ size.label }}
+                </a-select-option>
               </a-select-opt-group>
               <a-select-opt-group label="热敏纸尺寸">
-                <a-select-option value="thermal-40x30" title="热敏纸 40×30mm - 小型热敏打印">热敏纸 40×30mm</a-select-option>
-                <a-select-option value="thermal-50x30" title="热敏纸 50×30mm - 中型热敏打印">热敏纸 50×30mm</a-select-option>
-                <a-select-option value="thermal-60x40" title="热敏纸 60×40mm - 标准热敏打印">热敏纸 60×40mm</a-select-option>
-                <a-select-option value="thermal-80x50" title="热敏纸 80×50mm - 大型热敏打印">热敏纸 80×50mm</a-select-option>
-                <a-select-option value="thermal-100x70" title="热敏纸 100×70mm - 超大热敏打印">热敏纸 100×70mm</a-select-option>
+                <a-select-option 
+                  v-for="size in CANVAS_SIZE_OPTIONS.thermal" 
+                  :key="size.value" 
+                  :value="size.value"
+                  :title="`${size.label} - ${size.description}`"
+                >
+                  {{ size.label }}
+                </a-select-option>
               </a-select-opt-group>
               <a-select-opt-group label="票据尺寸">
-                <a-select-option value="receipt-58" title="小票 58mm宽度 - 标准收银小票">小票 58mm (宽度)</a-select-option>
-                <a-select-option value="receipt-80" title="小票 80mm宽度 - 宽幅收银小票">小票 80mm (宽度)</a-select-option>
-                <a-select-option value="ticket-100x50" title="门票 100×50mm - 标准门票尺寸">门票 100×50mm</a-select-option>
-                <a-select-option value="ticket-120x60" title="门票 120×60mm - 大型门票尺寸">门票 120×60mm</a-select-option>
+                <a-select-option 
+                  v-for="size in CANVAS_SIZE_OPTIONS.receipt" 
+                  :key="size.value" 
+                  :value="size.value"
+                  :title="`${size.label} - ${size.description}`"
+                >
+                  {{ size.label }}
+                </a-select-option>
               </a-select-opt-group>
               <a-select-opt-group label="条码标签">
-                <a-select-option value="barcode-40x20" title="条码标签 40×20mm - 小型条码标签">条码标签 40×20mm</a-select-option>
-                <a-select-option value="barcode-50x25" title="条码标签 50×25mm - 中型条码标签">条码标签 50×25mm</a-select-option>
-                <a-select-option value="barcode-60x30" title="条码标签 60×30mm - 标准条码标签">条码标签 60×30mm</a-select-option>
-                <a-select-option value="barcode-80x40" title="条码标签 80×40mm - 大型条码标签">条码标签 80×40mm</a-select-option>
+                <a-select-option 
+                  v-for="size in CANVAS_SIZE_OPTIONS.barcode" 
+                  :key="size.value" 
+                  :value="size.value"
+                  :title="`${size.label} - ${size.description}`"
+                >
+                  {{ size.label }}
+                </a-select-option>
               </a-select-opt-group>
               <a-select-opt-group label="标准纸张">
-                <a-select-option value="A4" title="A4纸张 210×297mm - 标准办公纸张">A4 (210×297mm)</a-select-option>
-                <a-select-option value="A5" title="A5纸张 148×210mm - A4的一半">A5 (148×210mm)</a-select-option>
-                <a-select-option value="A6" title="A6纸张 105×148mm - 明信片尺寸">A6 (105×148mm)</a-select-option>
+                <a-select-option 
+                  v-for="size in CANVAS_SIZE_OPTIONS.paper" 
+                  :key="size.value" 
+                  :value="size.value"
+                  :title="`${size.label} - ${size.description}`"
+                >
+                  {{ size.label }}
+                </a-select-option>
               </a-select-opt-group>
               <a-select-opt-group label="其他">
-                <a-select-option value="custom" :title="'自定义尺寸 ' + canvasConfig.width + '×' + canvasConfig.height + 'mm'">
+                <a-select-option value="custom" :title="customSizeLabel">
                   {{ customSizeLabel }}
                 </a-select-option>
               </a-select-opt-group>
@@ -191,16 +208,13 @@
             <span>
               <span class="toolbar-label">缩放比例：</span>
               <a-select :value="zoomSelectValue" style="width: 100px" @change="(value: any) => handleZoomChange(value)">
-                <a-select-option :value="0.25">25%</a-select-option>
-                <a-select-option :value="0.5">50%</a-select-option>
-                <a-select-option :value="0.75">75%</a-select-option>
-                <a-select-option :value="1">100%</a-select-option>
-                <a-select-option :value="1.5">150%</a-select-option>
-                <a-select-option :value="2">200%</a-select-option>
-                <a-select-option :value="3">300%</a-select-option>
-                <a-select-option :value="4">400%</a-select-option>
-                <a-select-option :value="5">500%</a-select-option>
-                <a-select-option :value="8">800%</a-select-option>
+                <a-select-option 
+                  v-for="zoomOption in ZOOM_OPTIONS" 
+                  :key="zoomOption.value" 
+                  :value="zoomOption.value"
+                >
+                  {{ zoomOption.label }}
+                </a-select-option>
               </a-select>
             </span>
           </a-tooltip>
@@ -244,16 +258,6 @@
           </a-button>
         </a-tooltip>
 
-        <!-- 打印按钮 -->
-        <a-tooltip title="打印模板">
-          <a-button @click="printTemplate">
-            <template #icon>
-              <PrinterOutlined />
-            </template>
-            打印
-          </a-button>
-        </a-tooltip>
-
         <!-- 配置 Schema 按钮 -->
         <a-tooltip title="查看配置 Schema">
           <a-button @click="showConfigSchema">
@@ -261,6 +265,16 @@
               <CodeOutlined />
             </template>
             Schema
+          </a-button>
+        </a-tooltip>
+
+        <!-- 打印按钮 -->
+        <a-tooltip title="打印标签">
+          <a-button @click="showPrintDialog">
+            <template #icon>
+              <PrinterOutlined />
+            </template>
+            打印
           </a-button>
         </a-tooltip>
 
@@ -510,6 +524,15 @@
         @template-select="handleTemplateSelect"
       />
     </a-modal>
+
+    <!-- 打印对话框 -->
+    <PrintDialog
+      v-model="showPrintDialogVisible"
+      :template="designStore.exportTemplate()"
+      :label-data="printLabelData"
+      @print-success="handlePrintSuccess"
+      @print-error="handlePrintError"
+    />
   </div>
 </template>
 
@@ -526,6 +549,7 @@ import { useDesignStore } from '@/stores'
 import { useKeyboard } from '@/composables/useKeyboard'
 import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
 import { useSnapGuides } from '@/composables/useSnapGuides'
+import { CANVAS_SIZE_OPTIONS, ZOOM_OPTIONS, getCanvasSizeByValue } from '@/constants'
 
 // 图标导入
 import {
@@ -571,6 +595,7 @@ import DataSourcePanel from './components/DataSourcePanel.vue'
 import DesignCanvas from './components/DesignCanvas.vue'
 import PropertyPanel from './components/PropertyPanel.vue'
 import TemplateLibrary from '@/components/TemplateLibrary.vue'
+import PrintDialog from './components/PrintDialog.vue'
 
 // ==================== Store 和 Composables 初始化 ====================
 
@@ -587,6 +612,8 @@ const schemaActiveTab = ref('current')
 const schemaFullscreen = ref(false)
 const showCustomSizeDialog = ref(false)
 const showTemplateLibraryDialog = ref(false)
+const showPrintDialogVisible = ref(false)
+const printLabelData = ref<any>(null)
 const customSizeForm = ref({
   width: 75,
   height: 50
@@ -602,52 +629,24 @@ const canUndo = computed(() => designStore.historyIndex > 0)
 const canRedo = computed(() => designStore.historyIndex < designStore.history.length - 1)
 
 // ==================== 画布尺寸配置 ====================
-// 画布尺寸预设配置（与 PropertyPanel 保持一致）
-const canvasSizePresets: Record<string, { width: number; height: number }> = {
-  // 常用标签尺寸
-  'label-40x30': { width: 40, height: 30 },
-  'label-50x30': { width: 50, height: 30 },
-  'label-60x40': { width: 60, height: 40 },
-  'label-70x50': { width: 70, height: 50 },
-  'label-75x50': { width: 75, height: 50 },
-  'label-100x50': { width: 100, height: 50 },
-  'label-100x100': { width: 100, height: 100 },
-
-  // 热敏纸尺寸
-  'thermal-40x30': { width: 40, height: 30 },
-  'thermal-50x30': { width: 50, height: 30 },
-  'thermal-60x40': { width: 60, height: 40 },
-  'thermal-80x50': { width: 80, height: 50 },
-  'thermal-100x70': { width: 100, height: 70 },
-
-  // 票据尺寸
-  'receipt-58': { width: 58, height: 100 },
-  'receipt-80': { width: 80, height: 100 },
-  'ticket-100x50': { width: 100, height: 50 },
-  'ticket-120x60': { width: 120, height: 60 },
-
-  // 条码标签
-  'barcode-40x20': { width: 40, height: 20 },
-  'barcode-50x25': { width: 50, height: 25 },
-  'barcode-60x30': { width: 60, height: 30 },
-  'barcode-80x40': { width: 80, height: 40 },
-
-  // 标准纸张
-  'A4': { width: 210, height: 297 },
-  'A5': { width: 148, height: 210 },
-  'A6': { width: 105, height: 148 }
-}
-
+// ==================== 画布尺寸配置 ====================
 // 计算当前画布尺寸标签
 const canvasSizeLabel = computed(() => {
   const width = canvasConfig.value.width
   const height = canvasConfig.value.height
 
   // 查找匹配的预设尺寸
-  for (const [key, preset] of Object.entries(canvasSizePresets)) {
-    if (preset.width === width && preset.height === height) {
-      return key
-    }
+  const allSizes = [
+    ...CANVAS_SIZE_OPTIONS.label,
+    ...CANVAS_SIZE_OPTIONS.thermal,
+    ...CANVAS_SIZE_OPTIONS.receipt,
+    ...CANVAS_SIZE_OPTIONS.barcode,
+    ...CANVAS_SIZE_OPTIONS.paper
+  ]
+  
+  const matched = allSizes.find(size => size.width === width && size.height === height)
+  if (matched) {
+    return matched.value
   }
 
   // 如果没有匹配的预设，返回自定义
@@ -662,12 +661,12 @@ const customSizeLabel = computed(() => {
 })
 
 // 缩放下拉框的回显值：根据当前 zoom 选择最近的预设值
-const zoomPresets = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 8]
+const zoomValues = ZOOM_OPTIONS.map(z => z.value)
 const zoomSelectValue = computed(() => {
   const current = zoom.value
-  let nearest = zoomPresets[0]
+  let nearest = zoomValues[0]
   let minDiff = Math.abs(current - nearest)
-  for (const v of zoomPresets) {
+  for (const v of zoomValues) {
     const diff = Math.abs(current - v)
     if (diff < minDiff) {
       minDiff = diff
@@ -944,7 +943,7 @@ const handleCanvasSizeChange = (value: any) => {
     return
   }
 
-  const preset = canvasSizePresets[sizeValue]
+  const preset = getCanvasSizeByValue(sizeValue)
   if (preset) {
     designStore.updateCanvasConfig({
       width: preset.width,
@@ -1200,6 +1199,35 @@ const openPreview = () => {
 const openReceivingManagement = () => {
   // 在新标签页中打开收货需求管理页面
   window.open('/receiving', '_blank')
+}
+
+// 显示打印对话框
+const showPrintDialog = () => {
+  // 准备默认的标签数据（用于测试）
+  printLabelData.value = {
+    materialCode: 'MAT-001',
+    materialDescription: '测试物料',
+    supplier: '测试供应商',
+    supplierCode: 'SUP-001',
+    batchNumber: 'BATCH-001',
+    quantity: 100,
+    unit: '个',
+    orderNumber: 'ORDER-001',
+    boxNumber: '1',
+    color: '黑色'
+  }
+  
+  showPrintDialogVisible.value = true
+}
+
+// 打印成功回调
+const handlePrintSuccess = () => {
+  message.success('打印任务已发送')
+}
+
+// 打印失败回调
+const handlePrintError = (error: Error) => {
+  message.error(`打印失败: ${error.message}`)
 }
 
 // 保持原有的预览模式切换（用于内部预览）

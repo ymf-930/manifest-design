@@ -1,3 +1,6 @@
+// 导出所有选项配置
+export * from './options'
+
 // 组件类型常量
 export const COMPONENT_TYPES = {
   TEXT: 'text',

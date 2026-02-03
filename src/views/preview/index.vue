@@ -28,16 +28,13 @@
             </a-button>
             
             <a-select :value="zoomSelectValue" style="width: 100px" @change="handleZoomChange">
-              <a-select-option :value="0.25">25%</a-select-option>
-              <a-select-option :value="0.5">50%</a-select-option>
-              <a-select-option :value="0.75">75%</a-select-option>
-              <a-select-option :value="1">100%</a-select-option>
-              <a-select-option :value="1.5">150%</a-select-option>
-              <a-select-option :value="2">200%</a-select-option>
-              <a-select-option :value="3">300%</a-select-option>
-              <a-select-option :value="4">400%</a-select-option>
-              <a-select-option :value="5">500%</a-select-option>
-              <a-select-option :value="8">800%</a-select-option>
+              <a-select-option 
+                v-for="zoomOption in ZOOM_OPTIONS" 
+                :key="zoomOption.value" 
+                :value="zoomOption.value"
+              >
+                {{ zoomOption.label }}
+              </a-select-option>
             </a-select>
             
             <a-button @click="zoomIn" :disabled="zoom >= 8">
@@ -121,6 +118,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
+import { ZOOM_OPTIONS } from '@/constants'
 import type { MenuInfo } from 'ant-design-vue/es/menu/src/interface'
 import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
 import { 
@@ -209,12 +207,12 @@ const getSizeLevelColor = (level: string) => {
 }
 
 // 缩放比例处理
-const zoomPresets = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 8]
+const zoomValues = ZOOM_OPTIONS.map(z => z.value)
 const zoomSelectValue = computed(() => {
   const current = zoom.value
-  let nearest = zoomPresets[0]
+  let nearest = zoomValues[0]
   let minDiff = Math.abs(current - nearest)
-  for (const v of zoomPresets) {
+  for (const v of zoomValues) {
     const diff = Math.abs(current - v)
     if (diff < minDiff) {
       minDiff = diff

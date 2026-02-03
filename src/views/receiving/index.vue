@@ -463,9 +463,13 @@
           <a-col :span="12">
             <a-form-item label="状态" name="status">
               <a-select v-model:value="editForm.status">
-                <a-select-option value="pending">待收货</a-select-option>
-                <a-select-option value="received">已收货</a-select-option>
-                <a-select-option value="completed">已完成</a-select-option>
+                <a-select-option 
+                  v-for="status in RECEIVING_STATUS_OPTIONS" 
+                  :key="status.value" 
+                  :value="status.value"
+                >
+                  {{ status.label }}
+                </a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
@@ -478,6 +482,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, h } from 'vue'
 import { message, Modal } from 'ant-design-vue'
+import { RECEIVING_STATUS_OPTIONS } from '@/constants'
 import { 
   PlusOutlined, 
   SettingOutlined, 

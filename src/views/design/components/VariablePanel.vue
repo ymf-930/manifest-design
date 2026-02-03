@@ -98,9 +98,13 @@
         </a-form-item>
         <a-form-item label="变量类型" required>
           <a-select v-model:value="newVariable.type">
-            <a-select-option value="text">文本</a-select-option>
-            <a-select-option value="number">数字</a-select-option>
-            <a-select-option value="date">日期</a-select-option>
+            <a-select-option 
+              v-for="type in VARIABLE_TYPE_OPTIONS" 
+              :key="type.value" 
+              :value="type.value"
+            >
+              {{ type.label }}
+            </a-select-option>
           </a-select>
         </a-form-item>
         <a-form-item label="默认值" required>
@@ -123,6 +127,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useVariables, type Variable } from '@/composables/useVariables'
+import { VARIABLE_TYPE_OPTIONS } from '@/constants'
 import { useDesignStore } from '@/stores'
 import {
   PlusOutlined,

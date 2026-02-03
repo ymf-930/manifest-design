@@ -24,10 +24,14 @@
       
       <a-form-item label="适应方式">
         <a-select v-model:value="component.fit" @change="handleUpdate">
-          <a-select-option value="contain">适应</a-select-option>
-          <a-select-option value="cover">覆盖</a-select-option>
-          <a-select-option value="fill">拉伸</a-select-option>
-          <a-select-option value="none">原始</a-select-option>
+          <a-select-option 
+            v-for="fit in IMAGE_FIT_OPTIONS" 
+            :key="fit.value" 
+            :value="fit.value"
+            :title="fit.description"
+          >
+            {{ fit.label }}
+          </a-select-option>
         </a-select>
       </a-form-item>
     </a-form>
@@ -36,6 +40,7 @@
 
 <script setup lang="ts">
 import { UploadOutlined } from '@ant-design/icons-vue'
+import { IMAGE_FIT_OPTIONS } from '@/constants'
 
 interface Props {
   component: any

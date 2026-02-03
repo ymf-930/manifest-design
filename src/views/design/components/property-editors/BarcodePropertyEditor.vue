@@ -11,11 +11,14 @@
       
       <a-form-item label="条形码格式">
         <a-select v-model:value="localComponent.barcodeType" @change="updateComponent">
-          <a-select-option value="CODE128">CODE128</a-select-option>
-          <a-select-option value="CODE39">CODE39</a-select-option>
-          <a-select-option value="EAN13">EAN13</a-select-option>
-          <a-select-option value="EAN8">EAN8</a-select-option>
-          <a-select-option value="UPC">UPC</a-select-option>
+          <a-select-option 
+            v-for="format in BARCODE_FORMAT_OPTIONS" 
+            :key="format.value" 
+            :value="format.value"
+            :title="format.description"
+          >
+            {{ format.label }}
+          </a-select-option>
         </a-select>
       </a-form-item>
       
@@ -45,6 +48,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useDesignStore } from '@/stores'
+import { BARCODE_FORMAT_OPTIONS } from '@/constants'
 
 interface Props {
   component: any

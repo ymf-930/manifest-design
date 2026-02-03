@@ -19,14 +19,14 @@
           v-model:value="localComponent.dateFormat"
           @change="updateComponent"
         >
-          <a-select-option value="YYYY-MM-DD">2024-12-19</a-select-option>
-          <a-select-option value="YYYY/MM/DD">2024/12/19</a-select-option>
-          <a-select-option value="MM/DD/YYYY">12/19/2024</a-select-option>
-          <a-select-option value="DD/MM/YYYY">19/12/2024</a-select-option>
-          <a-select-option value="YYYY年MM月DD日">2024年12月19日</a-select-option>
-          <a-select-option value="MM月DD日">12月19日</a-select-option>
-          <a-select-option value="YYYY-MM-DD HH:mm">2024-12-19 14:30</a-select-option>
-          <a-select-option value="YYYY-MM-DD HH:mm:ss">2024-12-19 14:30:25</a-select-option>
+          <a-select-option 
+            v-for="format in DATE_FORMAT_OPTIONS" 
+            :key="format.value" 
+            :value="format.value"
+            :title="format.example"
+          >
+            {{ format.label }}
+          </a-select-option>
         </a-select>
       </a-form-item>
 
@@ -50,11 +50,13 @@
               v-model:value="localComponent.fontFamily"
               @change="updateComponent"
             >
-              <a-select-option value="Microsoft YaHei, Arial">微软雅黑</a-select-option>
-              <a-select-option value="SimSun, serif">宋体</a-select-option>
-              <a-select-option value="SimHei, sans-serif">黑体</a-select-option>
-              <a-select-option value="Arial, sans-serif">Arial</a-select-option>
-              <a-select-option value="Times New Roman, serif">Times New Roman</a-select-option>
+              <a-select-option 
+                v-for="font in FONT_FAMILY_OPTIONS" 
+                :key="font.value" 
+                :value="font.value"
+              >
+                {{ font.label }}
+              </a-select-option>
             </a-select>
           </a-form-item>
         </a-col>
@@ -95,6 +97,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useDesignStore } from '@/stores'
+import { DATE_FORMAT_OPTIONS, FONT_FAMILY_OPTIONS } from '@/constants'
 
 interface Props {
   component: any

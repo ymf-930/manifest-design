@@ -27,10 +27,13 @@
         <a-col :span="12">
           <a-form-item label="字体">
             <a-select v-model:value="component.fontFamily" @change="handleUpdate">
-              <a-select-option value="Arial">Arial</a-select-option>
-              <a-select-option value="SimSun">宋体</a-select-option>
-              <a-select-option value="SimHei">黑体</a-select-option>
-              <a-select-option value="Microsoft YaHei">微软雅黑</a-select-option>
+              <a-select-option 
+                v-for="font in FONT_FAMILY_OPTIONS" 
+                :key="font.value" 
+                :value="font.value"
+              >
+                {{ font.label }}
+              </a-select-option>
             </a-select>
           </a-form-item>
         </a-col>
@@ -40,17 +43,26 @@
         <a-col :span="12">
           <a-form-item label="字重">
             <a-select v-model:value="component.fontWeight" @change="handleUpdate">
-              <a-select-option value="normal">正常</a-select-option>
-              <a-select-option value="bold">粗体</a-select-option>
+              <a-select-option 
+                v-for="weight in FONT_WEIGHT_OPTIONS" 
+                :key="weight.value" 
+                :value="weight.value"
+              >
+                {{ weight.label }}
+              </a-select-option>
             </a-select>
           </a-form-item>
         </a-col>
         <a-col :span="12">
           <a-form-item label="对齐">
             <a-select v-model:value="component.textAlign" @change="handleUpdate">
-              <a-select-option value="left">左对齐</a-select-option>
-              <a-select-option value="center">居中</a-select-option>
-              <a-select-option value="right">右对齐</a-select-option>
+              <a-select-option 
+                v-for="align in TEXT_ALIGN_OPTIONS" 
+                :key="align.value" 
+                :value="align.value"
+              >
+                {{ align.label }}
+              </a-select-option>
             </a-select>
           </a-form-item>
         </a-col>
@@ -69,6 +81,8 @@
 </template>
 
 <script setup lang="ts">
+import { FONT_FAMILY_OPTIONS, FONT_WEIGHT_OPTIONS, TEXT_ALIGN_OPTIONS } from '@/constants'
+
 interface Props {
   component: any
 }

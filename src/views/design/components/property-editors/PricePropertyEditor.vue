@@ -31,11 +31,13 @@
           v-model:value="localComponent.currency"
           @change="updateComponent"
         >
-          <a-select-option value="CNY">人民币 (￥)</a-select-option>
-          <a-select-option value="USD">美元 ($)</a-select-option>
-          <a-select-option value="EUR">欧元 (€)</a-select-option>
-          <a-select-option value="JPY">日元 (¥)</a-select-option>
-          <a-select-option value="GBP">英镑 (£)</a-select-option>
+          <a-select-option 
+            v-for="currency in CURRENCY_OPTIONS" 
+            :key="currency.value" 
+            :value="currency.value"
+          >
+            {{ currency.label }}
+          </a-select-option>
         </a-select>
       </a-form-item>
 
@@ -111,11 +113,13 @@
               v-model:value="localComponent.fontFamily"
               @change="updateComponent"
             >
-              <a-select-option value="Microsoft YaHei, Arial">微软雅黑</a-select-option>
-              <a-select-option value="SimSun, serif">宋体</a-select-option>
-              <a-select-option value="SimHei, sans-serif">黑体</a-select-option>
-              <a-select-option value="Arial, sans-serif">Arial</a-select-option>
-              <a-select-option value="Times New Roman, serif">Times New Roman</a-select-option>
+              <a-select-option 
+                v-for="font in FONT_FAMILY_OPTIONS" 
+                :key="font.value" 
+                :value="font.value"
+              >
+                {{ font.label }}
+              </a-select-option>
             </a-select>
           </a-form-item>
         </a-col>
@@ -126,9 +130,13 @@
           v-model:value="localComponent.fontWeight"
           @change="updateComponent"
         >
-          <a-select-option value="normal">正常</a-select-option>
-          <a-select-option value="bold">粗体</a-select-option>
-          <a-select-option value="lighter">细体</a-select-option>
+          <a-select-option 
+            v-for="weight in FONT_WEIGHT_OPTIONS" 
+            :key="weight.value" 
+            :value="weight.value"
+          >
+            {{ weight.label }}
+          </a-select-option>
         </a-select>
       </a-form-item>
 
@@ -222,6 +230,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useDesignStore } from '@/stores'
+import { CURRENCY_OPTIONS, FONT_FAMILY_OPTIONS, FONT_WEIGHT_OPTIONS } from '@/constants'
 
 interface Props {
   component: any

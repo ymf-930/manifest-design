@@ -7,37 +7,49 @@
             <a-form-item label="页面尺寸">
               <a-select v-model:value="pageSize" @change="handlePageSizeChange" show-search>
                 <a-select-opt-group label="常用标签尺寸">
-                  <a-select-option value="label-40x30">标签 40×30mm (常用商品标签)</a-select-option>
-                  <a-select-option value="label-50x30">标签 50×30mm (价格标签)</a-select-option>
-                  <a-select-option value="label-60x40">标签 60×40mm (物流标签)</a-select-option>
-                  <a-select-option value="label-70x50">标签 70×50mm (大型标签)</a-select-option>
-                  <a-select-option value="label-75x50">标签 75×50mm (收货标签)</a-select-option>
-                  <a-select-option value="label-100x50">标签 100×50mm (快递标签)</a-select-option>
-                  <a-select-option value="label-100x100">标签 100×100mm (正方形标签)</a-select-option>
+                  <a-select-option 
+                    v-for="size in CANVAS_SIZE_OPTIONS.label" 
+                    :key="size.value" 
+                    :value="size.value"
+                  >
+                    {{ size.label }}
+                  </a-select-option>
                 </a-select-opt-group>
                 <a-select-opt-group label="热敏纸尺寸">
-                  <a-select-option value="thermal-40x30">热敏纸 40×30mm</a-select-option>
-                  <a-select-option value="thermal-50x30">热敏纸 50×30mm</a-select-option>
-                  <a-select-option value="thermal-60x40">热敏纸 60×40mm</a-select-option>
-                  <a-select-option value="thermal-80x50">热敏纸 80×50mm</a-select-option>
-                  <a-select-option value="thermal-100x70">热敏纸 100×70mm</a-select-option>
+                  <a-select-option 
+                    v-for="size in CANVAS_SIZE_OPTIONS.thermal" 
+                    :key="size.value" 
+                    :value="size.value"
+                  >
+                    {{ size.label }}
+                  </a-select-option>
                 </a-select-opt-group>
                 <a-select-opt-group label="票据尺寸">
-                  <a-select-option value="receipt-58">小票 58mm (宽度)</a-select-option>
-                  <a-select-option value="receipt-80">小票 80mm (宽度)</a-select-option>
-                  <a-select-option value="ticket-100x50">门票 100×50mm</a-select-option>
-                  <a-select-option value="ticket-120x60">门票 120×60mm</a-select-option>
+                  <a-select-option 
+                    v-for="size in CANVAS_SIZE_OPTIONS.receipt" 
+                    :key="size.value" 
+                    :value="size.value"
+                  >
+                    {{ size.label }}
+                  </a-select-option>
                 </a-select-opt-group>
                 <a-select-opt-group label="条码标签">
-                  <a-select-option value="barcode-40x20">条码标签 40×20mm</a-select-option>
-                  <a-select-option value="barcode-50x25">条码标签 50×25mm</a-select-option>
-                  <a-select-option value="barcode-60x30">条码标签 60×30mm</a-select-option>
-                  <a-select-option value="barcode-80x40">条码标签 80×40mm</a-select-option>
+                  <a-select-option 
+                    v-for="size in CANVAS_SIZE_OPTIONS.barcode" 
+                    :key="size.value" 
+                    :value="size.value"
+                  >
+                    {{ size.label }}
+                  </a-select-option>
                 </a-select-opt-group>
                 <a-select-opt-group label="标准纸张">
-                  <a-select-option value="A4">A4 (210×297mm)</a-select-option>
-                  <a-select-option value="A5">A5 (148×210mm)</a-select-option>
-                  <a-select-option value="A6">A6 (105×148mm)</a-select-option>
+                  <a-select-option 
+                    v-for="size in CANVAS_SIZE_OPTIONS.paper" 
+                    :key="size.value" 
+                    :value="size.value"
+                  >
+                    {{ size.label }}
+                  </a-select-option>
                 </a-select-opt-group>
                 <a-select-opt-group label="其他">
                   <a-select-option value="custom">自定义尺寸</a-select-option>
@@ -232,6 +244,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useDesignStore } from '@/stores'
+import { CANVAS_SIZE_OPTIONS, getCanvasSizeByValue } from '@/constants'
 import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
 import { debounce } from '@/utils'
 import TextPropertyEditor from './property-editors/TextPropertyEditor.vue'
@@ -336,43 +349,13 @@ const updateCanvasConfig = () => {
 const handlePageSizeChange = (value: any) => {
   const size = value as string
   if (!size || typeof size !== 'string') return
-  const sizes: Record<string, { width: number; height: number }> = {
-    // 常用标签尺寸
-    'label-40x30': { width: 40, height: 30 },
-    'label-50x30': { width: 50, height: 30 },
-    'label-60x40': { width: 60, height: 40 },
-    'label-70x50': { width: 70, height: 50 },
-    'label-75x50': { width: 75, height: 50 },
-    'label-100x50': { width: 100, height: 50 },
-    'label-100x100': { width: 100, height: 100 },
-    
-    // 热敏纸尺寸
-    'thermal-40x30': { width: 40, height: 30 },
-    'thermal-50x30': { width: 50, height: 30 },
-    'thermal-60x40': { width: 60, height: 40 },
-    'thermal-80x50': { width: 80, height: 50 },
-    'thermal-100x70': { width: 100, height: 70 },
-    
-    // 票据尺寸
-    'receipt-58': { width: 58, height: 100 },
-    'receipt-80': { width: 80, height: 100 },
-    'ticket-100x50': { width: 100, height: 50 },
-    'ticket-120x60': { width: 120, height: 60 },
-    
-    // 条码标签
-    'barcode-40x20': { width: 40, height: 20 },
-    'barcode-50x25': { width: 50, height: 25 },
-    'barcode-60x30': { width: 60, height: 30 },
-    'barcode-80x40': { width: 80, height: 40 },
-    
-    // 标准纸张
-    A4: { width: 210, height: 297 },
-    A5: { width: 148, height: 210 },
-    A6: { width: 105, height: 148 }
-  }
   
-  if (sizes[size]) {
-    designStore.updateCanvasConfig(sizes[size])
+  const preset = getCanvasSizeByValue(size)
+  if (preset) {
+    designStore.updateCanvasConfig({
+      width: preset.width,
+      height: preset.height
+    })
   }
 }
 </script>

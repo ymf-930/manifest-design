@@ -172,13 +172,26 @@ class ClodopPrinter {
       const printerCount = this.CLODOP!.GET_PRINTER_COUNT()
       const printers: PrinterInfo[] = []
 
+      // 获取系统默认打印机索引
+      let defaultPrinterIndex = 0
+      try {
+        // 尝试从 CLodop 的 Printers 对象获取默认打印机索引
+        const clodopInstance = this.CLODOP as any
+        if (clodopInstance.Printers && clodopInstance.Printers.default !== undefined) {
+          defaultPrinterIndex = parseInt(clodopInstance.Printers.default || '0')
+          console.log('系统默认打印机索引:', defaultPrinterIndex)
+        }
+      } catch (error) {
+        console.warn('获取默认打印机索引失败，使用第一个打印机作为默认:', error)
+      }
+
       for (let i = 0; i < printerCount; i++) {
         const printerName = this.CLODOP!.GET_PRINTER_NAME(i)
         if (printerName) {
           const printerInfo: PrinterInfo = {
             index: i,
             name: printerName,
-            isDefault: i === 0 // 通常第一个是默认打印机
+            isDefault: i === defaultPrinterIndex // 使用系统默认打印机索引
           }
 
           // 尝试获取打印机详细信息（如果支持）
@@ -299,7 +312,7 @@ class ClodopPrinter {
   }
 
   /**
-   * 生成解析后的base64图片（需要集成templateToImage功能）
+   * 生成解析后的base64图片（集成templateToImage功能）
    */
   private async generateImageFromTemplate(
     template: any,
@@ -308,14 +321,89 @@ class ClodopPrinter {
     try {
       console.log('=== 开始生成解析后的base64图片 ===')
 
-      // 这里需要集成templateToImage功能
-      // 暂时返回null，回退到指令模式
-      console.warn('图片生成功能暂未实现，回退到指令模式')
-      return null
+      // 动态导入 templateToImage 模块
+      const { templateToImage } = await import('../templateToImage')
+      
+      // 准备打印数据
+      const printData = this.preparePrintData(labelData)
+      
+      console.log('准备的打印数据:', printData)
+      
+      // 生成图片
+      const canvas = await templateToImage.convertTemplateToImage(template, printData)
+      
+      if (!canvas) {
+        console.error('Canvas生成失败')
+        return null
+      }
+      
+      // 转换为base64
+      const base64Image = canvas.toDataURL('image/png', 1.0)
+      
+      console.log('图片生成成功，base64长度:', base64Image.length)
+      
+      return base64Image
     } catch (error) {
       console.error('生成解析后的base64图片失败:', error)
       return null
     }
+  }
+
+  /**
+   * 准备打印数据（将labelData转换为PrintData格式）
+   */
+  private preparePrintData(labelData: any): any {
+    // 确保所有必需字段都存在
+    return {
+      materialCode: labelData.materialCode || labelData.material || '',
+      materialDescription: labelData.materialDescription || labelData.description || '',
+      batchNumber: labelData.batchNumber || labelData.batchNo || labelData.batch || '',
+      supplier: labelData.supplier || labelData.supplierName || '',
+      supplierCode: labelData.supplierCode || '',
+      quantity: labelData.quantity || labelData.qty || 0,
+      unit: labelData.unit || '个',
+      boxNumber: labelData.boxNumber || '1',
+      color: labelData.color || '',
+      orderNumber: labelData.orderNumber || labelData.order || '',
+      // 生成条码和二维码内容
+      barcodeContent: this.generateBarcodeContent(labelData),
+      qrcodeContent: this.generateQrcodeContent(labelData),
+      // 保留原始数据的所有字段
+      ...labelData
+    }
+  }
+
+  /**
+   * 生成条码内容
+   */
+  private generateBarcodeContent(labelData: any): string {
+    // 简化条码内容：只使用物料编码
+    const materialCode = labelData.materialCode || labelData.material || ''
+    
+    // 过滤条形码内容，移除中文字符，只保留ASCII字符
+    const barcodeContent = materialCode
+      .toString()
+      .replace(/[\u4e00-\u9fff]/g, '') // 移除中文字符
+      .replace(/[^\x20-\x7E]/g, '') // 只保留ASCII可打印字符
+      .substring(0, 50) // 限制长度
+    
+    return barcodeContent || 'DEFAULT-BARCODE'
+  }
+
+  /**
+   * 生成二维码内容
+   */
+  private generateQrcodeContent(labelData: any): string {
+    // 使用简单的键值对格式，避免JSON转义问题
+    const parts = [
+      `MC:${labelData.materialCode || labelData.material || 'DEFAULT-MAT'}`,
+      `SC:${labelData.supplierCode || labelData.supplier || 'DEFAULT-SUP'}`,
+      `ON:${labelData.orderNumber || labelData.order || 'DEFAULT-ORDER'}`,
+      `BN:${labelData.batchNumber || labelData.batchNo || 'DEFAULT-BATCH'}`,
+      `QTY:${labelData.quantity || labelData.qty || '1'}`
+    ]
+    
+    return parts.join('|')
   }
 
   /**
