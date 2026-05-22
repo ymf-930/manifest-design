@@ -4,6 +4,12 @@ import type { Component, CanvasConfig, HistoryItem, Template } from '@/types'
 import { generateId, deepClone } from '@/utils'
 import { MAX_HISTORY_SIZE } from '@/constants'
 
+const debugLog = (...args: unknown[]) => {
+  if (import.meta.env.DEV) {
+    console.log(...args)
+  }
+}
+
 // 主应用状态
 export const useAppStore = defineStore('app', () => {
   // 状态
@@ -123,10 +129,10 @@ export const useDesignStore = defineStore('design', () => {
     const index = components.value.findIndex(c => c.id === id)
     if (index > -1) {
       const component = components.value.splice(index, 1)[0]
-      console.log('删除组件:', component)
+      debugLog('删除组件:', component)
       // 使用深拷贝确保历史记录的完整性
       addHistory('remove', deepClone(component))
-      console.log('删除后历史:', history.value, '索引:', historyIndex.value)
+      debugLog('删除后历史:', history.value, '索引:', historyIndex.value)
       // 如果删除的是当前选中的组件，清除选择
       if (selectedComponent.value?.id === id) {
         selectedComponent.value = null
@@ -183,15 +189,15 @@ export const useDesignStore = defineStore('design', () => {
   }
 
   const undo = () => {
-    console.log('撤销操作 - 当前索引:', historyIndex.value, '历史长度:', history.value.length)
+    debugLog('撤销操作 - 当前索引:', historyIndex.value, '历史长度:', history.value.length)
     if (historyIndex.value >= 0 && historyIndex.value < history.value.length) {
       const historyItem = history.value[historyIndex.value]
-      console.log('撤销项:', historyItem)
+      debugLog('撤销项:', historyItem)
       applyHistoryItem(historyItem, true)
       historyIndex.value--
-      console.log('撤销后索引:', historyIndex.value)
+      debugLog('撤销后索引:', historyIndex.value)
     } else {
-      console.log('无法撤销 - 索引超出范围')
+      debugLog('无法撤销 - 索引超出范围')
     }
   }
 
@@ -230,11 +236,11 @@ export const useDesignStore = defineStore('design', () => {
       case 'remove':
         if (isUndo) {
           // 撤销删除 = 恢复组件
-          console.log('撤销删除，恢复组件:', data)
+          debugLog('撤销删除，恢复组件:', data)
           components.value.push(data)
           // 恢复组件后重新选中它
           selectedComponent.value = data
-          console.log('恢复后组件列表:', components.value)
+          debugLog('恢复后组件列表:', components.value)
         } else {
           // 重做删除 = 删除组件
           const index = components.value.findIndex(c => c.id === data.id)

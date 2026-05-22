@@ -85,18 +85,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, type CSSProperties } from 'vue'
 import { useDesignStore } from '@/stores'
 import { message } from 'ant-design-vue'
-
-interface Template {
-  id: string
-  name: string
-  description?: string
-  components: any[]
-  canvasConfig: any
-  createdAt: string
-}
+import type { Template, Component, CanvasConfig } from '@/types'
 
 const props = defineProps<{
   modelValue: boolean
@@ -111,6 +103,8 @@ const activeTab = ref('load')
 const templates = ref<Template[]>([])
 const templateName = ref('')
 const templateDescription = ref('')
+const storageKey = 'design-templates'
+const legacyStorageKey = 'design_templates'
 
 const visible = computed({
   get: () => props.modelValue,
@@ -119,8 +113,17 @@ const visible = computed({
 
 // 加载模板列表
 const loadTemplates = () => {
-  const saved = localStorage.getItem('design_templates')
-  templates.value = saved ? JSON.parse(saved) : []
+  const saved = localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey)
+  const parsed = saved ? JSON.parse(saved) : []
+  templates.value = Array.isArray(parsed)
+    ? parsed.map((item: any) => ({
+        ...item,
+        createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now(),
+        updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : Date.now()
+      }))
+    : []
+  // 统一迁移到新 key
+  localStorage.setItem(storageKey, JSON.stringify(templates.value))
 }
 
 // 保存当前模板
@@ -136,11 +139,12 @@ const saveCurrentTemplate = () => {
     description: templateDescription.value,
     components: JSON.parse(JSON.stringify(designStore.components)),
     canvasConfig: JSON.parse(JSON.stringify(designStore.canvasConfig)),
-    createdAt: new Date().toISOString()
+    createdAt: Date.now(),
+    updatedAt: Date.now()
   }
 
   templates.value.push(template)
-  localStorage.setItem('design_templates', JSON.stringify(templates.value))
+  localStorage.setItem(storageKey, JSON.stringify(templates.value))
   
   message.success('模板保存成功')
   templateName.value = ''
@@ -158,13 +162,12 @@ const loadTemplate = (template: Template) => {
 // 删除模板
 const deleteTemplate = (id: string) => {
   templates.value = templates.value.filter(t => t.id !== id)
-  localStorage.setItem('design_templates', JSON.stringify(templates.value))
+  localStorage.setItem(storageKey, JSON.stringify(templates.value))
   message.success('模板删除成功')
 }
 
 // 获取预览样式
-const getPreviewStyle = (component: any, canvasConfig: any) => {
-  const scale = 0.3 // 缩放比例
+const getPreviewStyle = (component: Component, canvasConfig: CanvasConfig): CSSProperties => {
   return {
     position: 'absolute',
     left: `${(component.x / canvasConfig.width) * 100}%`,

@@ -123,6 +123,7 @@
 import { ref } from 'vue'
 import { useVariables, type Variable } from '@/composables/useVariables'
 import { useDesignStore } from '@/stores'
+import type { MenuProps } from 'ant-design-vue'
 import {
   PlusOutlined,
   DeleteOutlined,
@@ -228,8 +229,9 @@ const addNewVariable = () => {
 }
 
 // 处理菜单点击
-const handleMenuClick = ({ key }: { key: string }) => {
-  switch (key) {
+const handleMenuClick: NonNullable<MenuProps['onClick']> = ({ key }) => {
+  const normalizedKey = String(key)
+  switch (normalizedKey) {
     case 'export':
       exportVariableConfig()
       break

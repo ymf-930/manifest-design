@@ -232,6 +232,18 @@
         </a-button>
 
         <!-- 打印按钮 -->
+        <span class="toolbar-label">打印引擎：</span>
+        <a-select
+          class="print-engine-select"
+          v-model:value="printEngine"
+          size="small"
+          style="width: 120px"
+          @change="handlePrintEngineChange"
+        >
+          <a-select-option value="browser">浏览器</a-select-option>
+          <a-select-option value="clodop">CLodop</a-select-option>
+        </a-select>
+
         <a-tooltip title="打印模板">
           <a-button @click="printTemplate">
             <template #icon>
@@ -507,6 +519,9 @@ import { useDesignStore } from '@/stores'
 import { useKeyboard } from '@/composables/useKeyboard'
 import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
 import { useSnapGuides } from '@/composables/useSnapGuides'
+import { readClipboardSingle } from '@/utils/clipboard'
+import { executePrint, getPreferredPrintEngine, setPreferredPrintEngine, toPrintTemplate } from 'manifest-label-print'
+import type { PrintEngine } from 'manifest-label-print'
 import {
   UndoOutlined,
   RedoOutlined,
@@ -561,26 +576,30 @@ const schemaActiveTab = ref('current')
 const schemaFullscreen = ref(false)
 const showCustomSizeDialog = ref(false)
 const showTemplateLibraryDialog = ref(false)
+const printEngine = ref<PrintEngine>(getPreferredPrintEngine())
 const customSizeForm = ref({
   width: 60,
   height: 40
 })
 const previewMode = ref(false)
+let clipboardWatcherTimer: ReturnType<typeof setInterval> | null = null
 
 // 缩放比例（与 store 同步）
 const zoom = computed(() => designStore.canvasConfig.zoom || 1)
 
 // 检查剪贴板状态
 const checkClipboard = () => {
-  const clipboardData = localStorage.getItem('clipboard_component')
-  clipboard.value = clipboardData ? JSON.parse(clipboardData) : null
+  clipboard.value = readClipboardSingle()
 }
 
 // 定期检查剪贴板状态（处理键盘快捷键复制的情况）
 const startClipboardWatcher = () => {
-  setInterval(() => {
+  if (clipboardWatcherTimer) {
+    clearInterval(clipboardWatcherTimer)
+  }
+  clipboardWatcherTimer = setInterval(() => {
     checkClipboard()
-  }, 500) // 每500ms检查一次
+  }, 1000) // 每1000ms检查一次，降低轮询开销
 }
 
 // 计算属性
@@ -609,6 +628,18 @@ const paste = () => {
   pasteComponent()
   // 粘贴后重新检查剪贴板状态
   checkClipboard()
+}
+
+const isPrintEngine = (value: unknown): value is PrintEngine => {
+  return value === 'browser' || value === 'clodop'
+}
+
+const handlePrintEngineChange = (value: unknown) => {
+  if (!isPrintEngine(value)) {
+    return
+  }
+  printEngine.value = value
+  setPreferredPrintEngine(value)
 }
 
 const deleteSelected = () => {
@@ -987,8 +1018,19 @@ const exportAsImage = async () => {
 }
 
 // 打印
-const printTemplate = () => {
-  window.print()
+const printTemplate = async () => {
+  const template = toPrintTemplate({
+    components: designStore.components,
+    canvasConfig: designStore.canvasConfig
+  })
+
+  const result = await executePrint(template, {
+    engine: printEngine.value
+  })
+
+  if (!result.success) {
+    message.error(result.message || '打印失败')
+  }
 }
 
 // 打开预览页面
@@ -1080,6 +1122,10 @@ onMounted(() => {
 onUnmounted(() => {
   if (resizeTimer) {
     clearTimeout(resizeTimer)
+  }
+  if (clipboardWatcherTimer) {
+    clearInterval(clipboardWatcherTimer)
+    clipboardWatcherTimer = null
   }
   window.removeEventListener('resize', handleWindowResize)
 })

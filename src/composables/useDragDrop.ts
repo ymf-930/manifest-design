@@ -1,16 +1,34 @@
 import { ref } from 'vue'
 import { useDesignStore } from '@/stores'
 import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
+import type { CanvasConfig, ComponentType } from '@/types'
+
+const debugLog = (...args: unknown[]) => {
+  if (import.meta.env.DEV) {
+    console.log(...args)
+  }
+}
+
+interface DragComponentType {
+  type: ComponentType
+  name: string
+}
+
+const isDragComponentType = (value: unknown): value is DragComponentType => {
+  if (!value || typeof value !== 'object') return false
+  const candidate = value as Record<string, unknown>
+  return typeof candidate.type === 'string' && typeof candidate.name === 'string'
+}
 
 export function useDragDrop() {
   const designStore = useDesignStore()
   const { getComponentDefaultProps, getComponentDefaultSize } = useCanvasStyleSystem()
   const isDragging = ref(false)
-  const dragData = ref<any>(null)
+  const dragData = ref<DragComponentType | null>(null)
 
   // 开始拖拽
-  const startDrag = (componentType: any, event: DragEvent) => {
-    console.log('Starting drag:', componentType.type)
+  const startDrag = (componentType: DragComponentType, event: DragEvent) => {
+    debugLog('Starting drag:', componentType.type)
     isDragging.value = true
     dragData.value = componentType
     
@@ -35,14 +53,17 @@ export function useDragDrop() {
     event.preventDefault()
     
     // 优先从 dataTransfer 获取数据，如果失败则使用 dragData ref
-    let componentType: any = null
+    let componentType: DragComponentType | null = null
     
     if (event.dataTransfer) {
       try {
         const dataText = event.dataTransfer.getData('text/plain')
         if (dataText) {
-          componentType = JSON.parse(dataText)
-          console.log('Drop event triggered, data from dataTransfer:', componentType)
+          const parsedData: unknown = JSON.parse(dataText)
+          if (isDragComponentType(parsedData)) {
+            componentType = parsedData
+            debugLog('Drop event triggered, data from dataTransfer:', componentType)
+          }
         }
       } catch (e) {
         console.warn('Failed to parse dataTransfer data:', e)
@@ -52,7 +73,7 @@ export function useDragDrop() {
     // 如果 dataTransfer 没有数据，尝试使用 dragData ref
     if (!componentType && dragData.value) {
       componentType = dragData.value
-      console.log('Drop event triggered, data from dragData ref:', componentType)
+      debugLog('Drop event triggered, data from dragData ref:', componentType)
     }
     
     if (!componentType) {
@@ -73,7 +94,7 @@ export function useDragDrop() {
     const rawX = relativeX * 0.264583
     const rawY = relativeY * 0.264583
 
-    console.log('Raw drop position:', { rawX, rawY })
+    debugLog('Raw drop position:', { rawX, rawY })
 
     // 获取默认尺寸（使用动态样式系统）
     const defaultSize = getComponentDefaultSize(componentType.type)
@@ -102,7 +123,7 @@ export function useDragDrop() {
       ...getComponentDefaultProps(componentType.type)
     }
 
-    console.log('Creating new component:', newComponent)
+    debugLog('Creating new component:', newComponent)
 
     designStore.addComponent(newComponent)
     designStore.selectComponent(newComponent)
@@ -113,7 +134,7 @@ export function useDragDrop() {
   const adjustPositionToCanvas = (
     position: { x: number; y: number },
     componentSize: { width: number; height: number },
-    canvasConfig: any
+    canvasConfig: CanvasConfig
   ) => {
     const canvasWidth = canvasConfig.width
     const canvasHeight = canvasConfig.height

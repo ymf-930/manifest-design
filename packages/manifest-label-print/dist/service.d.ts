@@ -1,0 +1,4 @@
+import type { PrintAdapter, PrintEngine, PrintJobOptions, PrintJobResult, PrintTemplate } from './types';
+export declare const resolvePrintAdapter: (engine: PrintEngine, adapters?: PrintAdapter[]) => Promise<PrintAdapter | null>;
+export declare const executePrint: (template: PrintTemplate, options: PrintJobOptions, adapters?: PrintAdapter[]) => Promise<PrintJobResult>;
+export declare const getDefaultPrintAdapters: () => PrintAdapter[];

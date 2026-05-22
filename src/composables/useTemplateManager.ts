@@ -1,11 +1,12 @@
 import { ref } from 'vue'
 import { useDesignStore } from '@/stores'
 import { message } from 'ant-design-vue'
+import type { Template, CanvasConfig, Component } from '@/types'
 
-export interface Template {
+interface LegacyTemplate {
   id: string
   name: string
-  data: any[]
+  data: Component[]
   options: {
     width: number
     height: number
@@ -17,13 +18,80 @@ export interface Template {
 export function useTemplateManager() {
   const designStore = useDesignStore()
   const templates = ref<Template[]>([])
+  const storageKey = 'design-templates'
+  const legacyStorageKey = 'design_templates'
+
+  const normalizeCanvasConfig = (raw: any): CanvasConfig => {
+    const width = typeof raw?.width === 'number' ? raw.width : 60
+    const height = typeof raw?.height === 'number' ? raw.height : 40
+
+    return {
+      width,
+      height,
+      unit: raw?.unit === 'px' ? 'px' : 'mm',
+      zoom: typeof raw?.zoom === 'number' ? raw.zoom : 1,
+      showGrid: typeof raw?.showGrid === 'boolean' ? raw.showGrid : true,
+      showRuler: typeof raw?.showRuler === 'boolean' ? raw.showRuler : true,
+      showGuides: typeof raw?.showGuides === 'boolean' ? raw.showGuides : true
+    }
+  }
+
+  const normalizeTemplate = (raw: any): Template | null => {
+    if (!raw || typeof raw !== 'object' || !raw.name) {
+      return null
+    }
+
+    const now = Date.now()
+
+    // 兼容旧结构：data + options + createTime/updateTime
+    if (Array.isArray(raw.data)) {
+      const legacy = raw as LegacyTemplate
+      return {
+        id: legacy.id || `template_${now}`,
+        name: String(legacy.name),
+        description: raw.description,
+        components: legacy.data,
+        canvasConfig: normalizeCanvasConfig({
+          width: legacy.options?.width,
+          height: legacy.options?.height
+        }),
+        createdAt: typeof legacy.createTime === 'number' ? legacy.createTime : now,
+        updatedAt: typeof legacy.updateTime === 'number' ? legacy.updateTime : now
+      }
+    }
+
+    // 新结构：Template
+    if (Array.isArray(raw.components)) {
+      return {
+        id: raw.id || `template_${now}`,
+        name: String(raw.name),
+        description: raw.description,
+        thumbnail: raw.thumbnail,
+        components: raw.components,
+        canvasConfig: normalizeCanvasConfig(raw.canvasConfig),
+        createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : now,
+        updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : now
+      }
+    }
+
+    return null
+  }
 
   // 加载模板列表
   const loadTemplates = () => {
     try {
-      const stored = localStorage.getItem('design-templates')
+      const stored = localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey)
       if (stored) {
-        templates.value = JSON.parse(stored)
+        const parsed = JSON.parse(stored)
+        if (Array.isArray(parsed)) {
+          templates.value = parsed
+            .map(item => normalizeTemplate(item))
+            .filter((item): item is Template => item !== null)
+          // 读取到旧 key 时，统一迁移并持久化到新 key
+          saveTemplatesToStorage()
+        } else {
+          templates.value = []
+        }
       } else {
         // 初始化默认模板
         templates.value = getDefaultTemplates()
@@ -38,7 +106,7 @@ export function useTemplateManager() {
   // 保存模板到本地存储
   const saveTemplatesToStorage = () => {
     try {
-      localStorage.setItem('design-templates', JSON.stringify(templates.value))
+      localStorage.setItem(storageKey, JSON.stringify(templates.value))
     } catch (error) {
       console.error('保存模板失败:', error)
     }
@@ -54,13 +122,10 @@ export function useTemplateManager() {
     const template: Template = {
       id: `template_${Date.now()}`,
       name: name.trim(),
-      data: JSON.parse(JSON.stringify(designStore.components)),
-      options: {
-        width: designStore.canvasConfig.width,
-        height: designStore.canvasConfig.height
-      },
-      createTime: Date.now(),
-      updateTime: Date.now()
+      components: JSON.parse(JSON.stringify(designStore.components)),
+      canvasConfig: JSON.parse(JSON.stringify(designStore.canvasConfig)),
+      createdAt: Date.now(),
+      updatedAt: Date.now()
     }
 
     templates.value.push(template)
@@ -78,20 +143,7 @@ export function useTemplateManager() {
     }
 
     try {
-      // 清空当前设计
-      designStore.clearComponents()
-      
-      // 加载模板数据
-      template.data.forEach(component => {
-        designStore.addComponent({ ...component })
-      })
-
-      // 更新画布配置
-      designStore.updateCanvasConfig({
-        width: template.options.width,
-        height: template.options.height
-      })
-
+      designStore.loadTemplate(template)
       message.success('模板加载成功')
       return true
     } catch (error) {
@@ -117,7 +169,7 @@ export function useTemplateManager() {
   const updateTemplate = (templateId: string, updates: Partial<Template>) => {
     const template = templates.value.find(t => t.id === templateId)
     if (template) {
-      Object.assign(template, updates, { updateTime: Date.now() })
+      Object.assign(template, updates, { updatedAt: Date.now() })
       saveTemplatesToStorage()
       message.success('模板更新成功')
       return true
@@ -131,7 +183,7 @@ export function useTemplateManager() {
       {
         id: 'default_template',
         name: '使用手册',
-        data: [
+        components: [
           {
             id: 'title_text',
             type: 'text',
@@ -150,7 +202,8 @@ export function useTemplateManager() {
             fontFamily: 'Arial',
             fontWeight: 'bold',
             color: '#000000',
-            textAlign: 'center'
+            textAlign: 'center',
+            lineHeight: 1.2
           },
           {
             id: 'desc_text',
@@ -170,15 +223,16 @@ export function useTemplateManager() {
             fontFamily: 'Arial',
             fontWeight: 'normal',
             color: '#333333',
-            textAlign: 'left'
+            textAlign: 'left',
+            lineHeight: 1.2
           }
         ],
-        options: {
+        canvasConfig: normalizeCanvasConfig({
           width: 300,
           height: 200
-        },
-        createTime: Date.now(),
-        updateTime: Date.now()
+        }),
+        createdAt: Date.now(),
+        updatedAt: Date.now()
       }
     ]
   }
@@ -217,21 +271,22 @@ export function useTemplateManager() {
       const reader = new FileReader()
       reader.onload = (e) => {
         try {
-          const template = JSON.parse(e.target?.result as string)
+          const parsed = JSON.parse(e.target?.result as string)
+          const normalizedTemplate = normalizeTemplate(parsed)
           
           // 验证模板格式
-          if (!template.name || !template.data || !Array.isArray(template.data)) {
+          if (!normalizedTemplate) {
             message.error('模板格式不正确')
             resolve(false)
             return
           }
 
           // 生成新的ID避免冲突
-          template.id = `imported_${Date.now()}`
-          template.createTime = Date.now()
-          template.updateTime = Date.now()
+          normalizedTemplate.id = `imported_${Date.now()}`
+          normalizedTemplate.createdAt = Date.now()
+          normalizedTemplate.updatedAt = Date.now()
 
-          templates.value.push(template)
+          templates.value.push(normalizedTemplate)
           saveTemplatesToStorage()
           message.success('模板导入成功')
           resolve(true)

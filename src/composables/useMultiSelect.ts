@@ -1,5 +1,12 @@
 import { ref, computed } from 'vue'
 import { useDesignStore } from '@/stores'
+import { readClipboardMulti, writeClipboardMulti } from '@/utils/clipboard'
+
+const debugLog = (...args: unknown[]) => {
+  if (import.meta.env.DEV) {
+    console.log(...args)
+  }
+}
 
 export function useMultiSelect() {
   const designStore = useDesignStore()
@@ -60,7 +67,7 @@ export function useMultiSelect() {
       return false
     }
 
-    console.log('=== 开始框选 ===')
+    debugLog('=== 开始框选 ===')
     isSelecting.value = true
     justFinishedSelection.value = false // 重置标志
     
@@ -134,8 +141,8 @@ export function useMultiSelect() {
     
     // 详细调试信息
     if (import.meta.env.DEV) {
-      console.log('=== 框选调试信息 ===')
-      console.log('画布信息:', {
+      debugLog('=== 框选调试信息 ===')
+      debugLog('画布信息:', {
         canvasRect: { width: canvasRect.width, height: canvasRect.height },
         zoom,
         canvasConfig: { width: canvasConfig.width, height: canvasConfig.height },
@@ -144,7 +151,7 @@ export function useMultiSelect() {
         pxToMmX,
         pxToMmY
       })
-      console.log('选择框坐标:', {
+      debugLog('选择框坐标:', {
         pixels: { left, top, right, bottom },
         mm: selectionRect
       })
@@ -169,7 +176,7 @@ export function useMultiSelect() {
       
       // 详细调试信息
       if (import.meta.env.DEV) {
-        console.log(`组件 ${component.name || component.type}:`, {
+        debugLog(`组件 ${component.name || component.type}:`, {
           component: { 
             left: compLeft, 
             top: compTop, 
@@ -196,8 +203,8 @@ export function useMultiSelect() {
     
     // 调试选中结果
     if (import.meta.env.DEV) {
-      console.log('选中的组件ID:', selectedComponents.value)
-      console.log('=== 框选调试结束 ===')
+      debugLog('选中的组件ID:', selectedComponents.value)
+      debugLog('=== 框选调试结束 ===')
     }
   }
 
@@ -205,13 +212,13 @@ export function useMultiSelect() {
   const endSelection = () => {
     if (!isSelecting.value) return
 
-    console.log('=== 框选结束 ===')
+    debugLog('=== 框选结束 ===')
     isSelecting.value = false
     
     // 调试信息
     if (import.meta.env.DEV) {
-      console.log('框选结束，选中的组件:', selectedComponents.value)
-      console.log('选择框坐标:', {
+      debugLog('框选结束，选中的组件:', selectedComponents.value)
+      debugLog('选择框坐标:', {
         start: selectionStart.value,
         end: selectionEnd.value
       })
@@ -225,10 +232,10 @@ export function useMultiSelect() {
       justFinishedSelection.value = true
       setTimeout(() => {
         justFinishedSelection.value = false
-        console.log('justFinishedSelection 重置为 false')
+        debugLog('justFinishedSelection 重置为 false')
       }, 100)
     } else {
-      console.log('框选未选中任何组件，不设置justFinishedSelection标志')
+      debugLog('框选未选中任何组件，不设置justFinishedSelection标志')
     }
   }
 
@@ -253,27 +260,22 @@ export function useMultiSelect() {
       const components = designStore.components.filter(c => 
         selectedComponents.value.includes(c.id)
       )
-      localStorage.setItem('clipboard_components', JSON.stringify(components))
+      writeClipboardMulti(components)
     }
   }
 
   const pasteSelected = () => {
-    const clipboardData = localStorage.getItem('clipboard_components')
-    if (clipboardData) {
-      try {
-        const components = JSON.parse(clipboardData)
-        components.forEach((component: any, index: number) => {
-          const newComponent = {
-            ...component,
-            id: `${component.type}_${Date.now()}_${index}`,
-            x: component.x + 10,
-            y: component.y + 10
-          }
-          designStore.addComponent(newComponent)
-        })
-      } catch (error) {
-        console.error('粘贴组件失败:', error)
-      }
+    const components = readClipboardMulti<any>()
+    if (components && components.length > 0) {
+      components.forEach((component: any, index: number) => {
+        const newComponent = {
+          ...component,
+          id: `${component.type}_${Date.now()}_${index}`,
+          x: component.x + 10,
+          y: component.y + 10
+        }
+        designStore.addComponent(newComponent)
+      })
     }
   }
 

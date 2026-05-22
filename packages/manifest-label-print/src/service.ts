@@ -1,0 +1,44 @@
+import { BrowserPrintAdapter } from './adapters/browser'
+import { ClodopPrintAdapter } from './adapters/clodop'
+import type { PrintAdapter, PrintEngine, PrintJobOptions, PrintJobResult, PrintTemplate } from './types'
+
+const defaultAdapters: PrintAdapter[] = [new BrowserPrintAdapter(), new ClodopPrintAdapter()]
+
+const getAdapterByEngine = (adapters: PrintAdapter[], engine: PrintEngine): PrintAdapter | undefined => {
+  return adapters.find((adapter) => adapter.engine === engine)
+}
+
+export const resolvePrintAdapter = async (
+  engine: PrintEngine,
+  adapters: PrintAdapter[] = defaultAdapters
+): Promise<PrintAdapter | null> => {
+  const target = getAdapterByEngine(adapters, engine)
+  if (target && (await target.isAvailable())) {
+    return target
+  }
+
+  const browser = getAdapterByEngine(adapters, 'browser')
+  if (browser && (await browser.isAvailable())) {
+    return browser
+  }
+
+  return null
+}
+
+export const executePrint = async (
+  template: PrintTemplate,
+  options: PrintJobOptions,
+  adapters: PrintAdapter[] = defaultAdapters
+): Promise<PrintJobResult> => {
+  const adapter = await resolvePrintAdapter(options.engine, adapters)
+  if (!adapter) {
+    return {
+      success: false,
+      message: 'No available print engine'
+    }
+  }
+
+  return adapter.print(template, options)
+}
+
+export const getDefaultPrintAdapters = (): PrintAdapter[] => defaultAdapters

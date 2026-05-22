@@ -1,6 +1,8 @@
 import { ref, nextTick } from 'vue'
 import { Modal } from 'ant-design-vue'
 import { useDesignStore } from '@/stores'
+import { hasClipboardData, readClipboardSingle, writeClipboardSingle } from '@/utils/clipboard'
+import type { Component } from '@/types'
 
 export interface ContextMenuItem {
   key: string
@@ -16,16 +18,16 @@ export function useContextMenu() {
   const visible = ref(false)
   const x = ref(0)
   const y = ref(0)
-  const targetComponent = ref<any>(null)
+  const targetComponent = ref<Component | null>(null)
 
   // 显示右键菜单
-  const showContextMenu = (event: MouseEvent, component?: any) => {
+  const showContextMenu = (event: MouseEvent, component?: Component) => {
     event.preventDefault()
     event.stopPropagation()
     
     console.log('显示右键菜单:', component ? '组件菜单' : '画布菜单', component)
     
-    targetComponent.value = component
+    targetComponent.value = component ?? null
     x.value = event.clientX
     y.value = event.clientY
     visible.value = true
@@ -122,39 +124,34 @@ export function useContextMenu() {
 
   // 检查是否有剪贴板内容
   const hasClipboard = () => {
-    return !!localStorage.getItem('design-clipboard')
+    return hasClipboardData()
   }
 
   // 复制组件
-  const copyComponent = (component?: any) => {
+  const copyComponent = (component?: Component | null) => {
     const comp = component || targetComponent.value
     if (comp) {
-      localStorage.setItem('design-clipboard', JSON.stringify(comp))
+      writeClipboardSingle(comp)
     }
   }
 
   // 粘贴组件
   const pasteComponent = () => {
-    const clipboardData = localStorage.getItem('design-clipboard')
-    if (clipboardData) {
-      try {
-        const component = JSON.parse(clipboardData)
-        const newComponent = {
-          ...component,
-          id: `${component.type}_${Date.now()}`,
-          x: component.x + 10,
-          y: component.y + 10
-        }
-        designStore.addComponent(newComponent)
-        designStore.selectComponent(newComponent)
-      } catch (error) {
-        console.error('粘贴失败:', error)
+    const component = readClipboardSingle<Component>()
+    if (component) {
+      const newComponent = {
+        ...component,
+        id: `${component.type}_${Date.now()}`,
+        x: component.x + 10,
+        y: component.y + 10
       }
+      designStore.addComponent(newComponent)
+      designStore.selectComponent(newComponent)
     }
   }
 
   // 复制组件
-  const duplicateComponent = (component?: any) => {
+  const duplicateComponent = (component?: Component | null) => {
     const comp = component || targetComponent.value
     if (comp) {
       const newComponent = {
@@ -169,7 +166,7 @@ export function useContextMenu() {
   }
 
   // 删除组件
-  const deleteComponent = (component?: any) => {
+  const deleteComponent = (component?: Component | null) => {
     const comp = component || targetComponent.value
     if (comp) {
       console.log('执行删除组件:', comp.id)
@@ -182,7 +179,7 @@ export function useContextMenu() {
   }
 
   // 切换锁定状态
-  const toggleLock = (component?: any) => {
+  const toggleLock = (component?: Component | null) => {
     const comp = component || targetComponent.value
     if (comp) {
       designStore.updateComponent(comp.id, {
@@ -192,7 +189,7 @@ export function useContextMenu() {
   }
 
   // 切换可见性
-  const toggleVisibility = (component?: any) => {
+  const toggleVisibility = (component?: Component | null) => {
     const comp = component || targetComponent.value
     if (comp) {
       designStore.updateComponent(comp.id, {
@@ -202,7 +199,7 @@ export function useContextMenu() {
   }
 
   // 置于顶层
-  const bringToFront = (component?: any) => {
+  const bringToFront = (component?: Component | null) => {
     const comp = component || targetComponent.value
     if (comp) {
       const maxZIndex = Math.max(...designStore.components.map(c => c.zIndex || 0))
@@ -213,7 +210,7 @@ export function useContextMenu() {
   }
 
   // 置于底层
-  const sendToBack = (component?: any) => {
+  const sendToBack = (component?: Component | null) => {
     const comp = component || targetComponent.value
     if (comp) {
       const minZIndex = Math.min(...designStore.components.map(c => c.zIndex || 0))

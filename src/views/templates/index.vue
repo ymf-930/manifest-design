@@ -30,8 +30,8 @@
             <div class="preview-content">
               <div class="template-info">
                 <h4>{{ template.name }}</h4>
-                <p>{{ formatDate(template.updateTime) }}</p>
-                <p>{{ template.data.length }} 个组件</p>
+                <p>{{ formatDate(template.updatedAt) }}</p>
+                <p>{{ template.components.length }} 个组件</p>
               </div>
             </div>
           </div>
@@ -79,7 +79,6 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTemplateManager } from '@/composables/useTemplateManager'
 import { PlusOutlined, UploadOutlined } from '@ant-design/icons-vue'
-import { message } from 'ant-design-vue'
 
 const router = useRouter()
 const {

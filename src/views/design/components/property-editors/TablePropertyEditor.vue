@@ -224,32 +224,33 @@
                 </a-button>
               </template>
               <template v-else>
+                <!-- 将 dataIndex 归一化为 number，避免 TS 将其推断为 undefined -->
                 <div 
                   class="cell-editor-wrapper"
                   :class="{
-                    'cell-selected': isCellSelected(index, column.dataIndex),
-                    'cell-merged': getCellData(index, column.dataIndex).rowspan > 1 || getCellData(index, column.dataIndex).colspan > 1,
-                    'cell-hidden': isCellHidden(index, column.dataIndex)
+                    'cell-selected': isCellSelected(index, getColumnIndex(column.dataIndex)),
+                    'cell-merged': getCellData(index, getColumnIndex(column.dataIndex)).rowspan > 1 || getCellData(index, getColumnIndex(column.dataIndex)).colspan > 1,
+                    'cell-hidden': isCellHidden(index, getColumnIndex(column.dataIndex))
                   }"
-                  @click="handleCellClick(index, column.dataIndex, $event)"
-                  @mousedown="handleCellMouseDown(index, column.dataIndex, $event)"
-                  @mouseenter="handleCellMouseEnter(index, column.dataIndex, $event)"
-                  @mouseup="handleCellMouseUp(index, column.dataIndex, $event)"
+                  @click="handleCellClick(index, getColumnIndex(column.dataIndex), $event)"
+                  @mousedown="handleCellMouseDown(index, getColumnIndex(column.dataIndex), $event)"
+                  @mouseenter="handleCellMouseEnter(index, getColumnIndex(column.dataIndex), $event)"
+                  @mouseup="handleCellMouseUp(index, getColumnIndex(column.dataIndex), $event)"
                 >
                   <!-- 被合并的单元格显示特殊内容 -->
-                  <div v-if="isCellHidden(index, column.dataIndex)" class="merged-cell-indicator">
+                  <div v-if="isCellHidden(index, getColumnIndex(column.dataIndex))" class="merged-cell-indicator">
                     <span class="merged-text">已合并</span>
                   </div>
-                  
+                   
                   <!-- 正常单元格内容 -->
                   <template v-else>
                     <div class="cell-preview">
-                      <a-tag v-if="getCellData(index, column.dataIndex).type === 'barcode'" color="blue" size="small">条形码</a-tag>
-                      <a-tag v-else-if="getCellData(index, column.dataIndex).type === 'qrcode'" color="green" size="small">二维码</a-tag>
-                      <span v-else class="cell-text">{{ getCellData(index, column.dataIndex).content || '空' }}</span>
-                      <span v-if="getCellData(index, column.dataIndex).rowspan > 1 || getCellData(index, column.dataIndex).colspan > 1" 
+                      <a-tag v-if="getCellData(index, getColumnIndex(column.dataIndex)).type === 'barcode'" color="blue" size="small">条形码</a-tag>
+                      <a-tag v-else-if="getCellData(index, getColumnIndex(column.dataIndex)).type === 'qrcode'" color="green" size="small">二维码</a-tag>
+                      <span v-else class="cell-text">{{ getCellData(index, getColumnIndex(column.dataIndex)).content || '空' }}</span>
+                      <span v-if="getCellData(index, getColumnIndex(column.dataIndex)).rowspan > 1 || getCellData(index, getColumnIndex(column.dataIndex)).colspan > 1" 
                             class="merge-info">
-                        ({{ getCellData(index, column.dataIndex).rowspan }}×{{ getCellData(index, column.dataIndex).colspan }})
+                        ({{ getCellData(index, getColumnIndex(column.dataIndex)).rowspan }}×{{ getCellData(index, getColumnIndex(column.dataIndex)).colspan }})
                       </span>
                     </div>
                     <a-button 
@@ -360,6 +361,10 @@ const tableColumns = computed(() => {
   
   return columns
 })
+
+const getColumnIndex = (dataIndex: unknown): number => {
+  return typeof dataIndex === 'number' ? dataIndex : 0
+}
 
 
 

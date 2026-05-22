@@ -36,7 +36,8 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@': resolve(__dirname, 'src')
+      '@': resolve(__dirname, 'src'),
+      'manifest-label-print': resolve(__dirname, 'packages/manifest-label-print/src/index.ts')
     }
   },
   css: {
@@ -55,7 +56,7 @@ export default defineConfig({
   },
   server: {
     port: 8080,
-    open: true,
+    open: process.env.PW_E2E !== '1',
     cors: true,
     proxy: {
       '/api': {
@@ -78,7 +79,9 @@ export default defineConfig({
         manualChunks: {
           vue: ['vue', 'vue-router', 'pinia'],
           antd: ['ant-design-vue', '@ant-design/icons-vue'],
-          utils: ['lodash-es', 'dayjs', 'axios']
+          utils: ['lodash-es', 'dayjs', 'axios'],
+          exportTools: ['html2canvas', 'file-saver'],
+          codeTools: ['jsbarcode', 'qrcode']
         }
       }
     },

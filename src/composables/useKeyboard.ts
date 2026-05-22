@@ -1,5 +1,6 @@
 import { onMounted, onUnmounted } from 'vue'
 import { useDesignStore } from '@/stores'
+import { readClipboardSingle, writeClipboardSingle } from '@/utils/clipboard'
 
 export function useKeyboard() {
   const designStore = useDesignStore()
@@ -170,30 +171,24 @@ export function useKeyboard() {
   // 复制组件
   const copyComponent = () => {
     if (designStore.selectedComponent) {
-      const componentData = JSON.stringify(designStore.selectedComponent)
-      localStorage.setItem('clipboard_component', componentData)
+      writeClipboardSingle(designStore.selectedComponent)
       console.log('组件已复制到剪贴板')
     }
   }
 
   // 粘贴组件
   const pasteComponent = () => {
-    const clipboardData = localStorage.getItem('clipboard_component')
-    if (clipboardData) {
-      try {
-        const component = JSON.parse(clipboardData)
-        const newComponent = {
-          ...component,
-          id: `${component.type}_${Date.now()}`,
-          name: `${component.name} 副本`, // 添加"副本"后缀区分
-          x: component.x + 10,
-          y: component.y + 10
-        }
-        designStore.addComponent(newComponent)
-        designStore.selectComponent(newComponent)
-      } catch (error) {
-        console.error('粘贴组件失败:', error)
+    const component = readClipboardSingle<any>()
+    if (component) {
+      const newComponent = {
+        ...component,
+        id: `${component.type}_${Date.now()}`,
+        name: `${component.name} 副本`, // 添加"副本"后缀区分
+        x: component.x + 10,
+        y: component.y + 10
       }
+      designStore.addComponent(newComponent)
+      designStore.selectComponent(newComponent)
     }
   }
 

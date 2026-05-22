@@ -123,6 +123,7 @@ import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import type { MenuInfo } from 'ant-design-vue/es/menu/src/interface'
 import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
+import { executePrint, getPreferredPrintEngine, toPrintTemplate } from 'manifest-label-print'
 import { 
   ZoomInOutlined, 
   ZoomOutOutlined, 
@@ -375,8 +376,19 @@ const exportAsJSON = () => {
   }
 }
 
-const printPreview = () => {
-  window.print()
+const printPreview = async () => {
+  const template = toPrintTemplate({
+    components: components.value,
+    canvasConfig: canvasConfig.value
+  })
+
+  const result = await executePrint(template, {
+    engine: getPreferredPrintEngine()
+  })
+
+  if (!result.success) {
+    console.error('预览打印失败:', result.message || result.error)
+  }
 }
 
 const closePreview = () => {
