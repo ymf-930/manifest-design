@@ -64,7 +64,7 @@
       <div class="toolbar-right">
         <a-space>
           <!-- 打印按钮 -->
-          <a-button @click="printPreview" type="primary">
+          <a-button class="print-trigger-btn" @click="openPrintDialog" type="primary">
             <template #icon><PrinterOutlined /></template>
             打印
           </a-button>
@@ -115,6 +115,14 @@
         </div>
       </div>
     </div>
+
+    <PrintSettingsDialog
+      v-model="showPrintDialog"
+      v-model:printEngine="printEngine"
+      v-model:printMode="printMode"
+      @confirm="confirmPrintDialog"
+      @cancel="cancelPrintDialog"
+    />
   </div>
 </template>
 
@@ -122,8 +130,18 @@
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import type { MenuInfo } from 'ant-design-vue/es/menu/src/interface'
+import { message } from 'ant-design-vue'
 import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
-import { executePrint, getPreferredPrintEngine, toPrintTemplate } from 'manifest-label-print'
+import { ensureClodopReady, formatClodopDiagnostics } from '@/utils/clodop'
+import {
+  executePrint,
+  getPreferredPrintEngine,
+  getPreferredPrintMode,
+  setPreferredPrintEngine,
+  setPreferredPrintMode,
+  toPrintTemplate
+} from 'manifest-label-print'
+import type { PrintEngine, PrintMode } from 'manifest-label-print'
 import { 
   ZoomInOutlined, 
   ZoomOutOutlined, 
@@ -149,10 +167,14 @@ import TableRenderer from '@/views/design/components/renderers/TableRenderer.vue
 import LineRenderer from '@/views/design/components/renderers/LineRenderer.vue'
 import RectangleRenderer from '@/views/design/components/renderers/RectangleRenderer.vue'
 import CircleRenderer from '@/views/design/components/renderers/CircleRenderer.vue'
+import PrintSettingsDialog from '@/views/design/components/PrintSettingsDialog.vue'
 
 const route = useRoute()
 const previewContainer = ref<HTMLElement>()
 const zoom = ref(1) // 初始缩放为100%（真实尺寸）
+const showPrintDialog = ref(false)
+const printEngine = ref<PrintEngine>(getPreferredPrintEngine())
+const printMode = ref<PrintMode>(getPreferredPrintMode())
 
 // 使用画布样式系统（用于计算尺寸等级）
 // 注意：这里不能直接使用 useCanvasStyleSystem，因为它依赖 designStore
@@ -376,18 +398,54 @@ const exportAsJSON = () => {
   }
 }
 
+const syncPrintPreferences = () => {
+  printEngine.value = getPreferredPrintEngine()
+  printMode.value = getPreferredPrintMode()
+}
+
+const openPrintDialog = () => {
+  syncPrintPreferences()
+  showPrintDialog.value = true
+}
+
+const cancelPrintDialog = () => {
+  showPrintDialog.value = false
+  syncPrintPreferences()
+}
+
+const confirmPrintDialog = async () => {
+  setPreferredPrintEngine(printEngine.value)
+  setPreferredPrintMode(printMode.value)
+  showPrintDialog.value = false
+  await printPreview()
+}
+
 const printPreview = async () => {
+  const canvasElement = document.querySelector('.preview-canvas') as HTMLElement | null
+
+  if (printEngine.value === 'clodop') {
+    const diagnostics = await ensureClodopReady()
+    if (!diagnostics.ready) {
+      message.error(formatClodopDiagnostics(diagnostics))
+      return
+    }
+  }
+
   const template = toPrintTemplate({
     components: components.value,
     canvasConfig: canvasConfig.value
   })
 
   const result = await executePrint(template, {
-    engine: getPreferredPrintEngine()
+    engine: printEngine.value,
+    mode: printMode.value,
+    target: canvasElement,
+    preview: printEngine.value === 'clodop'
   })
 
   if (!result.success) {
     console.error('预览打印失败:', result.message || result.error)
+    message.error(result.message || '打印失败')
   }
 }
 
@@ -424,7 +482,7 @@ const handleWheel = (event: WheelEvent) => {
 
 // 键盘快捷键
 const handleKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape') {
+  if (event.key === 'Escape' && !showPrintDialog.value) {
     closePreview()
   } else if (event.key === '+' || event.key === '=') {
     event.preventDefault()

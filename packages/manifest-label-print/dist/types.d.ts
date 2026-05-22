@@ -1,4 +1,5 @@
 export type PrintEngine = 'browser' | 'clodop';
+export type PrintMode = 'image' | 'native';
 export interface PrintComponent {
     id?: string;
     type?: string;
@@ -30,9 +31,12 @@ export interface PrintTemplate {
 }
 export interface PrintJobOptions {
     engine: PrintEngine;
+    mode?: PrintMode;
     copies?: number;
     preview?: boolean;
     printerName?: string;
+    target?: HTMLElement | null;
+    fallbackToBrowser?: boolean;
 }
 export interface PrintJobResult {
     success: boolean;

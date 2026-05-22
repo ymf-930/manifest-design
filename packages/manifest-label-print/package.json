@@ -1,6 +1,6 @@
 {
   "name": "manifest-label-print",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Label print engine adapters and template mapper for manifest-design",
   "type": "module",
   "main": "dist/index.js",
@@ -19,5 +19,8 @@
     "build": "node ../../node_modules/typescript/bin/tsc -p tsconfig.build.json",
     "prepublishOnly": "npm run build"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "html2canvas": "^1.4.1"
+  }
 }

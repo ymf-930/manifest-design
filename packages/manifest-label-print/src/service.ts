@@ -10,11 +10,16 @@ const getAdapterByEngine = (adapters: PrintAdapter[], engine: PrintEngine): Prin
 
 export const resolvePrintAdapter = async (
   engine: PrintEngine,
-  adapters: PrintAdapter[] = defaultAdapters
+  adapters: PrintAdapter[] = defaultAdapters,
+  fallbackToBrowser: boolean = true
 ): Promise<PrintAdapter | null> => {
   const target = getAdapterByEngine(adapters, engine)
   if (target && (await target.isAvailable())) {
     return target
+  }
+
+  if (!fallbackToBrowser || engine === 'clodop') {
+    return null
   }
 
   const browser = getAdapterByEngine(adapters, 'browser')
@@ -30,11 +35,15 @@ export const executePrint = async (
   options: PrintJobOptions,
   adapters: PrintAdapter[] = defaultAdapters
 ): Promise<PrintJobResult> => {
-  const adapter = await resolvePrintAdapter(options.engine, adapters)
+  const adapter = await resolvePrintAdapter(
+    options.engine,
+    adapters,
+    options.fallbackToBrowser ?? options.engine === 'browser'
+  )
   if (!adapter) {
     return {
       success: false,
-      message: 'No available print engine'
+      message: `${options.engine} print engine is unavailable`
     }
   }
 

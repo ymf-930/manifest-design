@@ -231,21 +231,8 @@
           预览
         </a-button>
 
-        <!-- 打印按钮 -->
-        <span class="toolbar-label">打印引擎：</span>
-        <a-select
-          class="print-engine-select"
-          v-model:value="printEngine"
-          size="small"
-          style="width: 120px"
-          @change="handlePrintEngineChange"
-        >
-          <a-select-option value="browser">浏览器</a-select-option>
-          <a-select-option value="clodop">CLodop</a-select-option>
-        </a-select>
-
         <a-tooltip title="打印模板">
-          <a-button @click="printTemplate">
+          <a-button class="print-trigger-btn" @click="openPrintDialog">
             <template #icon>
               <PrinterOutlined />
             </template>
@@ -398,6 +385,14 @@
       </div>
     </a-modal>
 
+    <PrintSettingsDialog
+      v-model="showPrintDialog"
+      v-model:printEngine="printEngine"
+      v-model:printMode="printMode"
+      @confirm="confirmPrintDialog"
+      @cancel="cancelPrintDialog"
+    />
+
     <!-- 配置 Schema 对话框 -->
     <a-modal
       v-model:open="showSchemaDialog"
@@ -520,8 +515,16 @@ import { useKeyboard } from '@/composables/useKeyboard'
 import { useCanvasStyleSystem } from '@/composables/useCanvasStyleSystem'
 import { useSnapGuides } from '@/composables/useSnapGuides'
 import { readClipboardSingle } from '@/utils/clipboard'
-import { executePrint, getPreferredPrintEngine, setPreferredPrintEngine, toPrintTemplate } from 'manifest-label-print'
-import type { PrintEngine } from 'manifest-label-print'
+import { ensureClodopReady, formatClodopDiagnostics } from '@/utils/clodop'
+import {
+  executePrint,
+  getPreferredPrintEngine,
+  getPreferredPrintMode,
+  setPreferredPrintEngine,
+  setPreferredPrintMode,
+  toPrintTemplate
+} from 'manifest-label-print'
+import type { PrintEngine, PrintMode } from 'manifest-label-print'
 import {
   UndoOutlined,
   RedoOutlined,
@@ -563,6 +566,7 @@ import DesignCanvas from './components/DesignCanvas.vue'
 import PropertyPanel from './components/PropertyPanel.vue'
 import TemplateDialog from './components/TemplateDialog.vue'
 import TemplateLibrary from './components/TemplateLibrary.vue'
+import PrintSettingsDialog from './components/PrintSettingsDialog.vue'
 
 const designStore = useDesignStore()
 const { copyComponent, pasteComponent } = useKeyboard()
@@ -575,8 +579,10 @@ const showSchemaDialog = ref(false)
 const schemaActiveTab = ref('current')
 const schemaFullscreen = ref(false)
 const showCustomSizeDialog = ref(false)
+const showPrintDialog = ref(false)
 const showTemplateLibraryDialog = ref(false)
 const printEngine = ref<PrintEngine>(getPreferredPrintEngine())
+const printMode = ref<PrintMode>(getPreferredPrintMode())
 const customSizeForm = ref({
   width: 60,
   height: 40
@@ -630,16 +636,26 @@ const paste = () => {
   checkClipboard()
 }
 
-const isPrintEngine = (value: unknown): value is PrintEngine => {
-  return value === 'browser' || value === 'clodop'
+const syncPrintPreferences = () => {
+  printEngine.value = getPreferredPrintEngine()
+  printMode.value = getPreferredPrintMode()
 }
 
-const handlePrintEngineChange = (value: unknown) => {
-  if (!isPrintEngine(value)) {
-    return
-  }
-  printEngine.value = value
-  setPreferredPrintEngine(value)
+const openPrintDialog = () => {
+  syncPrintPreferences()
+  showPrintDialog.value = true
+}
+
+const cancelPrintDialog = () => {
+  showPrintDialog.value = false
+  syncPrintPreferences()
+}
+
+const confirmPrintDialog = async () => {
+  setPreferredPrintEngine(printEngine.value)
+  setPreferredPrintMode(printMode.value)
+  showPrintDialog.value = false
+  await printTemplate()
 }
 
 const deleteSelected = () => {
@@ -1019,13 +1035,26 @@ const exportAsImage = async () => {
 
 // 打印
 const printTemplate = async () => {
+  const canvasElement = document.querySelector('.canvas') as HTMLElement | null
+
+  if (printEngine.value === 'clodop') {
+    const diagnostics = await ensureClodopReady()
+    if (!diagnostics.ready) {
+      message.error(formatClodopDiagnostics(diagnostics))
+      return
+    }
+  }
+
   const template = toPrintTemplate({
     components: designStore.components,
     canvasConfig: designStore.canvasConfig
   })
 
   const result = await executePrint(template, {
-    engine: printEngine.value
+    engine: printEngine.value,
+    mode: printMode.value,
+    target: canvasElement,
+    preview: printEngine.value === 'clodop'
   })
 
   if (!result.success) {

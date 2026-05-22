@@ -121,31 +121,47 @@ test.describe('Design Page Smoke', () => {
     await expect(components).toHaveCount(1)
   })
 
-  test('loads print engine preference and migrates legacy key', async ({ page }) => {
+  test('loads print engine/mode preferences and migrates legacy keys', async ({ page }) => {
     await bootstrapDesignPage(page)
 
-    const engineSelect = page.locator('.print-engine-select')
-    await expect(engineSelect).toBeVisible()
+    const printButton = page.locator('.print-trigger-btn')
+    const printModal = page.locator('.ant-modal').filter({ hasText: '打印设置' })
 
     await page.evaluate(() => {
       localStorage.setItem('manifest-print-engine', 'clodop')
+      localStorage.setItem('manifest-print-mode', 'native')
     })
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.waitForLoadState('networkidle')
     await expect(page.locator('.design-container')).toBeVisible({ timeout: 15000 })
+    await printButton.click()
+    await expect(printModal).toBeVisible()
     await expect(page.locator('.print-engine-select .ant-select-selection-item')).toContainText(/clodop/i)
+    await expect(page.locator('.print-mode-select .ant-select-selection-item')).toContainText('原生模式')
+    await printModal.getByRole('button', { name: /取\s*消/ }).click()
 
     await page.evaluate(() => {
       localStorage.removeItem('manifest-print-engine')
+      localStorage.removeItem('manifest-print-mode')
       localStorage.setItem('print_engine', 'browser')
+      localStorage.setItem('print_mode', 'image')
     })
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.waitForLoadState('networkidle')
     await expect(page.locator('.design-container')).toBeVisible({ timeout: 15000 })
+    await printButton.click()
+    await expect(printModal).toBeVisible()
     await expect(page.locator('.print-engine-select .ant-select-selection-item')).toContainText('浏览器')
+    await expect(page.locator('.print-mode-select')).toHaveCount(0)
+    await expect(printModal).toContainText('浏览器引擎固定为截图模式，无需选择打印模式')
+    await printModal.getByRole('button', { name: /取\s*消/ }).click()
 
     await expect.poll(async () => {
       return page.evaluate(() => localStorage.getItem('manifest-print-engine'))
     }).toBe('browser')
+
+    await expect.poll(async () => {
+      return page.evaluate(() => localStorage.getItem('manifest-print-mode'))
+    }).toBe('image')
   })
 })

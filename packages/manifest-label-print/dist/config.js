@@ -1,7 +1,12 @@
 const PRINT_ENGINE_STORAGE_KEY = 'manifest-print-engine';
+const PRINT_MODE_STORAGE_KEY = 'manifest-print-mode';
 const LEGACY_ENGINE_STORAGE_KEYS = ['print_engine', 'label_print_engine'];
+const LEGACY_MODE_STORAGE_KEYS = ['print_mode', 'label_print_mode'];
 const isPrintEngine = (value) => {
     return value === 'browser' || value === 'clodop';
+};
+const isPrintMode = (value) => {
+    return value === 'image' || value === 'native';
 };
 const readStorageValue = (key) => {
     if (typeof window === 'undefined') {
@@ -44,4 +49,24 @@ export const getPreferredPrintEngine = () => {
 };
 export const setPreferredPrintEngine = (engine) => {
     writeStorageValue(PRINT_ENGINE_STORAGE_KEY, engine);
+};
+export const getStoredPrintMode = () => {
+    const primary = readStorageValue(PRINT_MODE_STORAGE_KEY);
+    if (isPrintMode(primary)) {
+        return primary;
+    }
+    for (const key of LEGACY_MODE_STORAGE_KEYS) {
+        const legacyValue = readStorageValue(key);
+        if (isPrintMode(legacyValue)) {
+            writeStorageValue(PRINT_MODE_STORAGE_KEY, legacyValue);
+            return legacyValue;
+        }
+    }
+    return null;
+};
+export const getPreferredPrintMode = () => {
+    return getStoredPrintMode() || 'image';
+};
+export const setPreferredPrintMode = (mode) => {
+    writeStorageValue(PRINT_MODE_STORAGE_KEY, mode);
 };
