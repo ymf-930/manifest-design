@@ -1,4 +1,4 @@
-import type { PrintAdapter, PrintJobOptions, PrintJobResult, PrintTemplate } from '../types';
+import type { PrintAdapter, PrintJobOptions, PrintJobResult, PrintTemplate } from '../types.js';
 export declare class BrowserPrintAdapter implements PrintAdapter {
     readonly engine: "browser";
     isAvailable(): boolean;

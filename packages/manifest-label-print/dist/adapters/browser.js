@@ -1,4 +1,4 @@
-import { capturePrintTarget } from '../capture';
+import { capturePrintTarget } from '../capture.js';
 const createPrintFrame = () => {
     const iframe = document.createElement('iframe');
     iframe.setAttribute('aria-hidden', 'true');

@@ -1,0 +1,40 @@
+{
+  "name": "manifest-label-designer",
+  "version": "0.1.4",
+  "description": "Vue label designer component for manifest-design",
+  "type": "module",
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./style.css": {
+      "default": "./dist/manifest-label-designer.css"
+    }
+  },
+  "files": [
+    "dist",
+    "index.d.ts",
+    "README.md",
+    "!node_modules"
+  ],
+  "scripts": {
+    "build": "node ../../node_modules/vite/bin/vite.js build",
+    "prepublishOnly": "npm run build"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "@ant-design/icons-vue": "^7.0.1",
+    "ant-design-vue": "^4.2.5",
+    "html2canvas": "^1.4.1",
+    "jsbarcode": "^3.11.5",
+    "manifest-label-print": "^0.1.5",
+    "pinia": "^2.3.1",
+    "qrcode": "^1.5.4",
+    "vue": "^3.5.13"
+  }
+}

@@ -1,5 +1,5 @@
-import type { PrintAdapter, PrintJobOptions, PrintJobResult, PrintTemplate } from '../types'
-import { capturePrintTarget } from '../capture'
+import type { PrintAdapter, PrintJobOptions, PrintJobResult, PrintTemplate } from '../types.js'
+import { capturePrintTarget } from '../capture.js'
 
 const createPrintFrame = (): HTMLIFrameElement => {
   const iframe = document.createElement('iframe')

@@ -1,5 +1,5 @@
-import { BrowserPrintAdapter } from './adapters/browser';
-import { ClodopPrintAdapter } from './adapters/clodop';
+import { BrowserPrintAdapter } from './adapters/browser.js';
+import { ClodopPrintAdapter } from './adapters/clodop.js';
 const defaultAdapters = [new BrowserPrintAdapter(), new ClodopPrintAdapter()];
 const getAdapterByEngine = (adapters, engine) => {
     return adapters.find((adapter) => adapter.engine === engine);

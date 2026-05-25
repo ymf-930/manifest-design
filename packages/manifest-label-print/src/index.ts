@@ -8,11 +8,18 @@ export type {
   PrintJobOptions,
   PrintJobResult,
   PrintTemplate
-} from './types'
-export { normalizeTemplateInput, toPrintTemplate } from './mapper'
-export { BrowserPrintAdapter } from './adapters/browser'
-export { ClodopPrintAdapter } from './adapters/clodop'
-export { executePrint, getDefaultPrintAdapters, resolvePrintAdapter } from './service'
+} from './types.js'
+export { normalizeTemplateInput, toPrintTemplate } from './mapper.js'
+export { BrowserPrintAdapter } from './adapters/browser.js'
+export { ClodopPrintAdapter } from './adapters/clodop.js'
+export {
+  ensureClodopHelperLoaded,
+  ensureClodopReady,
+  formatClodopDiagnostics,
+  isClodopRuntimeReady
+} from './clodop-setup.js'
+export type { ClodopDiagnosticCode, ClodopDiagnostics, ClodopSetupOptions } from './clodop-setup.js'
+export { executePrint, getDefaultPrintAdapters, resolvePrintAdapter } from './service.js'
 export {
   getPreferredPrintEngine,
   getPreferredPrintMode,
@@ -20,4 +27,4 @@ export {
   getStoredPrintMode,
   setPreferredPrintEngine,
   setPreferredPrintMode
-} from './config'
+} from './config.js'

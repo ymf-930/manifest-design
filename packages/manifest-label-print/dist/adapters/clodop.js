@@ -1,4 +1,4 @@
-import { capturePrintTarget } from '../capture';
+import { capturePrintTarget } from '../capture.js';
 const getLodopInstance = () => {
     if (typeof window === 'undefined') {
         return null;
@@ -28,6 +28,16 @@ const toNumber = (value, fallback = 0) => {
 };
 const toStringValue = (value, fallback = '') => {
     return typeof value === 'string' ? value : fallback;
+};
+const normalizeBarcodeType = (value) => {
+    const raw = toStringValue(value, '').trim();
+    if (!raw) {
+        return '128Auto';
+    }
+    if (raw.toLowerCase() === 'code128') {
+        return '128Auto';
+    }
+    return raw;
 };
 const isVisible = (component) => {
     return component.visible !== false;
@@ -113,7 +123,7 @@ const renderNativeComponent = (lodop, component, itemIndex) => {
             return;
         }
         case 'barcode': {
-            lodop.ADD_PRINT_BARCODE?.(top, left, width, height, toStringValue(component.format, 'Code128'), toStringValue(component.content));
+            lodop.ADD_PRINT_BARCODE?.(top, left, width, height, normalizeBarcodeType(component.format), toStringValue(component.content));
             if (lodop.SET_PRINT_STYLEA && component.displayValue === false) {
                 lodop.SET_PRINT_STYLEA(itemIndex, 'ShowBarText', 0);
             }

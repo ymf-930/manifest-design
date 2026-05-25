@@ -1,7 +1,7 @@
 {
   "name": "manifest-label-print",
-  "version": "0.1.1",
-  "description": "Label print engine adapters and template mapper for manifest-design",
+  "version": "0.1.6",
+  "description": "Label print engine (browser & CLodop), template mapper and CLodop setup utilities for manifest-design",
   "type": "module",
   "main": "dist/index.js",
   "module": "dist/index.js",

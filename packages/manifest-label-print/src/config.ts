@@ -1,4 +1,4 @@
-import type { PrintEngine, PrintMode } from './types'
+import type { PrintEngine, PrintMode } from './types.js'
 
 const PRINT_ENGINE_STORAGE_KEY = 'manifest-print-engine'
 const PRINT_MODE_STORAGE_KEY = 'manifest-print-mode'

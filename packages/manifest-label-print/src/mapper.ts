@@ -1,4 +1,4 @@
-import type { DesignTemplateSnapshot, PrintCanvasConfig, PrintComponent, PrintTemplate } from './types'
+import type { DesignTemplateSnapshot, PrintCanvasConfig, PrintComponent, PrintTemplate } from './types.js'
 
 type LegacyTemplateInput =
   | DesignTemplateSnapshot

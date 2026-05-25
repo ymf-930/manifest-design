@@ -1,6 +1,6 @@
-import { BrowserPrintAdapter } from './adapters/browser'
-import { ClodopPrintAdapter } from './adapters/clodop'
-import type { PrintAdapter, PrintEngine, PrintJobOptions, PrintJobResult, PrintTemplate } from './types'
+import { BrowserPrintAdapter } from './adapters/browser.js'
+import { ClodopPrintAdapter } from './adapters/clodop.js'
+import type { PrintAdapter, PrintEngine, PrintJobOptions, PrintJobResult, PrintTemplate } from './types.js'
 
 const defaultAdapters: PrintAdapter[] = [new BrowserPrintAdapter(), new ClodopPrintAdapter()]
 

@@ -1,5 +1,5 @@
-import type { PrintAdapter, PrintJobOptions, PrintJobResult, PrintTemplate } from '../types'
-import { capturePrintTarget } from '../capture'
+import type { PrintAdapter, PrintJobOptions, PrintJobResult, PrintTemplate } from '../types.js'
+import { capturePrintTarget } from '../capture.js'
 
 interface ClodopLike {
   PRINT_INIT: (taskName: string) => void
@@ -81,6 +81,19 @@ const toNumber = (value: unknown, fallback: number = 0): number => {
 
 const toStringValue = (value: unknown, fallback: string = ''): string => {
   return typeof value === 'string' ? value : fallback
+}
+
+const normalizeBarcodeType = (value: unknown): string => {
+  const raw = toStringValue(value, '').trim()
+  if (!raw) {
+    return '128Auto'
+  }
+
+  if (raw.toLowerCase() === 'code128') {
+    return '128Auto'
+  }
+
+  return raw
 }
 
 const isVisible = (component: Record<string, unknown>): boolean => {
@@ -195,7 +208,7 @@ const renderNativeComponent = (
         left,
         width,
         height,
-        toStringValue(component.format, 'Code128'),
+        normalizeBarcodeType(component.format),
         toStringValue(component.content)
       )
       if (lodop.SET_PRINT_STYLEA && component.displayValue === false) {
